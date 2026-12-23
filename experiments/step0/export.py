@@ -11,6 +11,7 @@ import argparse
 import base64
 import html
 import json
+import os
 import re
 import shutil
 import tempfile
@@ -19,7 +20,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-VENDOR_KATEX = Path(__file__).parent / "vendor" / "katex"
+KATEX_DIR = Path(os.environ.get("CULEGERE_KATEX_DIR", Path(__file__).parent / "vendor" / "katex"))
 
 DEFAULT_PICKS = [
     ("Model_EN_2021", 1, 1),
@@ -249,8 +250,12 @@ def render_html_to_pdf(html_text: str, out_pdf: Path) -> None:
     out_pdf.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         build = Path(tmp)
+        if not (KATEX_DIR / "katex.min.css").exists():
+            raise RuntimeError(
+                "KaTeX assets not found. Set CULEGERE_KATEX_DIR to a KaTeX dist directory."
+            )
         vendor_dst = build / "vendor" / "katex"
-        shutil.copytree(VENDOR_KATEX, vendor_dst)
+        shutil.copytree(KATEX_DIR, vendor_dst)
         html_path = build / "document.html"
         html_path.write_text(html_text, encoding="utf-8")
         with sync_playwright() as p:

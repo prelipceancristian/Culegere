@@ -31,8 +31,8 @@ uv run python -m experiments.step0.ai_trial   # needs OPENROUTER_API_KEY
 uv run python -m experiments.step0.classify_trial [SOURCE ...]
 ```
 
-Outputs go to `out/step0/` (not committed). KaTeX assets are vendored in
-`experiments/step0/vendor/katex/` so exports work offline.
+Outputs go to `out/step0/` (not committed). The Step 0 export experiment
+needs KaTeX assets separately (set `CULEGERE_KATEX_DIR`).
 
 ## Working with an agent
 

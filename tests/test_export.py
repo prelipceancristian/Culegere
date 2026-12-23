@@ -2,9 +2,11 @@ import json
 from pathlib import Path
 
 import pypdfium2 as pdfium
+import pytest
 from PIL import Image
 
 from experiments.step0.export import (
+    KATEX_DIR,
     ExportExercise,
     export_worksheet,
     math_html,
@@ -27,6 +29,10 @@ def test_worksheet_html_numbers_exercises():
     assert "vendor/katex/katex.min.js" in html_text
 
 
+@pytest.mark.skipif(
+    not (KATEX_DIR / "katex.min.css").exists(),
+    reason="KaTeX assets are not present",
+)
 def test_export_worksheet_synthetic(tmp_path):
     split_dir = tmp_path / "split"
     ex_dir = split_dir / "Fake_Source"
