@@ -4,10 +4,18 @@ version = "0.1.0"
 description = "Tagged maths exercise bank, worksheets and Google Forms"
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
-dependencies = []
+dependencies = [
+    "numpy>=2.5.5",
+    "pillow>=13.0.0",
+    "playwright>=1.66.1",
+    "pypdfium2>=5.16.0",
+]
 
 [dependency-groups]
-dev = ["pytest", "ruff"]
+dev = [
+    "pytest",
+    "ruff",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -15,6 +23,7 @@ build-backend = "hatchling.build"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 
 [tool.ruff]
 line-length = 100

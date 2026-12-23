@@ -9,6 +9,7 @@ Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then:
 
 ```
 uv sync
+uv run playwright install chromium   # needed for PDF export
 uv run pytest
 ```
 
@@ -17,6 +18,21 @@ uv installs the right Python version itself.
 ## Sample files
 
 PDFs in `samples/` are not stored in Git. Copy them by hand to other computers.
+
+## Step 0 experiments
+
+Each part is runnable on its own and accepts paths as arguments:
+
+```
+uv run python -m experiments.step0.split [PDF ...] [--out out/step0/split]
+uv run python -m experiments.step0.export [--split-dir ...] [--out ...]
+uv run python -m experiments.step0.ai_trial --dry-run
+uv run python -m experiments.step0.ai_trial   # needs OPENROUTER_API_KEY
+uv run python -m experiments.step0.classify_trial [SOURCE ...]
+```
+
+Outputs go to `out/step0/` (not committed). KaTeX assets are vendored in
+`experiments/step0/vendor/katex/` so exports work offline.
 
 ## Working with an agent
 

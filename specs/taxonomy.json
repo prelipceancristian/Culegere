@@ -1,0 +1,120 @@
+{
+  "source": "Programa școlară pentru disciplina Matematică, clasele a V-a – a VIII-a (2017)",
+  "status": "draft pentru verificare cu profesorul",
+  "notes": "unit = unitatea de conținut numerotată din programa; topics = subdiviziuni/teme concise extrase din conținuturi",
+  "grades": {
+    "5": [
+      {
+        "domain": "Numere",
+        "unit": "Numere naturale",
+        "topics": ["Operații cu numere naturale", "Divizibilitatea numerelor naturale"]
+      },
+      {
+        "domain": "Numere. Organizarea datelor",
+        "unit": "Fracții ordinare. Fracții zecimale",
+        "topics": ["Fracții ordinare", "Fracții zecimale", "Organizarea datelor și probabilități"]
+      },
+      {
+        "domain": "Geometrie",
+        "unit": "Elemente de geometrie și unități de măsură",
+        "topics": ["Puncte, drepte, plane și segmente", "Unghiuri", "Figuri congruente și simetrie", "Unități de măsură pentru lungime, arie și volum"]
+      }
+    ],
+    "6": [
+      {
+        "domain": "Mulțimi. Numere",
+        "unit": "Mulțimi. Mulțimea numerelor naturale",
+        "topics": ["Mulțimi și operații cu mulțimi", "Divizibilitatea numerelor naturale (c.m.m.d.c., c.m.m.m.c.)"]
+      },
+      {
+        "domain": "Numere. Organizarea datelor și probabilități",
+        "unit": "Rapoarte. Proporții",
+        "topics": ["Rapoarte și proporții", "Mărimi direct și invers proporționale", "Organizarea datelor și probabilități"]
+      },
+      {
+        "domain": "Mulțimi. Numere",
+        "unit": "Mulțimea numerelor întregi",
+        "topics": ["Numere întregi: reprezentare, modul, ordonare", "Operații cu numere întregi", "Puteri și ordinea operațiilor", "Ecuații și inecuații cu numere întregi"]
+      },
+      {
+        "domain": "Mulțimi. Numere",
+        "unit": "Mulțimea numerelor raționale",
+        "topics": ["Numere raționale: reprezentare, modul, ordonare", "Operații cu numere raționale", "Ecuații cu numere raționale"]
+      },
+      {
+        "domain": "Geometrie",
+        "unit": "Noțiuni geometrice fundamentale",
+        "topics": ["Unghiuri", "Drepte paralele și perpendiculare", "Cercul: elemente și poziții relative"]
+      },
+      {
+        "domain": "Geometrie",
+        "unit": "Triunghiul",
+        "topics": ["Triunghiul: elemente, clasificare, perimetru", "Linii importante în triunghi", "Congruența triunghiurilor", "Triunghiul isoscel și echilateral", "Triunghiul dreptunghic și teorema lui Pitagora"]
+      }
+    ],
+    "7": [
+      {
+        "domain": "Mulțimi. Numere",
+        "unit": "Mulțimea numerelor reale",
+        "topics": ["Rădăcina pătrată și radicali", "Numere reale și modul", "Operații cu numere reale; raționalizarea numitorului", "Medii: aritmetică ponderată, geometrică", "Ecuația x² = a"]
+      },
+      {
+        "domain": "Algebră",
+        "unit": "Ecuații și sisteme de ecuații liniare",
+        "topics": ["Transformări echivalente și identități", "Ecuații de forma ax + b = 0", "Sisteme de două ecuații liniare", "Probleme cu ecuații și sisteme"]
+      },
+      {
+        "domain": "Organizarea datelor",
+        "unit": "Elemente de organizare a datelor",
+        "topics": ["Produs cartezian; sistem de axe ortogonale", "Dependențe funcționale: tabele, diagrame, grafice"]
+      },
+      {
+        "domain": "Geometrie",
+        "unit": "Patrulaterul",
+        "topics": ["Patrulaterul convex", "Paralelogramul; linie mijlocie și centrul de greutate", "Paralelograme particulare: dreptunghi, romb, pătrat", "Trapezul; linia mijlocie în trapez", "Perimetre și arii în patrulatere"]
+      },
+      {
+        "domain": "Geometrie",
+        "unit": "Cercul",
+        "topics": ["Unghi înscris în cerc; coarde și arce", "Poligoane regulate înscrise în cerc", "Lungimea cercului și aria discului"]
+      },
+      {
+        "domain": "Geometrie",
+        "unit": "Asemănarea triunghiurilor",
+        "topics": ["Segmente proporționale; teorema paralelelor echidistante", "Teorema lui Thales și reciproca", "Triunghiuri asemenea; criterii de asemănare"]
+      },
+      {
+        "domain": "Geometrie",
+        "unit": "Relații metrice în triunghiul dreptunghic",
+        "topics": ["Proiecții ortogonale; teorema înălțimii; teorema catetei", "Teorema lui Pitagora și reciproca", "Trigonometrie în triunghiul dreptunghic", "Rezolvarea triunghiului dreptunghic"]
+      }
+    ],
+    "8": [
+      {
+        "domain": "Mulțimi. Numere",
+        "unit": "Intervale de numere reale. Inecuații în ℝ",
+        "topics": ["Mulțimi definite printr-o proprietate", "Intervale numerice; intersecție și reuniune", "Inecuații liniare"]
+      },
+      {
+        "domain": "Algebră",
+        "unit": "Calcul algebric în ℝ",
+        "topics": ["Operații cu numere reale reprezentate prin litere", "Formule de calcul prescurtat", "Descompuneri în factori", "Fracții algebrice", "Ecuații de forma ax² + bx + c = 0"]
+      },
+      {
+        "domain": "Funcții. Organizarea datelor și probabilități",
+        "unit": "Funcții",
+        "topics": ["Funcții definite pe mulțimi finite: diagrame, tabele, formule", "Funcția liniară f(x) = ax + b", "Elemente de statistică: frecvență, medie, mediană, mod, amplitudine"]
+      },
+      {
+        "domain": "Geometrie",
+        "unit": "Elemente ale geometriei în spațiu",
+        "topics": ["Puncte, drepte, plane: relații", "Corpuri geometrice: piramidă, prismă, paralelipiped, cub, cilindru, con", "Paralelism în spațiu", "Perpendicularitate în spațiu", "Proiecții; unghiuri și plane; teorema celor trei perpendiculare"]
+      },
+      {
+        "domain": "Geometrie",
+        "unit": "Arii și volume ale unor corpuri geometrice",
+        "topics": ["Distanțe și unghiuri în corpuri geometrice", "Arii și volume: piramidă, prismă, paralelipiped, cub, cilindru, con, trunchiuri", "Sfera: arie și volum"]
+      }
+    ]
+  }
+}

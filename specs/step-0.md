@@ -1,6 +1,6 @@
 # Step 0: test the risky parts
 
-Status: Draft, awaiting approval
+Status: Approved
 
 ## Goal
 
@@ -89,11 +89,51 @@ Pass when:
 The user must provide an OpenRouter API key and set a spending limit before this
 part starts. A typical page costs ~$0.001–0.004, so the trial is negligible.
 
-## Where things go
+## Code and outputs
 
-- Code: `experiments/step0/`
-- Results: `out/step0/` (not committed)
-- Findings: `specs/step-0-results.md`
+### Reusability
+
+Code written here is not a throwaway script. Each part (A, B, C) must be callable
+on its own, so it can be run again later with new inputs or different parameters
+without rebuilding the whole step. Use command-line entry points or runnable
+modules that accept input and output paths as arguments.
+
+### Code
+
+`experiments/step0/`
+
+### Results: `out/step0/` (not committed)
+
+```
+out/step0/
+├── split/
+│   ├── IASI_V1_EN_subiect_test antrenament_/
+│   │   ├── metadata.json          # one record per exercise
+│   │   ├── ex-01.png              # subject I, exercise 1
+│   │   ├── ex-01-answer.png       # answer crop, subject III only
+│   │   ├── ex-02.png
+│   │   └── ...
+│   ├── Model_EN_2021/
+│   │   └── ...
+│   ├── Simulare_Pitesti_2021/
+│   │   └── ...
+│   └── contact-sheets/            # one PDF per source, all exercises on one page
+│       ├── IASI_V1_EN_subiect test antrenament_-contacts.pdf
+│       ├── Model_EN_2021-contacts.pdf
+│       └── Simulare_Pitesti_2021-contacts.pdf
+├── export/
+│   ├── worksheet.pdf
+│   └── worksheet-answers.pdf
+└── ai-trial/
+    ├── prompts.json              # prompts sent, with model and cost
+    ├── model-2021-*.json         # responses per page and model
+    ├── iasi-2013-*.json
+    └── simulare-2012-*.json
+```
+
+### Findings
+
+`specs/step-0-results.md`
 
 ## Not in this step
 
