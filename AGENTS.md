@@ -1,0 +1,49 @@
+# Culegere
+
+A local tool that turns Romanian maths PDFs (grades 5-8) into a tagged exercise
+bank, then builds worksheets and Google Forms quizzes from it.
+
+## Read before working
+
+- `specs/overview.md`: scope and architecture
+- `specs/decisions.md`: agreed decisions and open questions
+- `specs/roadmap.md`: build steps and current status
+- `specs/step-N.md`: the detailed spec for the step being built
+
+`specs/initial_plan.md` is the original plan, kept for reference. Where it differs
+from `specs/decisions.md`, the decisions win.
+
+## Workflow
+
+1. Write `specs/step-N.md` for the next step.
+2. Wait for the user to approve it. Do not implement an unapproved spec.
+3. Implement and test it (skill `implement-step`).
+4. Review it against the spec (skill `review-step` or the `reviewer` agent).
+5. Update `specs/roadmap.md` and `specs/decisions.md`.
+6. Commit only when the user asks. Never push unless asked.
+
+## Rules
+
+- The core holds all operations and permission checks. The web app and the later
+  MCP server only call the core.
+- Database access stays in one layer.
+- AI reads, classifies and writes exercises. Code does everything else.
+- The code must run on Windows, macOS and Linux. Use `pathlib`, set file
+  encodings explicitly, and do not depend on a shell or OS-specific tools.
+- The interface is in Romanian, with correct diacritics. Code, comments, specs
+  and commit messages are in English.
+- Original source files are never changed.
+- Answer keys are optional. A missing answer is normal, not an error.
+- Do not store data about students.
+- Never commit `samples/`, the exercise bank, outputs or secrets.
+
+## Commands
+
+```
+uv sync              # install Python and dependencies
+uv run pytest        # run tests
+uv run ruff check    # lint
+uv run ruff format   # format
+```
+
+Tests that need files in `samples/` must be skipped when the files are absent.
