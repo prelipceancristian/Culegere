@@ -5,17 +5,17 @@ Status: Draft, awaiting approval
 ## Goal
 
 Find out early whether three things work, before building the core. Code here may
-be rough. Parts that work are moved into the core in step 1.
+be rough. Parts that work are moved into the core later.
 
 ## A. Split digital exams
 
 Inputs in `samples/`:
 
-| File | Answer key |
-|---|---|
-| `IASI_V1_EN_subiect_test antrenament_.pdf` | in the same file |
-| `Model_EN_2021.pdf` | in the same file |
-| `Simulare_Pitesti_2021.pdf` | none |
+| File | Format | Answer key |
+|---|---|---|
+| `IASI_V1_EN_subiect_test antrenament_.pdf` | current (18 ex.) | in the same file |
+| `Model_EN_2021.pdf` | current (18 ex.) | in the same file |
+| `Simulare_Pitesti_2021.pdf` | current (18 ex.) | none |
 
 Without AI, find each exercise and save it as one or more images, plus a JSON file
 with subject, exercise number, source page, position on the page, and answer if
@@ -25,11 +25,19 @@ Cleanup: remove headers, footers, page numbers, answer grids, the points column
 and the original exercise number. Keep answer choices, figures and tables.
 
 Answers: the letter for Subjects I and II. For Subject III, an image of the
-matching part of the answer key.
+matching part of the answer key — this is acceptable and final.
+
+Edge cases to cover:
+
+- a question with only two choices (e.g. Model 2021 I.6)
+- a figure that is itself a grid, which must not be removed with the answer grid
+- a figure beside the answer grid
+- an answer key solution that continues onto the next page
+- an exercise or its figure that continues onto the next page
 
 Pass when:
 
-- each file gives exactly 18 exercises
+- each current-format file gives exactly 18 exercises
 - no exercise is missing text, choices or its figure, including those that
   continue onto another page
 - the letter answers match the key for both files that have one
@@ -49,23 +57,37 @@ Pass when:
 - an optional answer key is produced, with missing answers clearly marked
 - it works with no internet connection after installation
 
-## C. Create a Google quiz
+## C. AI trial
 
-Create a quiz with two multiple-choice exercises, shown as images, with letter
-choices and correct answers. For the image, try a temporary Drive link and remove
-the sharing afterwards. This approach is not yet verified.
+Send 3–4 pages from two sample PDFs to three candidate models through OpenRouter:
+
+- one page from a current-format digital exam (e.g. Model 2021)
+- two or three pages from the old-format PDFs (`Iasi_EN_2013.pdf` and
+  `Simulare_CJ_matem_2012.pdf`), which are scanned
+
+Candidate models (all support images on OpenRouter):
+
+| Model | Prompt $/1M tok | Output $/1M tok |
+|---|---|---|
+| `google/gemini-3.8-flash` | $0.83 | $4.13 |
+| `anthropic/claude-haiku-5.5` | $0.10 | $0.50 |
+| `deepseek/deepseek-v4.1-flash` | $0.13 | $0.59 |
+
+Compare:
+
+- whether each exercise is found and bounded correctly
+- the quality of transcription to LaTeX, especially fractions, roots and
+  diacritics
+- the accuracy of classification into grade, area, topic, type and difficulty
+- cost per page, for budgeting
 
 Pass when:
 
-- the quiz shows both images and grades a test submission correctly
-- the images are still shown after the Drive sharing is removed
+- a clear winner is identified by cost and accuracy
+- the user has approved the choice
 
-If images cannot be made to work, record what was tried and decide on another way
-before step 3.
-
-The user must provide, with guidance: a Google Cloud project on the admin account,
-with the Forms and Drive APIs enabled and a desktop OAuth client file placed in
-`secrets/`. Use the narrow `drive.file` permission.
+The user must provide an OpenRouter API key and set a spending limit before this
+part starts. A typical page costs ~$0.001–0.004, so the trial is negligible.
 
 ## Where things go
 
@@ -75,10 +97,8 @@ with the Forms and Drive APIs enabled and a desktop OAuth client file placed in
 
 ## Not in this step
 
-Database, web app, logins, AI, scans.
+Database, web app, logins, Google Forms.
 
-## To confirm on approval
+## Confirmed on approval
 
-1. Part C uses images. You earlier said to set Google Form images aside. Keep the
-   image test now, or defer part C to step 3?
-2. Is an image of the answer key acceptable as the answer for Subject III?
+1. An image of the answer key is acceptable as the answer for Subject III.

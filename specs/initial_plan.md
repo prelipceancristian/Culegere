@@ -1,5 +1,5 @@
-t.
-Implementation plan
+# Implementation plan
+
 A local tool that turns math PDFs into a tagged exercise bank, then builds worksheets and Google Forms from it. Managed by one teacher, with optional limited users. 
 Principles
 • AI reads, classifies and writes exercises. Code does everything else.

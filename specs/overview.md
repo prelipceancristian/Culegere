@@ -46,10 +46,12 @@ to edit or delete exercises in the bank.
 
 ## Source material seen so far
 
-- **Current exam format:** 18 exercises (6 + 6 + 6). Subjects I and II are
-  multiple choice. Subject III needs written solutions.
+- **Current exam format (2021–present):** 18 exercises (6 + 6 + 6). Subjects I
+  and II are multiple choice. Subject III needs written solutions. EN sheets that
+  group by subject and number only use exams from 2021 onwards.
 - **Old format (about 2012-2013):** 6 short answers, 5 written exercises, and 2
-  multi-part problems. Worksheet filters must keep the two formats apart.
+  multi-part problems. These exercises are available for personalised sheets but
+  not for EN-style grouping.
 - PDFs are either digital or scanned. Text extracted from digital ones can lose
   symbols such as minus signs and roots, so images are what users see.
 - One exercise or its figure can continue onto the next page.

@@ -17,10 +17,13 @@ from `specs/decisions.md`, the decisions win.
 
 1. Write `specs/step-N.md` for the next step.
 2. Wait for the user to approve it. Do not implement an unapproved spec.
-3. Implement and test it (skill `implement-step`).
-4. Review it against the spec (skill `review-step` or the `reviewer` agent).
-5. Update `specs/roadmap.md` and `specs/decisions.md`.
-6. Commit only when the user asks. Never push unless asked.
+3. Create a feature branch from `main` for the step. Use `git checkout -b` with a
+   short descriptive name (e.g. `step-0`, `splitter`, `ai-trial`).
+4. Implement and test it (skill `implement-step`).
+5. Review it against the spec (skill `review-step` or the `reviewer` agent).
+6. Update `specs/roadmap.md` and `specs/decisions.md`.
+7. Open a PR against `main`. Commit only when the user asks. Never push or merge
+   unless asked.
 
 ## Rules
 
