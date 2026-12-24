@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Fișă personalizată — Culegere{% endblock %}
+{% block content %}
+<h1>Fișă personalizată</h1>
+<div class="no-print">
+  <button type="button" onclick="window.print()">Tipărește</button>
+  <a href="/sheets/personalised">← Alege alte teme</a>
+</div>
+{% if entries %}
+  {% for entry in entries %}
+  {% set exercise = entry.exercise %}
+  <div class="sheet-exercise">
+    <div>
+      {% for image in exercise.images %}
+      <img src="/{{ image.filename }}" alt="Exercițiul {{ exercise.number_label if exercise.number_label is not none else exercise.position }}, partea {{ image.part }}">
+      {% endfor %}
+    </div>
+    <div class="sheet-source">Sursa: {{ entry.source.filename }}{% if entry.source.format == "manual" and exercise.section_label %} · {{ exercise.section_label }}{% endif %}</div>
+  </div>
+  {% endfor %}
+{% else %}
+<p>Nicio selecție validă. <a href="/sheets/personalised">Alege teme și exerciții</a>.</p>
+{% endif %}
+{% endblock %}

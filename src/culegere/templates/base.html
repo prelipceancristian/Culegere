@@ -30,6 +30,13 @@
     .sheet-exercise { padding: 1rem 0; border-bottom: 1px solid #ddd; page-break-inside: avoid; }
     .sheet-exercise img { max-width: 100%; border: 1px solid #ddd; margin: .3rem 0; }
     .sheet-source { margin-top: .4rem; font-size: .9rem; color: #555; }
+    fieldset.topics-grade { border: 1px solid #ddd; margin: .6rem 0; padding: .5rem .8rem; }
+    .topic-unit { margin: .4rem 0; }
+    .topic-option { display: inline-block; margin: .1rem .7rem .1rem 0; }
+    ul.match-list { list-style: none; padding: 0; }
+    .match { display: flex; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid #eee; align-items: flex-start; }
+    .match img { max-width: 200px; max-height: 120px; border: 1px solid #ddd; }
+    .match .meta { flex: 1; }
     @media print {
       @page { margin: 0; }
       body { max-width: none; padding: 1.5cm; }
@@ -44,6 +51,7 @@
     <nav>
       <a href="/sources">Surse</a>
       <a href="/sheets/en">Evaluare Națională</a>
+      <a href="/sheets/personalised">Fișe personalizate</a>
     </nav>
   </header>
   {% block content %}{% endblock %}

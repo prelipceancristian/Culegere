@@ -49,6 +49,12 @@ These override `initial_plan.md` where they differ.
 | Search hidden                 | Search excludes hidden exercises by default; `--include-hidden` includes them. Enrichment always skips hidden exercises.                                                                                                                                                                                                              |
 | Transcription display         | Web pages render transcription LaTeX with locally served KaTeX assets, without internet access.                                                                                                                                                                                                                                      |
 | Local sharing                 | `--lan` binds the web app to `0.0.0.0` and prints a shareable local-network URL. No tunnel or port forwarding.                                                                                                                                                                                                                          |
+| Manuals sent to AI | Yes: manuals and other books freely available online may be sent to the AI provider (OpenRouter, `anthropic/claude-haiku-5.5`). |
+| Sample manual | Grade 8 manual `samples/manuals/matematica-8-2025.pdf` (Matematică, Clasa a VIII-a, 2025), 228 pages, digital PDF with text layer. First test target: section 1.1, printed pages 10–14 (PDF pages 12–16). |
+| Manual preview parser | Deterministic text-layer parsing for digital manuals; extracts `Probleme propuse` + `Autoevaluare` problems only. Boxed side elements (tables/notes with a background box) become an extra image part of the problem that references them; free-standing figures and scanned manuals are deferred (PBI-7). Standalone headings match whole rows so inline notes like "Observație. ..." do not end a part. |
+| Manual import | One `manual` source per PDF; exercises identified by `(section_label, number_label)`; importing another section appends after max position; re-imports skip `edited_by_user` and keep orphans. `--topic` is repeatable and attaches topics to all exercises of the import. |
+| Manual enrichment | Lesson context (section code + lesson title from the opening page) is added to the enrichment prompt. For manual exercises, AI topics are unioned with existing topics so explicit `--topic` tags survive `--enrich` and `--force`. |
+| Personalised sheets | Two-step flow: pick topics (all 74, grouped by grade/unit) → tick exercises from the matches → print-ready HTML sheet in bank order. Manual sheet labels show filename · section/part; exams show the filename. Saving/history is PBI-13. |
 
 ## Proposed, not yet confirmed
 
@@ -65,7 +71,5 @@ These override `initial_plan.md` where they differ.
 | Question                                                                           | Needed by |
 | ---------------------------------------------------------------------------------- | --------- |
 | Images in Google Forms: they were set aside at one point. Include them in step 5?  | Step 5    |
-| May manuals and other books be sent to an AI provider?                             | Step 4    |
-| A sample manual chapter                                                            | Step 4    |
 | Address of Sorin Borodi's page                                                     | Step 6    |
 | Right to share exercises from manuals with invited teachers                        | Step 9    |

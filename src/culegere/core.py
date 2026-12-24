@@ -17,6 +17,7 @@ from typing import Any
 
 import pypdfium2 as pdfium
 
+from culegere import manual
 from culegere.db import ORIGINALS_DIR, Database
 from culegere.splitter import SplitExercise, SplitResult, split_pdf
 
@@ -102,6 +103,7 @@ class PlannedExercise:
     subject: int | None = None
     exercise_number: int | None = None
     section_label: str | None = None
+    number_label: str | None = None
     answer_kind: str | None = None
     answer_letter: str | None = None
     answer_image_file: str | None = None
@@ -445,8 +447,11 @@ def add_typed_source(actor: Actor, bank_dir: Path, json_path: Path) -> ImportSum
 
 
 def _validate_plan(plan: ImportPlan) -> None:
-    if plan.format not in {"current", "ai_pdf", "typed"}:
+    if plan.format not in {"current", "ai_pdf", "typed", "manual"}:
         raise ValueError(f"unknown plan format: {plan.format!r}")
+    for exercise in plan.exercises:
+        if exercise.number_label is not None and not isinstance(exercise.number_label, str):
+            raise ValueError("number_label must be a string or None")
     positions = [exercise.position for exercise in plan.exercises]
     if len(positions) != len(set(positions)):
         raise ValueError("plan contains duplicate exercise positions")
@@ -529,6 +534,7 @@ def commit_plan(actor: Actor, bank_dir: Path, plan: ImportPlan) -> ImportSummary
                         exercise_number=planned.exercise_number,
                         position=planned.position,
                         section_label=planned.section_label,
+                        number_label=planned.number_label,
                         transcription_latex=planned.transcription_latex,
                         choices_json=planned.choices_json,
                         answer_kind=planned.answer_kind,
@@ -569,6 +575,221 @@ def commit_plan(actor: Actor, bank_dir: Path, plan: ImportPlan) -> ImportSummary
                 if original_path.is_file():
                     original_path.unlink()
             raise
+
+
+def _save_manual_images(
+    folder: Path,
+    source_id: int,
+    position: int,
+    images: list[PlannedImage],
+    created_files: list[Path],
+) -> list[dict]:
+    rows: list[dict] = []
+    for part, image in enumerate(images, start=1):
+        name = f"ex-{position:02d}-part-{part}.png"
+        path = folder / name
+        if image.image is not None:
+            existed = path.is_file()
+            image.image.save(path)
+            if not existed:
+                created_files.append(path)
+        rows.append(
+            {
+                "part": part,
+                "filename": _relative_image_path(source_id, name),
+                "page": image.page,
+                "bbox_x": image.bbox_x,
+                "bbox_y": image.bbox_y,
+                "bbox_width": image.bbox_width,
+                "bbox_height": image.bbox_height,
+            }
+        )
+    return rows
+
+
+def import_manual(
+    actor: Actor,
+    bank_dir: Path,
+    pdf_path: Path,
+    section: str,
+    *,
+    scale: float = manual.DEFAULT_SCALE,
+    topic_ids: list[str] | None = None,
+) -> ImportSummary:
+    """Import one manual section into the bank (admin only)."""
+    _require_admin(actor, "import")
+    bank_dir = Path(bank_dir)
+    pdf_path = Path(pdf_path)
+    parsed = manual.parse_section(pdf_path, section, scale=scale)
+    cleaned_topics: list[str] = []
+    for topic_id in topic_ids or []:
+        if topic_id not in cleaned_topics:
+            cleaned_topics.append(topic_id)
+    plan = ImportPlan(
+        source_hash=_sha256(pdf_path),
+        filename=pdf_path.name,
+        page_count=parsed.page_count,
+        format="manual",
+        needs_review=False,
+        exercises=[
+            PlannedExercise(
+                position=exercise.position,
+                section_label=exercise.section_label,
+                number_label=exercise.number_label,
+                images=[
+                    PlannedImage(
+                        page=image.page,
+                        bbox_x=image.bbox_x,
+                        bbox_y=image.bbox_y,
+                        bbox_width=image.bbox_width,
+                        bbox_height=image.bbox_height,
+                        image=image.image,
+                    )
+                    for image in exercise.images
+                ],
+            )
+            for exercise in parsed.exercises
+        ],
+        original_path=pdf_path,
+    )
+    _validate_plan(plan)
+    return _commit_manual_plan(actor, bank_dir, plan, cleaned_topics)
+
+
+def _commit_manual_plan(
+    actor: Actor,
+    bank_dir: Path,
+    plan: ImportPlan,
+    topic_ids: list[str],
+) -> ImportSummary:
+    del actor
+    with Database(bank_dir) as db:
+        for topic_id in topic_ids:
+            if db.get_topic(topic_id) is None:
+                raise ValueError(f"unknown topic ID: {topic_id}")
+        existing = db.find_source_by_sha256(plan.source_hash)
+        if existing is not None and existing["format"] != "manual":
+            raise CulegereError(f"Fișierul a fost deja importat cu alt format: {plan.filename}")
+
+        originals_dir = bank_dir / ORIGINALS_DIR
+        originals_dir.mkdir(parents=True, exist_ok=True)
+        original_rel: str | None = None
+        original_created = False
+        if plan.original_path is not None:
+            source_path = Path(plan.original_path)
+            suffix = source_path.suffix or ".pdf"
+            original_rel = (Path(ORIGINALS_DIR) / f"{plan.source_hash}{suffix}").as_posix()
+            if not (bank_dir / original_rel).is_file():
+                shutil.copyfile(source_path, bank_dir / original_rel)
+                original_created = True
+
+        created_files: list[Path] = []
+        files_to_delete: list[Path] = []
+        try:
+            with db.transaction():
+                now = _now()
+                if existing is None:
+                    source_id = db.create_source(
+                        filename=plan.filename,
+                        sha256=plan.source_hash,
+                        page_count=plan.page_count,
+                        format="manual",
+                        original_path=original_rel or "",
+                        imported_at=now,
+                    )
+                else:
+                    source_id = existing["id"]
+                existing_exercises = db.list_exercises(source_id=source_id)
+                by_key = {
+                    (exercise["section_label"], exercise["number_label"]): exercise
+                    for exercise in existing_exercises
+                }
+                next_position = (
+                    max(
+                        (exercise["position"] or 0 for exercise in existing_exercises),
+                        default=0,
+                    )
+                    + 1
+                )
+                summary = ImportSummary(
+                    source_id=source_id,
+                    filename=plan.filename,
+                    sha256=plan.source_hash,
+                    already_imported=existing is not None,
+                    exercise_count=0,
+                    letter_answers=0,
+                    image_answers=0,
+                    no_answer=0,
+                )
+                matched_keys: set[tuple[str | None, str | None]] = set()
+                folder = _image_dir(bank_dir, source_id)
+                folder.mkdir(parents=True, exist_ok=True)
+                for planned in plan.exercises:
+                    key = (planned.section_label, planned.number_label)
+                    matched_keys.add(key)
+                    existing_exercise = by_key.get(key)
+                    if existing_exercise is None:
+                        position = next_position
+                        next_position += 1
+                        exercise_id = db.insert_exercise(
+                            source_id=source_id,
+                            position=position,
+                            section_label=planned.section_label,
+                            number_label=planned.number_label,
+                            created_at=now,
+                            updated_at=now,
+                        )
+                        image_rows = _save_manual_images(
+                            folder, source_id, position, planned.images, created_files
+                        )
+                        db.replace_exercise_images(exercise_id, image_rows)
+                        summary.exercises_created += 1
+                    elif existing_exercise["edited_by_user"]:
+                        summary.exercises_kept_edited += 1
+                        exercise_id = existing_exercise["id"]
+                    else:
+                        exercise_id = existing_exercise["id"]
+                        position = existing_exercise["position"] or next_position
+                        image_rows = _save_manual_images(
+                            folder, source_id, position, planned.images, created_files
+                        )
+                        old_files = db.replace_exercise_images(exercise_id, image_rows)
+                        new_files = {row["filename"] for row in image_rows}
+                        for old_filename in old_files:
+                            if old_filename not in new_files:
+                                files_to_delete.append(bank_dir / old_filename)
+                        db.update_exercise_fields(exercise_id, {"updated_at": now})
+                        summary.exercises_updated += 1
+                    if topic_ids:
+                        existing_topics = [
+                            topic["id"] for topic in db.get_exercise_topics(exercise_id)
+                        ]
+                        merged = list(existing_topics)
+                        for topic_id in topic_ids:
+                            if topic_id not in merged:
+                                merged.append(topic_id)
+                        if merged != existing_topics:
+                            db.replace_exercise_topics(exercise_id, merged)
+                for exercise in existing_exercises:
+                    key = (exercise["section_label"], exercise["number_label"])
+                    if key not in matched_keys:
+                        summary.exercises_kept_orphaned += 1
+                total = db.count_exercises(source_id)
+                summary.exercise_count = total
+                summary.no_answer = total
+        except Exception:
+            for path in created_files:
+                if path.is_file():
+                    path.unlink()
+            if original_created and original_rel is not None:
+                original_path = bank_dir / original_rel
+                if original_path.is_file():
+                    original_path.unlink()
+            raise
+        for path in files_to_delete:
+            if path.is_file():
+                path.unlink()
+        return summary
 
 
 # --- enrichment / AI log -----------------------------------------------------
@@ -716,7 +937,12 @@ def search_exercises(
     _check_actor(actor)
     if grade is not None and grade not in (5, 6, 7, 8):
         raise ValueError("grade must be between 5 and 8")
-    if source_format is not None and source_format not in ("current", "ai_pdf", "typed"):
+    if source_format is not None and source_format not in (
+        "current",
+        "ai_pdf",
+        "typed",
+        "manual",
+    ):
         raise ValueError("invalid source format")
     with Database(bank_dir) as db:
         if topic_id is not None and db.get_topic(topic_id) is None:
@@ -727,6 +953,28 @@ def search_exercises(
             source_format=source_format,
             include_hidden=include_hidden,
         )
+
+
+def list_exercises_by_topics(
+    actor: Actor,
+    bank_dir: Path,
+    topic_ids: list[str],
+    include_hidden: bool = False,
+) -> list[dict]:
+    _check_actor(actor)
+    cleaned: list[str] = []
+    for topic_id in topic_ids or []:
+        if not isinstance(topic_id, str):
+            raise ValueError("topic ID must be a string")
+        if topic_id not in cleaned:
+            cleaned.append(topic_id)
+    if not cleaned:
+        return []
+    with Database(bank_dir) as db:
+        for topic_id in cleaned:
+            if db.get_topic(topic_id) is None:
+                raise ValueError(f"unknown topic ID: {topic_id}")
+        return db.list_exercises_by_topics(cleaned, include_hidden=include_hidden)
 
 
 # --- edits and deletes -------------------------------------------------------

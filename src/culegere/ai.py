@@ -232,13 +232,14 @@ def build_taxonomy_catalog(taxonomy: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def enrichment_prompt(taxonomy: list[dict]) -> str:
+def enrichment_prompt(taxonomy: list[dict], context: str | None = None) -> str:
     catalog = build_taxonomy_catalog(taxonomy)
+    context_line = f"Context: {context}\n\n" if context else ""
     return f"""You are tagging one Romanian maths exercise (grades 5-8).
 Choose the topics that apply from ONLY this fixed list (use the IDs):
 {catalog}
 
-Return ONLY valid JSON with this shape:
+{context_line}Return ONLY valid JSON with this shape:
 {{
   "transcription_latex": "full exercise text with LaTeX formulas and Romanian diacritics",
   "choices": ["a) ...", "b) ..."],

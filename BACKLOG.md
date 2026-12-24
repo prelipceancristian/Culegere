@@ -10,18 +10,39 @@ Blocked items use `**Status:** blocked` with a `**Blocked by:** <reason>` line.
 
 ## 🔴 High Priority
 
-### PBI-4: Grade 8 manual and personalised sheets
-**Status:** not-started | **Spec:** specs/step-4.md (not yet written)
+### PBI-4: Grade 8 manual extraction preview
+**Status:** done | **Spec:** specs/step-4a.md
 
-Import a grade 8 maths manual chapter, split it into exercises, tag by topic,
-and build personalised worksheets where teachers select by topic rather than by
-exam/subject/number.
+Deterministic text-layer parser for a grade 8 manual section and a dry-run
+command that writes the planned exercise crops plus a contact sheet. No bank
+writes, no AI.
 
-**Depends on:** a sample manual chapter from the teacher (open question in
-decisions.md).
+**Notes:** sample manual at `samples/manuals/matematica-8-2025.pdf`; start
+with section 1.1 (printed pages 10–14, PDF pages 12–16). Extraction findings
+are in `specs/step-4a.md`.
 
-**Notes:** test extraction on one chapter first. Manuals may need AI for
-splitting/segmentation because their layout differs from exams.
+---
+
+### PBI-14: Grade 8 manual import, tagging and search
+**Status:** done | **Spec:** specs/step-4b.md
+
+Import a manual section from the step-4a parser into the bank as exercises
+(schema v3, `manual` source format, printed problem number), enrich them by
+topic with AI using lesson context, and make them searchable and browsable.
+
+**Depends on:** PBI-4 (step 4a parser).
+**Notes:** split from the original PBI-4 (manual and personalised sheets).
+
+---
+
+### PBI-15: Personalised sheets by topic
+**Status:** done | **Spec:** specs/step-4c.md
+
+Web app worksheet builder where teachers select topics (not exam subject and
+number), choose matching exercises and get a print-ready sheet.
+
+**Depends on:** PBI-14 (tagged manual exercises).
+**Notes:** split from the original PBI-4.
 
 ---
 
@@ -129,3 +150,8 @@ giving it a PBI number, priority, and description.
 - **Student data / progress tracking** — deferred per decisions.md.
 - **Images in Google Forms** — decide whether exercise images render in forms
   (open question tied to PBI-5).
+- **Parser corrections and overrides** — when a new section or manual parses
+  wrongly: reproduce with `import-manual --dry-run`, inspect the contact sheet,
+  fix the deterministic parser with a regression test on that section; if a
+  layout is too irregular for rules, add per-section overrides (skip items,
+  adjust boxes) or an AI segmentation fallback with review.

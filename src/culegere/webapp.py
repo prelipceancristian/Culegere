@@ -20,7 +20,15 @@ from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from culegere.core import Actor, NotFound, list_exercises, list_sources, read_exercise
+from culegere.core import (
+    Actor,
+    NotFound,
+    list_exercises,
+    list_exercises_by_topics,
+    list_sources,
+    list_taxonomy,
+    read_exercise,
+)
 
 ROMAN = {1: "I", 2: "II", 3: "III"}
 VIEWER = Actor("teacher")
@@ -33,6 +41,28 @@ def _get_source(sources: list[dict], source_id: int) -> dict:
         if source["id"] == source_id:
             return source
     raise HTTPException(status_code=404, detail="Sursa nu a fost găsită.")
+
+
+GRADE_ROMAN = {5: "V", 6: "VI", 7: "VII", 8: "VIII"}
+
+
+def _topic_groups(taxonomy: list[dict]) -> list[dict]:
+    grades: dict[int, dict[int, dict]] = {}
+    for topic in taxonomy:
+        grade_units = grades.setdefault(topic["grade"], {})
+        unit = grade_units.setdefault(
+            topic["unit_id"],
+            {"unit_id": topic["unit_id"], "name": topic["unit_name"], "topics": []},
+        )
+        unit["topics"].append({"id": topic["id"], "name": topic["name"]})
+    return [
+        {
+            "grade": grade,
+            "label": f"Clasa a {GRADE_ROMAN[grade]}-a",
+            "units": [units[unit_id] for unit_id in sorted(units)],
+        }
+        for grade, units in sorted(grades.items())
+    ]
 
 
 def create_app(bank_dir: Path) -> FastAPI:
@@ -146,6 +176,71 @@ def create_app(bank_dir: Path) -> FastAPI:
                 "number": number_id,
                 "entries": entries,
             },
+        )
+
+    @app.get("/sheets/personalised")
+    def personalised_page(request: Request):
+        taxonomy = list_taxonomy(VIEWER, bank_dir)
+        groups = _topic_groups(taxonomy)
+        selected_topics: list[str] = []
+        for value in request.query_params.getlist("topics"):
+            if value and value not in selected_topics:
+                selected_topics.append(value)
+        entries: list[dict] = []
+        if selected_topics:
+            known = {topic["id"] for topic in taxonomy}
+            for topic_id in selected_topics:
+                if topic_id not in known:
+                    raise HTTPException(status_code=400, detail="Temă necunoscută.")
+            exercises = list_exercises_by_topics(
+                VIEWER, bank_dir, selected_topics, include_hidden=False
+            )
+            sources = {source["id"]: source for source in list_sources(VIEWER, bank_dir)}
+            entries = [
+                {"exercise": exercise, "source": sources[exercise["source_id"]]}
+                for exercise in exercises
+            ]
+        return templates.TemplateResponse(
+            request,
+            "personalised_form.html",
+            {
+                "groups": groups,
+                "selected_topics": selected_topics,
+                "entries": entries,
+            },
+        )
+
+    @app.get("/sheets/personalised/sheet")
+    def personalised_sheet(request: Request):
+        ids: list[int] = []
+        for value in request.query_params.getlist("exercises"):
+            try:
+                exercise_id = int(value)
+            except ValueError:
+                continue
+            if exercise_id not in ids:
+                ids.append(exercise_id)
+        sources = {source["id"]: source for source in list_sources(VIEWER, bank_dir)}
+        entries: list[dict] = []
+        for exercise_id in ids:
+            try:
+                exercise = read_exercise(VIEWER, bank_dir, exercise_id)
+            except NotFound:
+                continue
+            if exercise["hidden"]:
+                continue
+            entries.append({"exercise": exercise, "source": sources[exercise["source_id"]]})
+        entries.sort(
+            key=lambda entry: (
+                entry["exercise"]["source_id"],
+                entry["exercise"].get("position") or 0,
+                entry["exercise"]["id"],
+            )
+        )
+        return templates.TemplateResponse(
+            request,
+            "personalised_sheet.html",
+            {"entries": entries},
         )
 
     @app.get("/images/{image_path:path}")

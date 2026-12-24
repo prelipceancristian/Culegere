@@ -67,8 +67,44 @@ partial source is added. Import and duplicate handling never merge exercises.
 Duplicate detection is deferred for now.
 
 Taxonomy topics come from `specs/taxonomy.json`; each topic has a stable ID
-(`T01`–`T74`). If `bank/` was created by an earlier step, delete it and
-re-import — this version expects schema version 2.
+(`T01`–`T74`). This version uses schema version 3; banks created at version 2
+are migrated in place, while a version 1 bank must be deleted and re-imported.
+
+## Manuals (grade 8)
+
+Digital manuals are split deterministically from the PDF text layer. Preview
+the crops for one section without touching the bank or calling AI:
+
+```
+uv run python -m culegere.cli import-manual samples/manuals/matematica-8-2025.pdf --section 1.1 --dry-run
+```
+
+This writes crop PNGs and a contact sheet to `out/manual-<section>/` (override
+with `--out DIR`; `--scale` sets the render resolution). It extracts numbered
+problems from `Probleme propuse` and `Autoevaluare`, skipping theory and worked
+examples.
+
+Import the section into the bank (without `--dry-run`):
+
+```
+uv run python -m culegere.cli import-manual samples/manuals/matematica-8-2025.pdf --section 1.1 --bank bank
+```
+
+Manual exercises have no exam subject or number; they keep the section/part and
+the printed problem number (`1.1 Probleme propuse`, problem 4). Importing
+another section of the same PDF adds its exercises to the same source;
+re-importing a section updates images only when the exercise was not edited by
+a user and keeps orphans.
+
+Enrichment is opt-in and uses the lesson title as context. `--topic` attaches
+explicit topic IDs to every exercise of the import (kept when AI topics are
+added):
+
+```
+uv run python -m culegere.cli import-manual samples/manuals/matematica-8-2025.pdf --section 1.1 --bank bank --enrich
+uv run python -m culegere.cli import-manual samples/manuals/matematica-8-2025.pdf --section 1.1 --bank bank --topic T56
+uv run python -m culegere.cli search --bank bank --format manual --topic T56
+```
 
 ## Browse the bank (read-only demo)
 
@@ -98,6 +134,16 @@ number (1–6). The sheet stacks that exercise from every source, with the sourc
 filename below each one. Use the **Tipărește** button or the browser's print
 function (with "Save as PDF") to export; hidden exercises and answers are not
 included.
+
+## Personalised sheets
+
+In the web app open **Fișe personalizate** (`/sheets/personalised`). Tick one
+or more topics (grouped by grade and unit), press **Arată exercițiile**, untick
+any exercises you do not want, then **Creează fișa**. The result is a
+print-ready page: use **Tipărește** or the browser's print function ("Save as
+PDF") to export it. Hidden exercises are skipped; manual exercises show the
+source filename and section/part below each image (`matematica-8-2025.pdf ·
+1.1 Probleme propuse`). Saving sheets/history is not built yet.
 
 ## Step 0 experiments
 
