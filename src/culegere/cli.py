@@ -7,6 +7,7 @@ Run examples:
     uv run python -m culegere.cli enrich --bank bank
     uv run python -m culegere.cli import-typed exercises.json --bank bank --enrich
     uv run python -m culegere.cli search --bank bank --topic T01
+    uv run python -m culegere.cli import-manual manual.pdf --section 1.1 --dry-run
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from culegere import ai, core, enrichment, ingestion
+from culegere import ai, core, enrichment, ingestion, manual
 from culegere.core import (
     ADMIN,
     CulegereError,
@@ -218,7 +219,8 @@ def _describe_answer(exercise: dict) -> str:
 def _exercise_label(exercise: dict) -> str:
     if exercise["subject"] is not None and exercise["exercise_number"] is not None:
         return f"Subiectul {ROMAN[exercise['subject']]}, exercițiul {exercise['exercise_number']}"
-    label = f"Exercițiul {exercise.get('position')}"
+    number = exercise.get("number_label")
+    label = f"Exercițiul {number if number is not None else exercise.get('position')}"
     if exercise.get("section_label"):
         label = f"{exercise['section_label']}, {label}"
     return label
@@ -264,11 +266,15 @@ def _cmd_list(args: argparse.Namespace) -> int:
                 transcription = (
                     "transcriere: da" if exercise.get("transcription_latex") else "transcriere: nu"
                 )
-                label = (
-                    f"{exercise['exercise_number']}. "
-                    if exercise["exercise_number"] is not None
-                    else f"{exercise.get('position')}. "
-                )
+                if exercise["exercise_number"] is not None:
+                    label = f"{exercise['exercise_number']}. "
+                elif exercise.get("number_label") is not None:
+                    section = (
+                        f"{exercise['section_label']} — " if exercise.get("section_label") else ""
+                    )
+                    label = f"{section}{exercise['number_label']}. "
+                else:
+                    label = f"{exercise.get('position')}. "
                 print(
                     f"    {label}"
                     f"răspuns: {_describe_answer(exercise)}; imagini: {images}"
@@ -304,6 +310,61 @@ def _cmd_import_typed(args: argparse.Namespace) -> int:
         plan = ingestion.plan_typed(ADMIN, args.bank, args.file)
         summary = core.commit_plan(ADMIN, args.bank, plan)
     except (CulegereError, ai.AIError) as exc:
+        print(f"Eroare: {exc}")
+        return 1
+    _print_summary(summary)
+    if args.enrich:
+        try:
+            enriched = enrichment.enrich_exercises(
+                ADMIN,
+                args.bank,
+                source_id=summary.source_id,
+                max_cost=args.max_cost,
+                budget=ai.CostBudget(max_cost=args.max_cost),
+                progress=_enrichment_progress,
+            )
+        except ai.AIError as exc:
+            print(f"Eroare: {exc}")
+            return 1
+        _print_enrichment(enriched)
+        return 1 if enriched.failed or enriched.stopped_at_cost_limit else 0
+    return 0
+
+
+def _cmd_import_manual(args: argparse.Namespace) -> int:
+    if args.dry_run:
+        try:
+            plan = manual.parse_section(args.pdf, args.section, scale=args.scale)
+        except manual.ManualError as exc:
+            print(f"Eroare: {exc}")
+            return 1
+        out_dir = args.out if args.out is not None else Path("out") / f"manual-{plan.section}"
+        try:
+            written = manual.write_preview(plan, out_dir)
+        except OSError as exc:
+            print(f"Eroare: nu am putut scrie previzualizarea: {exc}")
+            return 1
+        counts: dict[str, int] = {}
+        for exercise in plan.exercises:
+            counts[exercise.part] = counts.get(exercise.part, 0) + 1
+        print(
+            f"Secțiunea {plan.section}: {len(plan.pages)} pagini, {len(plan.exercises)} exerciții"
+        )
+        print("  " + ", ".join(f"{part}: {count}" for part, count in counts.items()))
+        print(f"Previzualizare: {out_dir} ({len(written) - 1} imagini + index.html)")
+        return 0
+    if args.enrich and not _require_key_for_enrichment():
+        return 1
+    try:
+        summary = core.import_manual(
+            ADMIN,
+            args.bank,
+            args.pdf,
+            args.section,
+            scale=args.scale,
+            topic_ids=args.topic,
+        )
+    except (manual.ManualError, CulegereError, ValueError) as exc:
         print(f"Eroare: {exc}")
         return 1
     _print_summary(summary)
@@ -418,6 +479,44 @@ def main(argv: list[str] | None = None) -> int:
     )
     typed_parser.set_defaults(func=_cmd_import_typed)
 
+    manual_parser = subparsers.add_parser(
+        "import-manual",
+        help="importă o secțiune dintr-un manual (sau previzualizează cu --dry-run)",
+    )
+    manual_parser.add_argument("pdf", type=Path, help="fișierul PDF al manualului")
+    manual_parser.add_argument("--section", required=True, help="secțiunea, de ex. 1.1")
+    manual_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="scrie doar previzualizarea (imagini + index.html), fără import",
+    )
+    manual_parser.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="directorul previzualizării (implicit out/manual-<secțiune>)",
+    )
+    manual_parser.add_argument("--bank", type=Path, default=Path("bank"), help="directorul băncii")
+    manual_parser.add_argument(
+        "--enrich", action="store_true", help="îmbogățește exercițiile cu AI după import"
+    )
+    manual_parser.add_argument(
+        "--max-cost",
+        type=float,
+        default=0.25,
+        help="limita de cost pe comandă, în USD (implicit 0.25)",
+    )
+    manual_parser.add_argument(
+        "--topic",
+        action="append",
+        default=[],
+        help="ID temă de atașat tuturor exercițiilor importate (repetabil)",
+    )
+    manual_parser.add_argument(
+        "--scale", type=float, default=3.0, help="rezoluția de randare (implicit 3.0)"
+    )
+    manual_parser.set_defaults(func=_cmd_import_manual)
+
     search_parser = subparsers.add_parser(
         "search", help="caută exerciții după temă, clasă sau format"
     )
@@ -427,7 +526,7 @@ def main(argv: list[str] | None = None) -> int:
     search_parser.add_argument(
         "--format",
         dest="format",
-        choices=["current", "ai_pdf", "typed"],
+        choices=["current", "ai_pdf", "typed", "manual"],
         default=None,
         help="formatul sursei",
     )

@@ -1,11 +1,12 @@
 {% extends "base.html" %}
-{% block title %}{% if roman %}Exercițiul {{ exercise.exercise_number }}{% else %}Exercițiul {{ exercise.position }}{% endif %} — Culegere{% endblock %}
+{% block title %}{% set number = exercise.number_label if exercise.number_label is not none else (exercise.exercise_number if exercise.exercise_number is not none else exercise.position) %}{% if roman %}Exercițiul {{ exercise.exercise_number }}{% else %}Exercițiul {{ number }}{% endif %} — Culegere{% endblock %}
 {% block content %}
+{% set number = exercise.number_label if exercise.number_label is not none else (exercise.exercise_number if exercise.exercise_number is not none else exercise.position) %}
 <p><a href="/sources/{{ source.id }}">← {{ source.filename }}</a></p>
 {% if roman %}
 <h1>Subiectul {{ roman }}, exercițiul {{ exercise.exercise_number }}</h1>
 {% else %}
-<h1>{% if exercise.section_label %}{{ exercise.section_label }}, {% endif %}Exercițiul {{ exercise.position }}</h1>
+<h1>{% if exercise.section_label %}{{ exercise.section_label }}, {% endif %}Exercițiul {{ number }}</h1>
 {% endif %}
 {% if exercise.hidden %}<span class="badge">ascuns</span>{% endif %}
 {% if exercise.edited_by_user %}<span class="badge">editat</span>{% endif %}
@@ -16,7 +17,7 @@
 {% endif %}
 <div class="full">
   {% for image in exercise.images %}
-  <img src="/{{ image.filename }}" alt="Exercițiul {{ exercise.exercise_number if exercise.exercise_number is not none else exercise.position }}, partea {{ image.part }}">
+  <img src="/{{ image.filename }}" alt="Exercițiul {{ number }}, partea {{ image.part }}">
   {% endfor %}
 </div>
 {% if exercise.transcription_latex %}

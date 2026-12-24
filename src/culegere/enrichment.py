@@ -10,7 +10,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from culegere import ai, core
+from culegere import ai, core, manual
 from culegere.core import Actor
 
 
@@ -73,6 +73,36 @@ def _record(
     )
 
 
+def _manual_context(
+    bank_dir: Path,
+    exercise: dict,
+    cache: dict[tuple[str, str], str],
+) -> str | None:
+    if exercise.get("source_format") != "manual":
+        return None
+    section_label = exercise.get("section_label") or ""
+    section = section_label.split(" ", 1)[0]
+    if not section:
+        return None
+    original = exercise.get("source_original_path")
+    title: str | None = None
+    if original:
+        pdf_path = bank_dir / original
+        key = (str(pdf_path), section)
+        if key in cache:
+            title = cache[key] or None
+        else:
+            try:
+                title = manual.lesson_title(pdf_path, section)
+            except (manual.ManualError, OSError):
+                title = None
+            cache[key] = title or ""
+    context = f"manual, secțiunea {section}"
+    if title:
+        context = f"{context} — {title}"
+    return context
+
+
 def enrich_exercises(
     actor: Actor,
     bank_dir: Path,
@@ -96,6 +126,7 @@ def enrich_exercises(
     valid_topic_ids = {topic["id"] for topic in taxonomy}
     exercises = core.list_exercises(actor, bank_dir, source_id=source_id, include_hidden=False)
     summary = EnrichmentSummary()
+    context_cache: dict[tuple[str, str], str] = {}
 
     for index, exercise in enumerate(exercises, start=1):
         if progress is not None:
@@ -120,7 +151,8 @@ def enrich_exercises(
 
         if exercise["images"]:
             operation = "enrich_exercise"
-            prompt = ai.enrichment_prompt(taxonomy)
+            context = _manual_context(bank_dir, exercise, context_cache)
+            prompt = ai.enrichment_prompt(taxonomy, context=context)
             image_bytes = _exercise_image_bytes(bank_dir, exercise)
             result: ai.AIResult | None = None
             try:
@@ -138,6 +170,13 @@ def enrich_exercises(
                 _record(actor, bank_dir, exercise, operation, result, "error", str(exc))
                 summary.failed += 1
                 continue
+            topic_ids = validated["topic_ids"]
+            if exercise.get("source_format") == "manual" and exercise["topics"]:
+                merged = [topic["id"] for topic in exercise["topics"]]
+                for topic_id in topic_ids:
+                    if topic_id not in merged:
+                        merged.append(topic_id)
+                topic_ids = merged
             try:
                 core.save_enrichment(
                     actor,
@@ -145,7 +184,7 @@ def enrich_exercises(
                     exercise["id"],
                     validated["transcription_latex"],
                     validated["choices"],
-                    validated["topic_ids"],
+                    topic_ids,
                 )
             except (core.CulegereError, ValueError) as exc:
                 _record(actor, bank_dir, exercise, operation, result, "error", str(exc))

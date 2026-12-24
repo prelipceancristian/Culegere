@@ -53,7 +53,7 @@ def bank(tmp_path):
 
 def test_schema_v2_and_taxonomy_seed(bank):
     with Database(bank) as db:
-        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 3
         topics = db.list_taxonomy()
         assert len(topics) == 74
         assert len(db.conn.execute("SELECT * FROM units").fetchall()) == 21

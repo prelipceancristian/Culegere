@@ -15,7 +15,7 @@ from pathlib import Path
 DB_FILENAME = "culegere.sqlite3"
 ORIGINALS_DIR = "originals"
 IMAGES_DIR = "images"
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 TAXONOMY_PATH = Path(__file__).resolve().parents[2] / "specs" / "taxonomy.json"
 
 SCHEMA = """
@@ -25,7 +25,7 @@ CREATE TABLE sources (
     sha256 TEXT NOT NULL UNIQUE,
     page_count INTEGER NOT NULL,
     format TEXT NOT NULL DEFAULT 'current'
-        CHECK (format IN ('current', 'ai_pdf', 'typed')),
+        CHECK (format IN ('current', 'ai_pdf', 'typed', 'manual')),
     original_path TEXT NOT NULL,
     imported_at TEXT NOT NULL
 );
@@ -37,6 +37,7 @@ CREATE TABLE exercises (
     exercise_number INTEGER CHECK (exercise_number IS NULL OR exercise_number BETWEEN 1 AND 6),
     position INTEGER,
     section_label TEXT,
+    number_label TEXT,
     transcription_latex TEXT,
     choices_json TEXT,
     answer_kind TEXT CHECK (answer_kind IN ('letter', 'image')),
@@ -159,9 +160,45 @@ class Database:
                 "Banca are schema versiunea 1, care nu mai este suportată. "
                 "Șterge directorul băncii și reimportă fișierele."
             )
+        elif version == 2:
+            self._migrate_v2_to_v3()
         elif version > SCHEMA_VERSION:
             self.close()
             raise UnsupportedSchema(f"database schema version {version} is newer than supported")
+
+    def _migrate_v2_to_v3(self) -> None:
+        self.conn.execute("PRAGMA foreign_keys = OFF")
+        try:
+            with self.transaction():
+                self.conn.execute(
+                    """
+                    CREATE TABLE sources_v3 (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        filename TEXT NOT NULL,
+                        sha256 TEXT NOT NULL UNIQUE,
+                        page_count INTEGER NOT NULL,
+                        format TEXT NOT NULL DEFAULT 'current'
+                            CHECK (format IN ('current', 'ai_pdf', 'typed', 'manual')),
+                        original_path TEXT NOT NULL,
+                        imported_at TEXT NOT NULL
+                    )
+                    """
+                )
+                self.conn.execute(
+                    """
+                    INSERT INTO sources_v3 (
+                        id, filename, sha256, page_count, format, original_path, imported_at
+                    )
+                    SELECT id, filename, sha256, page_count, format, original_path, imported_at
+                    FROM sources
+                    """
+                )
+                self.conn.execute("DROP TABLE sources")
+                self.conn.execute("ALTER TABLE sources_v3 RENAME TO sources")
+                self.conn.execute("ALTER TABLE exercises ADD COLUMN number_label TEXT")
+                self.conn.execute("PRAGMA user_version = 3")
+        finally:
+            self.conn.execute("PRAGMA foreign_keys = ON")
 
     def _seed_taxonomy(self) -> None:
         path = TAXONOMY_PATH
@@ -275,21 +312,25 @@ class Database:
         clauses = []
         params: list[object] = []
         if source_id is not None:
-            clauses.append("source_id = ?")
+            clauses.append("e.source_id = ?")
             params.append(source_id)
         if not include_hidden:
-            clauses.append("hidden = 0")
+            clauses.append("e.hidden = 0")
         if subject is not None:
-            clauses.append("subject = ?")
+            clauses.append("e.subject = ?")
             params.append(subject)
         if exercise_number is not None:
-            clauses.append("exercise_number = ?")
+            clauses.append("e.exercise_number = ?")
             params.append(exercise_number)
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         rows = self.conn.execute(
             f"""
-            SELECT * FROM exercises {where}
-            ORDER BY source_id, COALESCE(position, 0), subject, exercise_number, id
+            SELECT e.*, s.format AS source_format, s.filename AS source_filename,
+                   s.original_path AS source_original_path
+            FROM exercises e
+            JOIN sources s ON s.id = e.source_id
+            {where}
+            ORDER BY e.source_id, COALESCE(e.position, 0), e.subject, e.exercise_number, e.id
             """,
             params,
         ).fetchall()
@@ -322,6 +363,7 @@ class Database:
         updated_at: str = "",
         position: int | None = None,
         section_label: str | None = None,
+        number_label: str | None = None,
         transcription_latex: str | None = None,
         choices_json: str | None = None,
     ) -> int:
@@ -330,12 +372,12 @@ class Database:
         cur = self.conn.execute(
             """
             INSERT INTO exercises (
-                source_id, subject, exercise_number, position, section_label,
+                source_id, subject, exercise_number, position, section_label, number_label,
                 transcription_latex, choices_json,
                 answer_kind, answer_letter, answer_image_file,
                 created_at, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 source_id,
@@ -343,6 +385,7 @@ class Database:
                 exercise_number,
                 position,
                 section_label,
+                number_label,
                 transcription_latex,
                 choices_json,
                 answer_kind,
@@ -555,7 +598,8 @@ class Database:
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         rows = self.conn.execute(
             f"""
-            SELECT e.*, s.filename AS source_filename
+            SELECT e.*, s.format AS source_format, s.filename AS source_filename,
+                   s.original_path AS source_original_path
             FROM exercises e
             JOIN sources s ON s.id = e.source_id
             {where}
