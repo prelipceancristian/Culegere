@@ -19,6 +19,17 @@ uv installs the right Python version itself.
 
 PDFs in `samples/` are not stored in Git. Copy them by hand to other computers.
 
+## Import and inspect a bank
+
+```
+uv run python -m culegere.cli import samples --bank bank   # all current-format PDFs in a folder
+uv run python -m culegere.cli import samples/Model_EN_2021.pdf --bank bank
+uv run python -m culegere.cli list --bank bank
+```
+
+Unsupported PDFs (old format, scans, non-exam documents) are reported as errors
+and skipped; the rest are imported.
+
 ## Step 0 experiments
 
 Each part is runnable on its own and accepts paths as arguments:
