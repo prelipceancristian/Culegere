@@ -59,7 +59,14 @@ def _require_key_for_enrichment() -> bool:
 
 
 def _print_summary(summary: ImportSummary) -> None:
-    verb = "Reimportat" if summary.already_imported else "Importat"
+    if summary.already_imported:
+        verb = (
+            "Adăugat la sursa existentă"
+            if summary.exercises_created and not summary.exercises_updated
+            else "Reimportat"
+        )
+    else:
+        verb = "Importat"
     print(f"{verb}: {summary.filename} (sursa {summary.source_id})")
     print(f"Exerciții: {summary.exercise_count}")
     print(
