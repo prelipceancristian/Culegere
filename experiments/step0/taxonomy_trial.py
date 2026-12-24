@@ -30,7 +30,13 @@ def build_catalog(taxonomy: dict) -> list[tuple[str, str, str, str]]:
         for item in taxonomy["grades"][grade]:
             for topic in item["topics"]:
                 idx += 1
-                entries.append((f"T{idx:02d}", grade, item["unit"], topic))
+                if isinstance(topic, dict):
+                    topic_id = topic.get("id", f"T{idx:02d}")
+                    name = topic["name"]
+                else:
+                    topic_id = f"T{idx:02d}"
+                    name = topic
+                entries.append((topic_id, grade, item["unit"], name))
     return entries
 
 
