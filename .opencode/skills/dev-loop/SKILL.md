@@ -6,69 +6,124 @@ description: Autonomous development loop — pick the next PBI from BACKLOG.md, 
 ## Overview
 
 This skill drives a semi-autonomous development loop. The agent works through
-`BACKLOG.md` one PBI at a time, stopping only for human approval at the spec
-gate and after each completed item.
+`BACKLOG.md` one PBI at a time, stopping for human approval at the spec gate
+and after each completed item.
+
+The agent works in an isolated **git worktree** per PBI. The user's main
+checkout stays untouched.
+
+## Rules
+
+These are hard rules. Break none of them:
+
+1. **Never implement an unapproved spec.** No code, no branches, no worktrees
+   before the user says yes.
+2. **Never skip a gate.** Each gate says STOP. You stop.
+3. **Never guess.** If something is unclear, surface it as a question. Do not
+   assume, do not "pick a reasonable default" silently. Say "I'm not sure about
+   X — what should I do?"
+4. **Acceptance criteria must be falsifiable.** "The sheet looks good" is not
+   acceptable. "Running `uv run pytest` passes, the sheet renders 12 exercises
+   with source labels, and it prints on 2 A4 pages" is.
+5. **Do not commit or push unless the user asks.** Do not open a PR unless
+   asked.
+6. **Keep changes consistent with `AGENTS.md` and project rules.**
 
 ## Loop
 
-Follow these steps in order. Do not skip gates.
+Follow these steps in order. Gates are marked with 🛑.
 
 ### 1. Read the board
 
 Read `BACKLOG.md`. Find the highest-priority item with `**Status:** not-started`.
-If none are `not-started`, report that and stop.
+
+- If exactly one is found: proceed to step 2.
+- If none are `not-started`: report "All PBIs are done or in progress" and
+  stop.
+- If the status field is missing or ambiguous: ask the user to clarify.
 
 ### 2. Write the spec
 
-Determine the next step number N (check `specs/` for the highest existing
-`step-N.md`, add 1). Write `specs/step-N.md` following the project's spec
-conventions:
+Determine the next step number N: check `specs/` for the highest existing
+`step-N.md`, add 1.
 
-- Reference relevant decisions from `specs/decisions.md`.
-- Note open questions, dependencies, and acceptance criteria.
-- Keep it focused on one PBI.
+Read these before writing:
+- `specs/overview.md` — scope and architecture
+- `specs/decisions.md` — agreed decisions and open questions
+- Any existing spec that the new step depends on
+
+Write `specs/step-N.md`. Every spec must include:
+
+- **Goal:** what the step delivers, in one sentence
+- **Scope:** what is in and what is explicitly out
+- **Acceptance criteria:** concrete, falsifiable checks (see rule 4)
+- **Open questions:** things the user must decide before implementation
+- **Dependencies:** other steps or external inputs needed
 
 Update the PBI in `BACKLOG.md`:
 - Set `**Status:** spec-written`.
 - Add `**Spec:** specs/step-N.md`.
 
-### 3. Present for approval
+### 🛑 3. Present for approval
 
-Present the spec summary to the user. Do not proceed until the user explicitly
-approves it. If the user requests changes, revise the spec and ask again.
+**STOP. Do not write code. Do not create branches or worktrees.**
 
-### 4. Implement
+Present the spec to the user. Include:
+- A short summary of the goal
+- The acceptance criteria
+- Any open questions that need answers
+- Any risks or tradeoffs worth discussing
+
+End with an explicit prompt: **"Does this spec look right? Approve it, or tell
+me what to change."**
+
+Wait for the user to say "approved", "looks good", "go ahead", or similar. If
+the user requests changes, revise the spec and present again. Do not proceed
+until you have clear approval.
+
+### 4. Set up the worktree
 
 Once approved:
-
 - Update the PBI status to `**Status:** approved`.
-- Create a feature branch from `main` with a short descriptive name.
-- Load the `implement-step` skill and follow it.
-- Write tests, run them, lint, and fix issues.
+- Create a git worktree from `main` with a descriptive name (e.g.
+  `pbi-4-manual`, `pbi-8-natural-language`). Use
+  `tools.opencode.worktree_create`.
+- The worktree is an isolated checkout. Work there, not in the main checkout.
 
-### 5. Review
+### 5. Implement
 
-Load the `review-step` skill and review the changes against the spec. Fix any
-issues found.
+Load the `implement-step` skill and follow it inside the worktree. Run tests
+and lint. Fix issues before moving on.
 
-### 6. Mark done
+### 6. Review
 
+Load the `review-step` skill and review the changes against the spec
+acceptance criteria. Fix issues found.
+
+### 🛑 7. Present results
+
+**STOP. Present what was done before marking anything complete.**
+
+Show the user:
+- What was implemented
+- Test results (`uv run pytest` output summary)
+- Lint status
+- Any deviations from the spec (with reasons)
+- The worktree directory for inspection
+
+End with: **"Does this look good? Should I mark it done?"**
+
+### 8. Mark done
+
+After the user confirms:
 - Update the PBI in `BACKLOG.md`: set `**Status:** done`.
 - Update `specs/roadmap.md` to reflect the completed step.
 - Update `specs/decisions.md` if any new decisions were made.
 
-### 7. Continue?
+### 9. Continue?
 
-Ask the user: "PBI-X is done. Continue with the next item?"
+Ask: **"PBI-X is done. Continue with the next item?"**
 
-If yes → go to step 1.
-If no → stop.
-
-## Rules
-
-- Never implement an unapproved spec.
-- Never skip the approval gate.
-- Ask the user whenever a decision in `specs/decisions.md` is marked as an open
-  question and the answer matters for the current step.
-- Keep changes consistent with `AGENTS.md` and the project rules.
-- Do not commit or push unless the user asks. Do not open a PR unless asked.
+- If yes → go to step 1.
+- If no → stop. Remind the user that the worktree still exists and can be
+  inspected or removed.
