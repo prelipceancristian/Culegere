@@ -11,11 +11,11 @@ Detailed specs are written one step at a time.
 | 4a   | Grade 8 manual extraction preview (`import-manual --dry-run`)                                | 1.1's 13 problems cropped correctly with a contact sheet        | Done — deterministic parser, contact sheet, 1.1/1.2 verified                        |
 | 4b   | Grade 8 manual import, tagging and search                                                    | 1.1's 13 problems in the bank, tagged by topic, searchable     | Done — schema v3, manual import/merge, enrichment context, search/browse            |
 | 4c   | Personalised sheets by topic                                                                 | A personalised sheet is generated from chosen topics and printed | Done — topic picker, match list, print-ready sheet                                  |
-| 5    | Google Forms                                                                                 | A quiz grades itself correctly                                 | Not started                                                                         |
-| 6    | Website sync                                                                                 | One click brings in only new tests                             | Not started                                                                         |
-| 7    | Grades 5-7 and other sources                                                                 | Each is added and searchable                                   | Not started                                                                         |
-| 8    | MCP server or built-in agent                                                                 | A plain-language request produces a sheet                      | Not started                                                                         |
-| 9    | Usage limits, invitations, hosting                                                           | An invited teacher generates a sheet online within their limit | Not started                                                                         |
+| 5    | Google Forms                                                                                 | A quiz grades itself correctly                                 | See board                                                                         |
+| 6    | Website sync                                                                                 | One click brings in only new tests                             | See board                                                                         |
+| 7    | Grades 5-7 and other sources                                                                 | Each is added and searchable                                   | See board                                                                         |
+| 8    | MCP server or built-in agent                                                                 | A plain-language request produces a sheet                      | See board                                                                         |
+| 9    | Usage limits, invitations, hosting                                                           | An invited teacher generates a sheet online within their limit | See board                                                                         |
 
 Step 0 is complete; see `specs/step-0-results.md`.
 Step 1 is complete; see `specs/step-1.md`.
@@ -27,4 +27,5 @@ Step 3 is complete; see `specs/step-3.md`. Duplicate detection remains deferred.
 Step 4a is complete; see `specs/step-4a.md`.
 Step 4b is complete; see `specs/step-4b.md`.
 Step 4c is complete; see `specs/step-4c.md`. Step 4 (4a–4c) is done; no
-student trial was done. Next backlog item: PBI-7 (Grades 5–7 and other sources).
+student trial was done. Next backlog item: PBI-7 (Grades 5–7 and other
+sources); live backlog status is on the board (projects/3).
