@@ -4,6 +4,8 @@ Sursă: Programa școlară pentru disciplina Matematică, clasele a V-a – a VI
 
 Status: propunere pentru verificare cu profesorul.
 
+Fiecare temă are un ID stabil (T01–T74) în `taxonomy.json`. ID-urile noi se adaugă la final; cele existente nu se mută și nu se refolosesc.
+
 ## Clasa a 5-a
 
 **Numere naturale** — _Numere_

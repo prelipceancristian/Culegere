@@ -6,18 +6,26 @@
 <p class="muted">{{ source.page_count }} pagini, {{ source.exercise_count }} exerciții, importat {{ source.imported_at }}</p>
 {% if groups %}
   {% for group in groups %}
-  <h2>Subiectul {{ group.roman }}</h2>
+  <h2>{% if group.roman %}Subiectul {{ group.roman }}{% else %}Exerciții{% endif %}</h2>
   {% for exercise in group.exercises %}
   <div class="exercise">
     {% if exercise.images %}
     <a href="/sources/{{ source.id }}/exercises/{{ exercise.id }}">
-      <img src="/{{ exercise.images[0].filename }}" alt="Exercițiul {{ exercise.exercise_number }}">
+      <img src="/{{ exercise.images[0].filename }}" alt="Exercițiul {{ exercise.exercise_number if exercise.exercise_number is not none else exercise.position }}">
     </a>
     {% endif %}
     <div class="meta">
-      <a href="/sources/{{ source.id }}/exercises/{{ exercise.id }}">Exercițiul {{ exercise.exercise_number }}</a>
+      <a href="/sources/{{ source.id }}/exercises/{{ exercise.id }}">
+        {% if group.roman %}Exercițiul {{ exercise.exercise_number }}{% else %}{% if exercise.section_label %}{{ exercise.section_label }}, {% endif %}Exercițiul {{ exercise.position }}{% endif %}
+      </a>
       {% if exercise.hidden %}<span class="badge">ascuns</span>{% endif %}
       {% if exercise.edited_by_user %}<span class="badge">editat</span>{% endif %}
+      {% for topic in exercise.topics %}
+      <span class="badge topic">{{ topic.name }}</span>
+      {% endfor %}
+      {% if not exercise.images and exercise.transcription_latex %}
+      <div class="transcription">{{ exercise.transcription_latex }}</div>
+      {% endif %}
       <div>
         Răspuns:
         {% if exercise.answer_kind == "letter" %}

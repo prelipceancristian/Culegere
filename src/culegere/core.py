@@ -8,10 +8,12 @@ functions; they never use the database module directly.
 from __future__ import annotations
 
 import hashlib
+import json
 import shutil
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import pypdfium2 as pdfium
 
@@ -48,6 +50,14 @@ class NotFound(CulegereError):
     """The requested source or exercise does not exist."""
 
 
+class EnrichmentConflict(CulegereError):
+    """An enrichment would overwrite a user-edited exercise."""
+
+
+class InvalidTypedFile(CulegereError):
+    """The typed-exercise JSON file is invalid."""
+
+
 @dataclass(frozen=True)
 class Actor:
     role: str
@@ -76,6 +86,42 @@ class ImportSummary:
     exercises_kept_orphaned: int = 0
 
 
+@dataclass
+class PlannedImage:
+    page: int
+    bbox_x: int
+    bbox_y: int
+    bbox_width: int
+    bbox_height: int
+    image: Any = None
+
+
+@dataclass
+class PlannedExercise:
+    position: int
+    subject: int | None = None
+    exercise_number: int | None = None
+    section_label: str | None = None
+    answer_kind: str | None = None
+    answer_letter: str | None = None
+    answer_image_file: str | None = None
+    images: list[PlannedImage] = field(default_factory=list)
+    transcription_latex: str | None = None
+    choices_json: str | None = None
+
+
+@dataclass
+class ImportPlan:
+    source_hash: str
+    filename: str
+    page_count: int
+    format: str
+    needs_review: bool = False
+    exercises: list[PlannedExercise] = field(default_factory=list)
+    original_path: Path | None = None
+    already_imported: bool = False
+
+
 def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
@@ -85,6 +131,8 @@ ACTION_LABELS = {
     "edit": "să editeze",
     "hide": "să ascundă sau să arate",
     "delete": "să șteargă",
+    "enrich": "să îmbogățească",
+    "ai_log": "să înregistreze apeluri AI",
 }
 
 
@@ -322,6 +370,293 @@ def import_pdf(actor: Actor, bank_dir: Path, pdf_path: Path, scale: float = 3.0)
         return summary
 
 
+# --- planned imports ---------------------------------------------------------
+
+
+def validate_typed_json(path: Path) -> list[dict]:
+    """Read and validate a typed-exercise JSON file before any bank write."""
+    path = Path(path)
+    if not path.is_file():
+        raise InvalidTypedFile(f"Fișierul nu există: {path}")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise InvalidTypedFile(f"Fișierul nu este un JSON valid: {path}") from exc
+    if not isinstance(data, list) or not data:
+        raise InvalidTypedFile("Fișierul trebuie să conțină o listă nevidă de exerciții.")
+    cleaned: list[dict] = []
+    for index, item in enumerate(data, start=1):
+        if not isinstance(item, dict):
+            raise InvalidTypedFile(f"Exercițiul {index} nu este un obiect JSON.")
+        text = item.get("text_latex")
+        if not isinstance(text, str) or not text.strip():
+            raise InvalidTypedFile(f"Exercițiul {index} nu are text_latex.")
+        choices = item.get("choices")
+        if choices is not None and (
+            not isinstance(choices, list) or not all(isinstance(c, str) for c in choices)
+        ):
+            raise InvalidTypedFile(f"Exercițiul {index} are choices invalide.")
+        section_label = item.get("section_label")
+        if section_label is not None and not isinstance(section_label, str):
+            raise InvalidTypedFile(f"Exercițiul {index} are section_label invalid.")
+        cleaned.append(
+            {
+                "text_latex": text.strip(),
+                "choices": choices,
+                "section_label": section_label,
+            }
+        )
+    return cleaned
+
+
+def plan_typed(actor: Actor, json_path: Path) -> ImportPlan:
+    """Build an import plan for a typed-exercise JSON file."""
+    _require_admin(actor, "import")
+    json_path = Path(json_path)
+    exercises = validate_typed_json(json_path)
+    planned = []
+    for position, item in enumerate(exercises, start=1):
+        planned.append(
+            PlannedExercise(
+                position=position,
+                section_label=item["section_label"],
+                transcription_latex=item["text_latex"],
+                choices_json=(
+                    json.dumps(item["choices"], ensure_ascii=False)
+                    if item["choices"] is not None
+                    else None
+                ),
+            )
+        )
+    return ImportPlan(
+        source_hash=_sha256(json_path),
+        filename=json_path.name,
+        page_count=0,
+        format="typed",
+        needs_review=False,
+        exercises=planned,
+        original_path=json_path,
+    )
+
+
+def add_typed_source(actor: Actor, bank_dir: Path, json_path: Path) -> ImportSummary:
+    plan = plan_typed(actor, json_path)
+    return commit_plan(actor, bank_dir, plan)
+
+
+def _validate_plan(plan: ImportPlan) -> None:
+    if plan.format not in {"current", "ai_pdf", "typed"}:
+        raise ValueError(f"unknown plan format: {plan.format!r}")
+    positions = [exercise.position for exercise in plan.exercises]
+    if len(positions) != len(set(positions)):
+        raise ValueError("plan contains duplicate exercise positions")
+    for exercise in plan.exercises:
+        if exercise.position < 1:
+            raise ValueError("exercise position must be positive")
+        for image in exercise.images:
+            if (
+                image.bbox_x < 0
+                or image.bbox_y < 0
+                or image.bbox_width <= 0
+                or image.bbox_height <= 0
+            ):
+                raise ValueError("plan contains an invalid image box")
+            if image.image is not None and image.image.size != (
+                image.bbox_width,
+                image.bbox_height,
+            ):
+                raise ValueError("plan crop size does not match its bbox")
+
+
+def commit_plan(actor: Actor, bank_dir: Path, plan: ImportPlan) -> ImportSummary:
+    """Validate and commit a complete import plan in one transaction."""
+    _require_admin(actor, "import")
+    _validate_plan(plan)
+    bank_dir = Path(bank_dir)
+    with Database(bank_dir) as db:
+        existing = db.find_source_by_sha256(plan.source_hash)
+        if existing is not None:
+            return ImportSummary(
+                source_id=existing["id"],
+                filename=plan.filename,
+                sha256=plan.source_hash,
+                already_imported=True,
+                exercise_count=db.count_exercises(existing["id"]),
+                letter_answers=0,
+                image_answers=0,
+                no_answer=db.count_exercises(existing["id"]),
+            )
+
+        originals_dir = bank_dir / ORIGINALS_DIR
+        originals_dir.mkdir(parents=True, exist_ok=True)
+        original_rel: str | None = None
+        original_created = False
+        if plan.original_path is not None:
+            source_path = Path(plan.original_path)
+            suffix = source_path.suffix or ".bin"
+            original_rel = (Path(ORIGINALS_DIR) / f"{plan.source_hash}{suffix}").as_posix()
+            if not (bank_dir / original_rel).is_file():
+                shutil.copyfile(source_path, bank_dir / original_rel)
+                original_created = True
+
+        created_files: list[Path] = []
+        try:
+            with db.transaction():
+                now = _now()
+                source_id = db.create_source(
+                    filename=plan.filename,
+                    sha256=plan.source_hash,
+                    page_count=plan.page_count,
+                    format=plan.format,
+                    original_path=original_rel or "",
+                    imported_at=now,
+                )
+                summary = ImportSummary(
+                    source_id=source_id,
+                    filename=plan.filename,
+                    sha256=plan.source_hash,
+                    already_imported=False,
+                    exercise_count=len(plan.exercises),
+                    letter_answers=0,
+                    image_answers=0,
+                    no_answer=len(plan.exercises),
+                    exercises_created=len(plan.exercises),
+                )
+                for planned in plan.exercises:
+                    exercise_id = db.insert_exercise(
+                        source_id=source_id,
+                        subject=planned.subject,
+                        exercise_number=planned.exercise_number,
+                        position=planned.position,
+                        section_label=planned.section_label,
+                        transcription_latex=planned.transcription_latex,
+                        choices_json=planned.choices_json,
+                        answer_kind=planned.answer_kind,
+                        answer_letter=planned.answer_letter,
+                        answer_image_file=planned.answer_image_file,
+                        created_at=now,
+                        updated_at=now,
+                    )
+                    if planned.images:
+                        folder = _image_dir(bank_dir, source_id)
+                        folder.mkdir(parents=True, exist_ok=True)
+                        image_rows = []
+                        for part, image in enumerate(planned.images, start=1):
+                            name = f"ex-{planned.position:02d}-part-{part}.png"
+                            if image.image is not None:
+                                path = folder / name
+                                image.image.save(path)
+                                created_files.append(path)
+                            image_rows.append(
+                                {
+                                    "part": part,
+                                    "filename": _relative_image_path(source_id, name),
+                                    "page": image.page,
+                                    "bbox_x": image.bbox_x,
+                                    "bbox_y": image.bbox_y,
+                                    "bbox_width": image.bbox_width,
+                                    "bbox_height": image.bbox_height,
+                                }
+                            )
+                        db.replace_exercise_images(exercise_id, image_rows)
+                return summary
+        except Exception:
+            for path in created_files:
+                if path.is_file():
+                    path.unlink()
+            if original_created and original_rel is not None:
+                original_path = bank_dir / original_rel
+                if original_path.is_file():
+                    original_path.unlink()
+            raise
+
+
+# --- enrichment / AI log -----------------------------------------------------
+
+
+def save_enrichment(
+    actor: Actor,
+    bank_dir: Path,
+    exercise_id: int,
+    transcription_latex: str,
+    choices: list[str] | None,
+    topic_ids: list[str],
+) -> dict:
+    """Save validated AI enrichment for one exercise (admin only)."""
+    _require_admin(actor, "enrich")
+    if not isinstance(transcription_latex, str) or not transcription_latex.strip():
+        raise ValueError("transcription_latex must be non-empty")
+    if choices is not None and (
+        not isinstance(choices, list) or not all(isinstance(c, str) for c in choices)
+    ):
+        raise ValueError("choices must be a list of strings")
+    if not isinstance(topic_ids, list) or not topic_ids:
+        raise ValueError("topic_ids must be a non-empty list")
+    cleaned_topic_ids: list[str] = []
+    for topic_id in topic_ids:
+        if topic_id not in cleaned_topic_ids:
+            cleaned_topic_ids.append(topic_id)
+    with Database(bank_dir) as db:
+        exercise = db.get_exercise(exercise_id)
+        if exercise is None:
+            raise NotFound(f"Exercițiul nu a fost găsit: {exercise_id}")
+        if exercise["edited_by_user"]:
+            raise EnrichmentConflict(
+                f"Exercițiul {exercise_id} a fost editat manual și nu poate fi suprascris."
+            )
+        for topic_id in cleaned_topic_ids:
+            if db.get_topic(topic_id) is None:
+                raise ValueError(f"unknown topic ID: {topic_id}")
+        fields = {
+            "transcription_latex": transcription_latex,
+            "choices_json": (
+                json.dumps(choices, ensure_ascii=False) if choices is not None else None
+            ),
+            "updated_at": _now(),
+        }
+        with db.transaction():
+            db.update_exercise_fields(exercise_id, fields)
+            db.replace_exercise_topics(exercise_id, cleaned_topic_ids)
+        updated = db.get_exercise(exercise_id)
+    assert updated is not None
+    return updated
+
+
+def record_ai_call(
+    actor: Actor,
+    bank_dir: Path,
+    *,
+    operation: str,
+    model: str,
+    source_id: int | None,
+    exercise_id: int | None,
+    page: int | None,
+    prompt_tokens: int,
+    completion_tokens: int,
+    cost_usd: float,
+    status: str,
+    error: str | None = None,
+) -> int:
+    _require_admin(actor, "ai_log")
+    with Database(bank_dir) as db:
+        return db.insert_ai_call(
+            at=_now(),
+            operation=operation,
+            model=model,
+            source_id=source_id,
+            exercise_id=exercise_id,
+            page=page,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            cost_usd=cost_usd,
+            status=status,
+            error=error,
+        )
+
+
+# --- reads -------------------------------------------------------------------
+
+
 def list_sources(actor: Actor, bank_dir: Path) -> list[dict]:
     _check_actor(actor)
     with Database(bank_dir) as db:
@@ -329,6 +664,12 @@ def list_sources(actor: Actor, bank_dir: Path) -> list[dict]:
         for source in sources:
             source["exercise_count"] = db.count_exercises(source["id"])
         return sources
+
+
+def find_source_by_sha256(actor: Actor, bank_dir: Path, sha256: str) -> dict | None:
+    _check_actor(actor)
+    with Database(bank_dir) as db:
+        return db.find_source_by_sha256(sha256)
 
 
 def list_exercises(
@@ -356,6 +697,39 @@ def read_exercise(actor: Actor, bank_dir: Path, exercise_id: int) -> dict:
     if exercise is None:
         raise NotFound(f"Exercițiul nu a fost găsit: {exercise_id}")
     return exercise
+
+
+def list_taxonomy(actor: Actor, bank_dir: Path) -> list[dict]:
+    _check_actor(actor)
+    with Database(bank_dir) as db:
+        return db.list_taxonomy()
+
+
+def search_exercises(
+    actor: Actor,
+    bank_dir: Path,
+    topic_id: str | None = None,
+    grade: int | None = None,
+    source_format: str | None = None,
+    include_hidden: bool = False,
+) -> list[dict]:
+    _check_actor(actor)
+    if grade is not None and grade not in (5, 6, 7, 8):
+        raise ValueError("grade must be between 5 and 8")
+    if source_format is not None and source_format not in ("current", "ai_pdf", "typed"):
+        raise ValueError("invalid source format")
+    with Database(bank_dir) as db:
+        if topic_id is not None and db.get_topic(topic_id) is None:
+            raise ValueError(f"unknown topic ID: {topic_id}")
+        return db.search_exercises(
+            topic_id=topic_id,
+            grade=grade,
+            source_format=source_format,
+            include_hidden=include_hidden,
+        )
+
+
+# --- edits and deletes -------------------------------------------------------
 
 
 def edit_exercise(actor: Actor, bank_dir: Path, exercise_id: int, changes: dict) -> dict:

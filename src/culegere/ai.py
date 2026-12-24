@@ -1,0 +1,362 @@
+"""OpenRouter client, prompts and validators for AI features.
+
+The module is independent of the bank and can be injected with a fake client in
+tests. It never touches the database.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import math
+import os
+import time
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from pathlib import Path
+
+MODEL = "anthropic/claude-haiku-5.5"
+MODELS = {"anthropic/claude-haiku-5.5": {"prompt_per_m": 0.10, "completion_per_m": 0.50}}
+OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+OPENROUTER_KEY_URL = "https://openrouter.ai/api/v1/key"
+RETRY_BACKOFF = 2.0
+
+
+class AIError(Exception):
+    """Base error for AI operations."""
+
+
+class MissingAPIKey(AIError):
+    """No OpenRouter API key was configured."""
+
+
+class AIResponseError(AIError):
+    """The provider could not be reached or returned an error."""
+
+
+class AIValidationError(AIError):
+    """The AI returned valid HTTP but an unusable payload."""
+
+
+class CostLimitExceeded(AIError):
+    """The per-command AI spending cap has been reached."""
+
+
+@dataclass
+class CostBudget:
+    """Shared spending tracker used across one CLI command invocation."""
+
+    max_cost: float
+    spent: float = 0.0
+
+    def reached(self) -> bool:
+        return self.spent >= self.max_cost
+
+    def add(self, cost_usd: float) -> None:
+        self.spent += cost_usd
+
+
+@dataclass
+class AIResult:
+    content: str
+    prompt_tokens: int
+    completion_tokens: int
+    cost_usd: float
+
+
+def get_api_key(secrets_dir: Path = Path("secrets")) -> str | None:
+    key = os.environ.get("OPENROUTER_API_KEY")
+    if key:
+        return key.strip()
+    key_file = Path(secrets_dir) / "openrouter_api_key.txt"
+    if key_file.exists():
+        return key_file.read_text(encoding="utf-8").strip()
+    return None
+
+
+def estimate_cost(
+    prompt_tokens: int,
+    completion_tokens: int,
+    model: str = MODEL,
+) -> float:
+    rates = MODELS.get(model, MODELS[MODEL])
+    return (
+        prompt_tokens * rates["prompt_per_m"] + completion_tokens * rates["completion_per_m"]
+    ) / 1_000_000
+
+
+def strip_fences(text: str) -> str:
+    text = text.strip()
+    if text.startswith("```"):
+        lines = text.splitlines()
+        if lines and lines[0].startswith("```"):
+            lines = lines[1:]
+        if lines and lines[-1].strip() == "```":
+            lines = lines[:-1]
+        return "\n".join(lines).strip()
+    return text
+
+
+def parse_json(content: str) -> dict:
+    try:
+        parsed = json.loads(strip_fences(content))
+    except json.JSONDecodeError as exc:
+        raise AIValidationError(f"AI response is not valid JSON: {exc}") from exc
+    if not isinstance(parsed, dict):
+        raise AIValidationError("AI response must be a JSON object")
+    return parsed
+
+
+def image_data_uri(data: bytes, mime: str = "image/jpeg") -> str:
+    return f"data:{mime};base64,{base64.b64encode(data).decode('ascii')}"
+
+
+class OpenRouterClient:
+    """Small OpenRouter chat-completions client with retries."""
+
+    def __init__(
+        self,
+        api_key: str | None = None,
+        model: str = MODEL,
+        timeout: int = 120,
+    ) -> None:
+        self.api_key = api_key or get_api_key()
+        if not self.api_key:
+            raise MissingAPIKey(
+                "OpenRouter API key not found. Set OPENROUTER_API_KEY or create "
+                "secrets/openrouter_api_key.txt."
+            )
+        self.model = model
+        self.timeout = timeout
+
+    def verify(self) -> None:
+        """Check that the configured key is accepted before making bank writes."""
+        request = urllib.request.Request(
+            OPENROUTER_KEY_URL,
+            headers={"Authorization": f"Bearer {self.api_key}"},
+            method="GET",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                status = getattr(response, "status", 200)
+                if status >= 400:
+                    raise AIResponseError(f"OpenRouter key check failed: HTTP {status}")
+        except urllib.error.HTTPError as exc:
+            raise AIResponseError(f"OpenRouter key check failed: HTTP {exc.code}") from exc
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as exc:
+            raise AIResponseError(f"OpenRouter key check failed: {exc}") from exc
+
+    def complete(self, prompt: str, images: list[bytes] | None = None) -> AIResult:
+        content: list[dict] = [{"type": "text", "text": prompt}]
+        for image in images or []:
+            content.append({"type": "image_url", "image_url": {"url": image_data_uri(image)}})
+        payload = {
+            "model": self.model,
+            "temperature": 0,
+            "messages": [{"role": "user", "content": content}],
+        }
+        body = json.dumps(payload).encode("utf-8")
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+            "X-Title": "Culegere",
+        }
+        last_error: Exception | None = None
+        for attempt in range(3):
+            request = urllib.request.Request(
+                OPENROUTER_URL, data=body, headers=headers, method="POST"
+            )
+            try:
+                with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                    raw = json.loads(response.read().decode("utf-8"))
+                break
+            except json.JSONDecodeError as exc:
+                raise AIResponseError("OpenRouter returned invalid JSON") from exc
+            except urllib.error.HTTPError as exc:
+                if 400 <= exc.code < 500 and exc.code != 429:
+                    raise AIResponseError(f"OpenRouter HTTP {exc.code}: {exc.reason}") from exc
+                last_error = exc
+            except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as exc:
+                last_error = exc
+            if attempt < 2:
+                time.sleep(RETRY_BACKOFF * (attempt + 1))
+        else:
+            raise AIResponseError(f"OpenRouter request failed: {last_error}") from last_error
+
+        try:
+            choice = raw.get("choices", [{}])[0]
+            content_text = choice.get("message", {}).get("content", "")
+            if not isinstance(content_text, str):
+                raise AIResponseError("OpenRouter returned non-text content")
+            usage = raw.get("usage", {}) or {}
+            prompt_tokens = int(usage.get("prompt_tokens", 0))
+            completion_tokens = int(usage.get("completion_tokens", 0))
+        except (IndexError, KeyError, TypeError, ValueError) as exc:
+            raise AIResponseError(f"Unexpected OpenRouter response: {exc}") from exc
+        return AIResult(
+            content=content_text,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            cost_usd=estimate_cost(prompt_tokens, completion_tokens, self.model),
+        )
+
+
+def segmentation_prompt() -> str:
+    return """You are extracting exercises from one page of a Romanian maths exam for grades 5-8.
+Return ONLY valid JSON with this shape:
+{
+  "exercises": [
+    {
+      "label": "1 or null if not numbered",
+      "section_label": "Partea I or null",
+      "bbox": {"x": 0.0, "y": 0.0, "width": 0.0, "height": 0.0},
+      "continues_previous": false
+    }
+  ]
+}
+Coordinates are normalized 0..1 with origin at the top-left of the page.
+Include the whole exercise, including its figures and answer choices.
+Set continues_previous to true only when this block continues an exercise
+from the previous page. Do not invent exercises. If the page has no exercises,
+return {"exercises": []}.
+"""
+
+
+def build_taxonomy_catalog(taxonomy: list[dict]) -> str:
+    lines = []
+    for topic in taxonomy:
+        lines.append(
+            f"- {topic['id']} | Clasa {topic['grade']} | {topic['unit_name']} | {topic['name']}"
+        )
+    return "\n".join(lines)
+
+
+def enrichment_prompt(taxonomy: list[dict]) -> str:
+    catalog = build_taxonomy_catalog(taxonomy)
+    return f"""You are tagging one Romanian maths exercise (grades 5-8).
+Choose the topics that apply from ONLY this fixed list (use the IDs):
+{catalog}
+
+Return ONLY valid JSON with this shape:
+{{
+  "transcription_latex": "full exercise text with LaTeX formulas and Romanian diacritics",
+  "choices": ["a) ...", "b) ..."],
+  "topic_ids": ["T01"]
+}}
+Rules:
+- Use 1 or more topic IDs; an exercise can have several topics.
+- Each ID must be copied exactly from the list above. Do not invent IDs.
+- Do not include the exercise number or points column.
+- Do not invent exercises or answers.
+"""
+
+
+def classify_typed_prompt(taxonomy: list[dict], text_latex: str) -> str:
+    catalog = build_taxonomy_catalog(taxonomy)
+    return f"""You are tagging one Romanian maths exercise (grades 5-8).
+Choose the topics that apply from ONLY this fixed list (use the IDs):
+{catalog}
+
+Exercise:
+{text_latex}
+
+Return ONLY valid JSON with this shape:
+{{"topic_ids": ["T01"]}}
+Rules:
+- Use 1 or more topic IDs; an exercise can have several topics.
+- Each ID must be copied exactly from the list above. Do not invent IDs.
+"""
+
+
+def _is_number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def validate_segmentation(payload: dict, page_number: int) -> list[dict]:
+    if not isinstance(payload, dict) or not isinstance(payload.get("exercises"), list):
+        raise AIValidationError("segmentation response must contain an exercises list")
+    exercises = payload["exercises"]
+    if len(exercises) > 40:
+        raise AIValidationError("segmentation returned too many exercises on one page")
+    result = []
+    for index, item in enumerate(exercises, start=1):
+        if not isinstance(item, dict):
+            raise AIValidationError(f"exercise {index} is not an object")
+        bbox = item.get("bbox")
+        if not isinstance(bbox, dict):
+            raise AIValidationError(f"exercise {index} has no bbox")
+        x, y = bbox.get("x"), bbox.get("y")
+        width, height = bbox.get("width"), bbox.get("height")
+        if not all(_is_number(v) for v in (x, y, width, height)):
+            raise AIValidationError(f"exercise {index} bbox has non-numeric coordinates")
+        assert isinstance(x, (int, float))
+        assert isinstance(y, (int, float))
+        assert isinstance(width, (int, float))
+        assert isinstance(height, (int, float))
+        if width <= 0 or height <= 0:
+            raise AIValidationError(f"exercise {index} bbox is empty")
+        if x < 0 or y < 0 or x + width > 1.000001 or y + height > 1.000001:
+            raise AIValidationError(f"exercise {index} bbox is outside the page")
+        continuation = item.get("continues_previous", False)
+        if not isinstance(continuation, bool):
+            raise AIValidationError(f"exercise {index} continues_previous must be boolean")
+        if continuation and page_number <= 1:
+            raise AIValidationError("first page cannot continue a previous exercise")
+        label = item.get("label")
+        if label is not None and not isinstance(label, str):
+            raise AIValidationError(f"exercise {index} label must be a string or null")
+        section_label = item.get("section_label")
+        if section_label is not None and not isinstance(section_label, str):
+            raise AIValidationError(f"exercise {index} section_label must be a string or null")
+        result.append(
+            {
+                "label": label,
+                "section_label": section_label,
+                "bbox": {
+                    "x": float(x),
+                    "y": float(y),
+                    "width": float(width),
+                    "height": float(height),
+                },
+                "continues_previous": continuation,
+            }
+        )
+    return result
+
+
+def _validate_topic_ids(topic_ids: object, valid_topic_ids: set[str]) -> list[str]:
+    if not isinstance(topic_ids, list) or not topic_ids:
+        raise AIValidationError("topic_ids must be a non-empty list")
+    cleaned: list[str] = []
+    for topic_id in topic_ids:
+        if not isinstance(topic_id, str):
+            raise AIValidationError("topic ID must be a string")
+        if topic_id not in valid_topic_ids:
+            raise AIValidationError(f"unknown topic ID: {topic_id}")
+        if topic_id not in cleaned:
+            cleaned.append(topic_id)
+    return cleaned
+
+
+def validate_enrichment(payload: dict, valid_topic_ids: set[str]) -> dict:
+    if not isinstance(payload, dict):
+        raise AIValidationError("enrichment response must be an object")
+    transcription = payload.get("transcription_latex")
+    if not isinstance(transcription, str) or not transcription.strip():
+        raise AIValidationError("transcription_latex must be a non-empty string")
+    choices = payload.get("choices")
+    if not isinstance(choices, list) or not all(isinstance(choice, str) for choice in choices):
+        raise AIValidationError("choices must be a list of strings")
+    topic_ids = _validate_topic_ids(payload.get("topic_ids"), valid_topic_ids)
+    return {
+        "transcription_latex": transcription.strip(),
+        "choices": choices,
+        "topic_ids": topic_ids,
+    }
+
+
+def validate_typed_classification(payload: dict, valid_topic_ids: set[str]) -> list[str]:
+    if not isinstance(payload, dict):
+        raise AIValidationError("classification response must be an object")
+    return _validate_topic_ids(payload.get("topic_ids"), valid_topic_ids)

@@ -21,14 +21,54 @@ PDFs in `samples/` are not stored in Git. Copy them by hand to other computers.
 
 ## Import and inspect a bank
 
+Current-format digital exams are imported without AI:
+
 ```
-uv run python -m culegere.cli import samples --bank bank   # all current-format PDFs in a folder
 uv run python -m culegere.cli import samples/Model_EN_2021.pdf --bank bank
 uv run python -m culegere.cli list --bank bank
 ```
 
-Unsupported PDFs (old format, scans, non-exam documents) are reported as errors
-and skipped; the rest are imported.
+Old-format and scanned PDFs use AI segmentation automatically when the
+deterministic splitter does not recognise the format. You need an OpenRouter key:
+
+```
+export OPENROUTER_API_KEY=...
+# or create secrets/openrouter_api_key.txt
+
+uv run python -m culegere.cli import samples/Iasi_EN_2013.pdf --bank bank
+```
+
+AI commands have a per-command cap of **$0.25** by default:
+
+```
+uv run python -m culegere.cli import samples/Iasi_EN_2013.pdf --bank bank --max-cost 0.50
+```
+
+Enrichment (transcription and topic classification) is explicit. Enrich during
+or after import with `--enrich` or the separate `enrich` command:
+
+```
+uv run python -m culegere.cli import samples/Model_EN_2021.pdf --bank bank --enrich
+uv run python -m culegere.cli enrich --bank bank
+uv run python -m culegere.cli enrich --bank bank --source 1 --force
+```
+
+Typed exercises (text/LaTeX in a JSON list) and search:
+
+```
+uv run python -m culegere.cli import-typed exercises.json --bank bank --enrich
+uv run python -m culegere.cli search --bank bank --topic T01
+uv run python -m culegere.cli search --bank bank --grade 5 --format typed
+```
+
+Old/scanned imports are cached per page, so if a page fails, retrying does not
+pay for pages that already succeeded. A failed page rejects the whole PDF; no
+partial source is added. Import and duplicate handling never merge exercises.
+Duplicate detection is deferred for now.
+
+Taxonomy topics come from `specs/taxonomy.json`; each topic has a stable ID
+(`T01`–`T74`). If `bank/` was created by an earlier step, delete it and
+re-import — this version expects schema version 2.
 
 ## Browse the bank (read-only demo)
 
@@ -37,8 +77,19 @@ uv run python -m culegere.webapp --bank bank
 ```
 
 Then open http://127.0.0.1:8000. Pick a source to see its exercises grouped by
-subject, with crops and answers. No login, no editing. Use `--host 0.0.0.0` to
-reach it from another computer on the same network.
+subject, with crops, answers, topic badges and KaTeX-rendered transcriptions.
+No login, no editing.
+
+To share the app with someone on the same local network:
+
+```
+uv run python -m culegere.webapp --bank bank --lan
+```
+
+This listens on `0.0.0.0` and prints a link such as
+`http://192.168.1.23:8000/` that you can send to the teacher. (Equivalent to
+`--host 0.0.0.0`.) The KaTeX assets are served locally; the page does not need
+internet access to render maths.
 
 ## Evaluare Națională sheets
 

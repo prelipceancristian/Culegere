@@ -1,119 +1,436 @@
 {
   "source": "Programa școlară pentru disciplina Matematică, clasele a V-a – a VIII-a (2017)",
   "status": "draft pentru verificare cu profesorul",
-  "notes": "unit = unitatea de conținut numerotată din programa; topics = subdiviziuni/teme concise extrase din conținuturi",
+  "notes": "unit = unitatea de conținut numerotată din programa; topics = subdiviziuni/teme concise extrase din conținuturi. Stable topic IDs T01–T74. New topics get new IDs; existing IDs never move or are reused.",
   "grades": {
     "5": [
       {
         "domain": "Numere",
         "unit": "Numere naturale",
-        "topics": ["Operații cu numere naturale", "Divizibilitatea numerelor naturale"]
+        "topics": [
+          {
+            "id": "T01",
+            "name": "Operații cu numere naturale"
+          },
+          {
+            "id": "T02",
+            "name": "Divizibilitatea numerelor naturale"
+          }
+        ]
       },
       {
         "domain": "Numere. Organizarea datelor",
         "unit": "Fracții ordinare. Fracții zecimale",
-        "topics": ["Fracții ordinare", "Fracții zecimale", "Organizarea datelor și probabilități"]
+        "topics": [
+          {
+            "id": "T03",
+            "name": "Fracții ordinare"
+          },
+          {
+            "id": "T04",
+            "name": "Fracții zecimale"
+          },
+          {
+            "id": "T05",
+            "name": "Organizarea datelor și probabilități"
+          }
+        ]
       },
       {
         "domain": "Geometrie",
         "unit": "Elemente de geometrie și unități de măsură",
-        "topics": ["Puncte, drepte, plane și segmente", "Unghiuri", "Figuri congruente și simetrie", "Unități de măsură pentru lungime, arie și volum"]
+        "topics": [
+          {
+            "id": "T06",
+            "name": "Puncte, drepte, plane și segmente"
+          },
+          {
+            "id": "T07",
+            "name": "Unghiuri"
+          },
+          {
+            "id": "T08",
+            "name": "Figuri congruente și simetrie"
+          },
+          {
+            "id": "T09",
+            "name": "Unități de măsură pentru lungime, arie și volum"
+          }
+        ]
       }
     ],
     "6": [
       {
         "domain": "Mulțimi. Numere",
         "unit": "Mulțimi. Mulțimea numerelor naturale",
-        "topics": ["Mulțimi și operații cu mulțimi", "Divizibilitatea numerelor naturale (c.m.m.d.c., c.m.m.m.c.)"]
+        "topics": [
+          {
+            "id": "T10",
+            "name": "Mulțimi și operații cu mulțimi"
+          },
+          {
+            "id": "T11",
+            "name": "Divizibilitatea numerelor naturale (c.m.m.d.c., c.m.m.m.c.)"
+          }
+        ]
       },
       {
         "domain": "Numere. Organizarea datelor și probabilități",
         "unit": "Rapoarte. Proporții",
-        "topics": ["Rapoarte și proporții", "Mărimi direct și invers proporționale", "Organizarea datelor și probabilități"]
+        "topics": [
+          {
+            "id": "T12",
+            "name": "Rapoarte și proporții"
+          },
+          {
+            "id": "T13",
+            "name": "Mărimi direct și invers proporționale"
+          },
+          {
+            "id": "T14",
+            "name": "Organizarea datelor și probabilități"
+          }
+        ]
       },
       {
         "domain": "Mulțimi. Numere",
         "unit": "Mulțimea numerelor întregi",
-        "topics": ["Numere întregi: reprezentare, modul, ordonare", "Operații cu numere întregi", "Puteri și ordinea operațiilor", "Ecuații și inecuații cu numere întregi"]
+        "topics": [
+          {
+            "id": "T15",
+            "name": "Numere întregi: reprezentare, modul, ordonare"
+          },
+          {
+            "id": "T16",
+            "name": "Operații cu numere întregi"
+          },
+          {
+            "id": "T17",
+            "name": "Puteri și ordinea operațiilor"
+          },
+          {
+            "id": "T18",
+            "name": "Ecuații și inecuații cu numere întregi"
+          }
+        ]
       },
       {
         "domain": "Mulțimi. Numere",
         "unit": "Mulțimea numerelor raționale",
-        "topics": ["Numere raționale: reprezentare, modul, ordonare", "Operații cu numere raționale", "Ecuații cu numere raționale"]
+        "topics": [
+          {
+            "id": "T19",
+            "name": "Numere raționale: reprezentare, modul, ordonare"
+          },
+          {
+            "id": "T20",
+            "name": "Operații cu numere raționale"
+          },
+          {
+            "id": "T21",
+            "name": "Ecuații cu numere raționale"
+          }
+        ]
       },
       {
         "domain": "Geometrie",
         "unit": "Noțiuni geometrice fundamentale",
-        "topics": ["Unghiuri", "Drepte paralele și perpendiculare", "Cercul: elemente și poziții relative"]
+        "topics": [
+          {
+            "id": "T22",
+            "name": "Unghiuri"
+          },
+          {
+            "id": "T23",
+            "name": "Drepte paralele și perpendiculare"
+          },
+          {
+            "id": "T24",
+            "name": "Cercul: elemente și poziții relative"
+          }
+        ]
       },
       {
         "domain": "Geometrie",
         "unit": "Triunghiul",
-        "topics": ["Triunghiul: elemente, clasificare, perimetru", "Linii importante în triunghi", "Congruența triunghiurilor", "Triunghiul isoscel și echilateral", "Triunghiul dreptunghic și teorema lui Pitagora"]
+        "topics": [
+          {
+            "id": "T25",
+            "name": "Triunghiul: elemente, clasificare, perimetru"
+          },
+          {
+            "id": "T26",
+            "name": "Linii importante în triunghi"
+          },
+          {
+            "id": "T27",
+            "name": "Congruența triunghiurilor"
+          },
+          {
+            "id": "T28",
+            "name": "Triunghiul isoscel și echilateral"
+          },
+          {
+            "id": "T29",
+            "name": "Triunghiul dreptunghic și teorema lui Pitagora"
+          }
+        ]
       }
     ],
     "7": [
       {
         "domain": "Mulțimi. Numere",
         "unit": "Mulțimea numerelor reale",
-        "topics": ["Rădăcina pătrată și radicali", "Numere reale și modul", "Operații cu numere reale; raționalizarea numitorului", "Medii: aritmetică ponderată, geometrică", "Ecuația x² = a"]
+        "topics": [
+          {
+            "id": "T30",
+            "name": "Rădăcina pătrată și radicali"
+          },
+          {
+            "id": "T31",
+            "name": "Numere reale și modul"
+          },
+          {
+            "id": "T32",
+            "name": "Operații cu numere reale; raționalizarea numitorului"
+          },
+          {
+            "id": "T33",
+            "name": "Medii: aritmetică ponderată, geometrică"
+          },
+          {
+            "id": "T34",
+            "name": "Ecuația x² = a"
+          }
+        ]
       },
       {
         "domain": "Algebră",
         "unit": "Ecuații și sisteme de ecuații liniare",
-        "topics": ["Transformări echivalente și identități", "Ecuații de forma ax + b = 0", "Sisteme de două ecuații liniare", "Probleme cu ecuații și sisteme"]
+        "topics": [
+          {
+            "id": "T35",
+            "name": "Transformări echivalente și identități"
+          },
+          {
+            "id": "T36",
+            "name": "Ecuații de forma ax + b = 0"
+          },
+          {
+            "id": "T37",
+            "name": "Sisteme de două ecuații liniare"
+          },
+          {
+            "id": "T38",
+            "name": "Probleme cu ecuații și sisteme"
+          }
+        ]
       },
       {
         "domain": "Organizarea datelor",
         "unit": "Elemente de organizare a datelor",
-        "topics": ["Produs cartezian; sistem de axe ortogonale", "Dependențe funcționale: tabele, diagrame, grafice"]
+        "topics": [
+          {
+            "id": "T39",
+            "name": "Produs cartezian; sistem de axe ortogonale"
+          },
+          {
+            "id": "T40",
+            "name": "Dependențe funcționale: tabele, diagrame, grafice"
+          }
+        ]
       },
       {
         "domain": "Geometrie",
         "unit": "Patrulaterul",
-        "topics": ["Patrulaterul convex", "Paralelogramul; linie mijlocie și centrul de greutate", "Paralelograme particulare: dreptunghi, romb, pătrat", "Trapezul; linia mijlocie în trapez", "Perimetre și arii în patrulatere"]
+        "topics": [
+          {
+            "id": "T41",
+            "name": "Patrulaterul convex"
+          },
+          {
+            "id": "T42",
+            "name": "Paralelogramul; linie mijlocie și centrul de greutate"
+          },
+          {
+            "id": "T43",
+            "name": "Paralelograme particulare: dreptunghi, romb, pătrat"
+          },
+          {
+            "id": "T44",
+            "name": "Trapezul; linia mijlocie în trapez"
+          },
+          {
+            "id": "T45",
+            "name": "Perimetre și arii în patrulatere"
+          }
+        ]
       },
       {
         "domain": "Geometrie",
         "unit": "Cercul",
-        "topics": ["Unghi înscris în cerc; coarde și arce", "Poligoane regulate înscrise în cerc", "Lungimea cercului și aria discului"]
+        "topics": [
+          {
+            "id": "T46",
+            "name": "Unghi înscris în cerc; coarde și arce"
+          },
+          {
+            "id": "T47",
+            "name": "Poligoane regulate înscrise în cerc"
+          },
+          {
+            "id": "T48",
+            "name": "Lungimea cercului și aria discului"
+          }
+        ]
       },
       {
         "domain": "Geometrie",
         "unit": "Asemănarea triunghiurilor",
-        "topics": ["Segmente proporționale; teorema paralelelor echidistante", "Teorema lui Thales și reciproca", "Triunghiuri asemenea; criterii de asemănare"]
+        "topics": [
+          {
+            "id": "T49",
+            "name": "Segmente proporționale; teorema paralelelor echidistante"
+          },
+          {
+            "id": "T50",
+            "name": "Teorema lui Thales și reciproca"
+          },
+          {
+            "id": "T51",
+            "name": "Triunghiuri asemenea; criterii de asemănare"
+          }
+        ]
       },
       {
         "domain": "Geometrie",
         "unit": "Relații metrice în triunghiul dreptunghic",
-        "topics": ["Proiecții ortogonale; teorema înălțimii; teorema catetei", "Teorema lui Pitagora și reciproca", "Trigonometrie în triunghiul dreptunghic", "Rezolvarea triunghiului dreptunghic"]
+        "topics": [
+          {
+            "id": "T52",
+            "name": "Proiecții ortogonale; teorema înălțimii; teorema catetei"
+          },
+          {
+            "id": "T53",
+            "name": "Teorema lui Pitagora și reciproca"
+          },
+          {
+            "id": "T54",
+            "name": "Trigonometrie în triunghiul dreptunghic"
+          },
+          {
+            "id": "T55",
+            "name": "Rezolvarea triunghiului dreptunghic"
+          }
+        ]
       }
     ],
     "8": [
       {
         "domain": "Mulțimi. Numere",
         "unit": "Intervale de numere reale. Inecuații în ℝ",
-        "topics": ["Mulțimi definite printr-o proprietate", "Intervale numerice; intersecție și reuniune", "Inecuații liniare"]
+        "topics": [
+          {
+            "id": "T56",
+            "name": "Mulțimi definite printr-o proprietate"
+          },
+          {
+            "id": "T57",
+            "name": "Intervale numerice; intersecție și reuniune"
+          },
+          {
+            "id": "T58",
+            "name": "Inecuații liniare"
+          }
+        ]
       },
       {
         "domain": "Algebră",
         "unit": "Calcul algebric în ℝ",
-        "topics": ["Operații cu numere reale reprezentate prin litere", "Formule de calcul prescurtat", "Descompuneri în factori", "Fracții algebrice", "Ecuații de forma ax² + bx + c = 0"]
+        "topics": [
+          {
+            "id": "T59",
+            "name": "Operații cu numere reale reprezentate prin litere"
+          },
+          {
+            "id": "T60",
+            "name": "Formule de calcul prescurtat"
+          },
+          {
+            "id": "T61",
+            "name": "Descompuneri în factori"
+          },
+          {
+            "id": "T62",
+            "name": "Fracții algebrice"
+          },
+          {
+            "id": "T63",
+            "name": "Ecuații de forma ax² + bx + c = 0"
+          }
+        ]
       },
       {
         "domain": "Funcții. Organizarea datelor și probabilități",
         "unit": "Funcții",
-        "topics": ["Funcții definite pe mulțimi finite: diagrame, tabele, formule", "Funcția liniară f(x) = ax + b", "Elemente de statistică: frecvență, medie, mediană, mod, amplitudine"]
+        "topics": [
+          {
+            "id": "T64",
+            "name": "Funcții definite pe mulțimi finite: diagrame, tabele, formule"
+          },
+          {
+            "id": "T65",
+            "name": "Funcția liniară f(x) = ax + b"
+          },
+          {
+            "id": "T66",
+            "name": "Elemente de statistică: frecvență, medie, mediană, mod, amplitudine"
+          }
+        ]
       },
       {
         "domain": "Geometrie",
         "unit": "Elemente ale geometriei în spațiu",
-        "topics": ["Puncte, drepte, plane: relații", "Corpuri geometrice: piramidă, prismă, paralelipiped, cub, cilindru, con", "Paralelism în spațiu", "Perpendicularitate în spațiu", "Proiecții; unghiuri și plane; teorema celor trei perpendiculare"]
+        "topics": [
+          {
+            "id": "T67",
+            "name": "Puncte, drepte, plane: relații"
+          },
+          {
+            "id": "T68",
+            "name": "Corpuri geometrice: piramidă, prismă, paralelipiped, cub, cilindru, con"
+          },
+          {
+            "id": "T69",
+            "name": "Paralelism în spațiu"
+          },
+          {
+            "id": "T70",
+            "name": "Perpendicularitate în spațiu"
+          },
+          {
+            "id": "T71",
+            "name": "Proiecții; unghiuri și plane; teorema celor trei perpendiculare"
+          }
+        ]
       },
       {
         "domain": "Geometrie",
         "unit": "Arii și volume ale unor corpuri geometrice",
-        "topics": ["Distanțe și unghiuri în corpuri geometrice", "Arii și volume: piramidă, prismă, paralelipiped, cub, cilindru, con, trunchiuri", "Sfera: arie și volum"]
+        "topics": [
+          {
+            "id": "T72",
+            "name": "Distanțe și unghiuri în corpuri geometrice"
+          },
+          {
+            "id": "T73",
+            "name": "Arii și volume: piramidă, prismă, paralelipiped, cub, cilindru, con, trunchiuri"
+          },
+          {
+            "id": "T74",
+            "name": "Sfera: arie și volum"
+          }
+        ]
       }
     ]
   }
