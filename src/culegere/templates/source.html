@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ source.filename }} — Culegere{% endblock %}
+{% block content %}
+<p><a href="/sources">← Surse</a></p>
+<h1>{{ source.filename }}</h1>
+<p class="muted">{{ source.page_count }} pagini, {{ source.exercise_count }} exerciții, importat {{ source.imported_at }}</p>
+{% if groups %}
+  {% for group in groups %}
+  <h2>Subiectul {{ group.roman }}</h2>
+  {% for exercise in group.exercises %}
+  <div class="exercise">
+    {% if exercise.images %}
+    <a href="/sources/{{ source.id }}/exercises/{{ exercise.id }}">
+      <img src="/{{ exercise.images[0].filename }}" alt="Exercițiul {{ exercise.exercise_number }}">
+    </a>
+    {% endif %}
+    <div class="meta">
+      <a href="/sources/{{ source.id }}/exercises/{{ exercise.id }}">Exercițiul {{ exercise.exercise_number }}</a>
+      {% if exercise.hidden %}<span class="badge">ascuns</span>{% endif %}
+      {% if exercise.edited_by_user %}<span class="badge">editat</span>{% endif %}
+      <div>
+        Răspuns:
+        {% if exercise.answer_kind == "letter" %}
+          litera {{ exercise.answer_letter }}
+        {% elif exercise.answer_kind == "image" and exercise.answer_image_file %}
+          <div class="answer"><img src="/{{ exercise.answer_image_file }}" alt="Răspuns"></div>
+        {% else %}
+          —
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+  {% endfor %}
+{% else %}
+<p>Niciun exercițiu.</p>
+{% endif %}
+{% endblock %}

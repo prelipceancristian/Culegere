@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Surse — Culegere{% endblock %}
+{% block content %}
+<h1>Surse</h1>
+{% if sources %}
+<ul class="sources">
+  {% for source in sources %}
+  <li>
+    <a href="/sources/{{ source.id }}">{{ source.filename }}</a>
+    <span class="muted">— {{ source.page_count }} pagini, {{ source.exercise_count }} exerciții, importat {{ source.imported_at }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>Nicio sursă importată.</p>
+{% endif %}
+{% endblock %}

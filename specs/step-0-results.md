@@ -61,11 +61,11 @@ Code: `experiments/step0/ai_trial.py`
 Pages sent (4): Model 2021 p.1, Iasi 2013 p.1, Simulare CJ 2012 p.1 and p.2.
 All 12 calls (4 pages × 3 models) succeeded and returned valid JSON.
 
-| Model | What it found on each page | Issues | Total / 4 pages | Cost per page |
-|---|---|---|---|---|
-| `anthropic/claude-haiku-5.5` | 9, 9, 10, 3 exercises — correct counts | Clean transcription; some grades given as ranges (`5-8`) | $0.00782 | $0.00195 |
-| `deepseek/deepseek-v4.1-flash` | 9, 9, 10, 3 — correct counts | Left `5p 1.` prefixes; one math error: `(2√3-5)^0` instead of `^2` (Simulare CJ p.2 III.1); verbose output | $0.02382 | $0.00596 |
-| `google/gemini-3.8-flash` | 9, 9, 10, 3 — correct counts | Clean transcription; verbose LaTeX/tables; most expensive | $0.05165 | $0.01291 |
+| Model                          | What it found on each page             | Issues                                                                                                     | Total / 4 pages | Cost per page |
+| ------------------------------ | -------------------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------- | ------------- |
+| `anthropic/claude-haiku-5.5`   | 9, 9, 10, 3 exercises — correct counts | Clean transcription; some grades given as ranges (`5-8`)                                                   | $0.00782        | $0.00195      |
+| `deepseek/deepseek-v4.1-flash` | 9, 9, 10, 3 — correct counts           | Left `5p 1.` prefixes; one math error: `(2√3-5)^0` instead of `^2` (Simulare CJ p.2 III.1); verbose output | $0.02382        | $0.00596      |
+| `google/gemini-3.8-flash`      | 9, 9, 10, 3 — correct counts           | Clean transcription; verbose LaTeX/tables; most expensive                                                  | $0.05165        | $0.01291      |
 
 Total spend: **$0.08329** (limit $2).
 
@@ -103,7 +103,6 @@ bounding boxes.
 Outputs: `out/step0/ai-trial/split-exercises/Model_EN_2021/` and
 `out/step0/ai-trial/split-exercises/summary.json`.
 
-
 ### Taxonomy-constrained topic trial
 
 Code: `experiments/step0/taxonomy_trial.py`. Same 18 `Model_EN_2021`
@@ -138,19 +137,18 @@ Takeaway: providing the taxonomy works well with stable IDs, but the catalog
 should be reviewed with the teacher for missing topics (e.g. units of
 measure/time) and the desired granularity.
 
-
 ### Grouping trial (taxonomy IDs)
 
 Code: `experiments/step0/grouping_trial.py`. The 18 `Model_EN_2021` exercises
 were batched into one request each for group sizes 6, 10 and 15, with the same
 taxonomy IDs prompt.
 
-| Group size | Calls | Total cost | Cost / exercise | Exact topic match vs 1-by-1 | Avg Jaccard |
-|---|---:|---:|---:|---:|---:|
-| 1 (previous) | 18 | $0.01309 | $0.00073 | — | — |
-| 6 | 3 | $0.00531 | $0.00029 | 8/18 | 0.72 |
-| 10 | 2 | $0.00511 | $0.00028 | 6/18 | 0.65 |
-| 15 | 2 | $0.00492 | $0.00027 | 5/18 | 0.61 |
+| Group size   | Calls | Total cost | Cost / exercise | Exact topic match vs 1-by-1 | Avg Jaccard |
+| ------------ | ----: | ---------: | --------------: | --------------------------: | ----------: |
+| 1 (previous) |    18 |   $0.01309 |        $0.00073 |                           — |           — |
+| 6            |     3 |   $0.00531 |        $0.00029 |                        8/18 |        0.72 |
+| 10           |     2 |   $0.00511 |        $0.00028 |                        6/18 |        0.65 |
+| 15           |     2 |   $0.00492 |        $0.00027 |                        5/18 |        0.61 |
 
 All responses were syntactically valid and every topic ID was in the taxonomy.
 Grouping cuts cost by ~60%: the shared taxonomy prompt is paid once per batch.
