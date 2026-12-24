@@ -5,6 +5,7 @@ bank, then builds worksheets and Google Forms quizzes from it.
 
 ## Read before working
 
+- `BACKLOG.md`: all PBIs and ideas, ordered by priority
 - `specs/overview.md`: scope and architecture
 - `specs/decisions.md`: agreed decisions and open questions
 - `specs/roadmap.md`: build steps and current status
@@ -14,6 +15,12 @@ bank, then builds worksheets and Google Forms quizzes from it.
 from `specs/decisions.md`, the decisions win.
 
 ## Workflow
+
+The preferred way to work is the autonomous dev loop (skill `dev-loop`). The
+agent reads `BACKLOG.md`, picks the next PBI, writes its spec, and implements
+it after approval. It repeats until the backlog is empty or the user stops it.
+
+When working step-by-step without the loop:
 
 1. Write `specs/step-N.md` for the next step.
 2. Wait for the user to approve it. Do not implement an unapproved spec.
