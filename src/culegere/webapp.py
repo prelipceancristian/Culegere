@@ -1,8 +1,9 @@
-"""Read-only FastAPI web app for browsing the bank and building Evaluare Națională sheets.
+"""Read-only FastAPI web app for browsing the bank and building worksheets.
 
 Shows sources and their exercises with crop images and answers, and builds
 printable Evaluare Națională sheets (subject + exercise number across all
-sources). No login, no editing. Every read goes through the core layer.
+sources) and personalised sheets (topics). No login, no editing. Every read
+goes through the core layer.
 
 Run:
     uv run python -m culegere.webapp [--bank bank] [--host 127.0.0.1] [--port 8000]
@@ -264,7 +265,7 @@ def _lan_ip() -> str | None:
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
-        prog="culegere-web", description="Culegere: demo de vizualizare a băncii"
+        prog="culegere-web", description="Culegere: aplicație web (bancă și fișe)"
     )
     parser.add_argument("--bank", type=Path, default=Path("bank"), help="directorul băncii")
     parser.add_argument("--host", default="127.0.0.1", help="adresa de ascultare")

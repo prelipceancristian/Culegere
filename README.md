@@ -9,7 +9,6 @@ Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then:
 
 ```
 uv sync
-uv run playwright install chromium   # needed for PDF export
 uv run pytest
 ```
 
@@ -158,7 +157,10 @@ uv run python -m experiments.step0.classify_trial [SOURCE ...]
 ```
 
 Outputs go to `out/step0/` (not committed). The Step 0 export experiment
-needs KaTeX assets separately (set `CULEGERE_KATEX_DIR`).
+needs KaTeX assets separately (set `CULEGERE_KATEX_DIR`) and a Chromium browser,
+installed with `uv run playwright install chromium`. Playwright is a
+dependency of `uv sync`, so it is only needed for this experiment — the web app
+exports sheets through the browser's own print dialog, not Playwright.
 
 ## Working with an agent
 
