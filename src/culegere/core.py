@@ -955,6 +955,28 @@ def search_exercises(
         )
 
 
+def list_exercises_by_topics(
+    actor: Actor,
+    bank_dir: Path,
+    topic_ids: list[str],
+    include_hidden: bool = False,
+) -> list[dict]:
+    _check_actor(actor)
+    cleaned: list[str] = []
+    for topic_id in topic_ids or []:
+        if not isinstance(topic_id, str):
+            raise ValueError("topic ID must be a string")
+        if topic_id not in cleaned:
+            cleaned.append(topic_id)
+    if not cleaned:
+        return []
+    with Database(bank_dir) as db:
+        for topic_id in cleaned:
+            if db.get_topic(topic_id) is None:
+                raise ValueError(f"unknown topic ID: {topic_id}")
+        return db.list_exercises_by_topics(cleaned, include_hidden=include_hidden)
+
+
 # --- edits and deletes -------------------------------------------------------
 
 

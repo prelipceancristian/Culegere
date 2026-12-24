@@ -559,6 +559,38 @@ class Database:
 
     # --- search --------------------------------------------------------------
 
+    def list_exercises_by_topics(
+        self,
+        topic_ids: list[str],
+        include_hidden: bool = False,
+    ) -> list[dict]:
+        if not topic_ids:
+            return []
+        placeholders = ", ".join("?" for _ in topic_ids)
+        clauses = [f"et.topic_id IN ({placeholders})"]
+        params: list[object] = list(topic_ids)
+        if not include_hidden:
+            clauses.append("e.hidden = 0")
+        rows = self.conn.execute(
+            f"""
+            SELECT DISTINCT e.*, s.format AS source_format, s.filename AS source_filename,
+                   s.original_path AS source_original_path
+            FROM exercises e
+            JOIN sources s ON s.id = e.source_id
+            JOIN exercise_topics et ON et.exercise_id = e.id
+            WHERE {" AND ".join(clauses)}
+            ORDER BY e.source_id, COALESCE(e.position, 0), e.id
+            """,
+            params,
+        ).fetchall()
+        exercises = []
+        for row in rows:
+            exercise = dict(row)
+            exercise["images"] = self.list_exercise_images(exercise["id"])
+            exercise["topics"] = self.get_exercise_topics(exercise["id"])
+            exercises.append(exercise)
+        return exercises
+
     def search_exercises(
         self,
         *,

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Fișe personalizate — Culegere{% endblock %}
+{% block content %}
+<h1>Fișe personalizate</h1>
+<p class="muted">Alege temele, apoi bifează exercițiile care intră în fișă.</p>
+<form class="no-print" method="get" action="/sheets/personalised">
+  {% for grade in groups %}
+  <fieldset class="topics-grade">
+    <legend>{{ grade.label }}</legend>
+    {% for unit in grade.units %}
+    <div class="topic-unit">
+      <div class="muted">{{ unit.name }}</div>
+      {% for topic in unit.topics %}
+      <label class="topic-option">
+        <input type="checkbox" name="topics" value="{{ topic.id }}" {% if topic.id in selected_topics %}checked{% endif %}>
+        {{ topic.name }}
+      </label>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </fieldset>
+  {% endfor %}
+  <button type="submit">Arată exercițiile</button>
+</form>
+
+{% if selected_topics %}
+  {% if entries %}
+  <form class="no-print" method="get" action="/sheets/personalised/sheet">
+    <ul class="match-list">
+      {% for entry in entries %}
+      {% set exercise = entry.exercise %}
+      <li class="match">
+        <input type="checkbox" name="exercises" value="{{ exercise.id }}" checked>
+        {% if exercise.images %}
+        <img src="/{{ exercise.images[0].filename }}" alt="Exercițiul {{ exercise.number_label if exercise.number_label is not none else exercise.position }}">
+        {% endif %}
+        <div class="meta">
+          <div>
+            <strong>{% if exercise.section_label %}{{ exercise.section_label }} · {% endif %}Exercițiul {{ exercise.number_label if exercise.number_label is not none else exercise.position }}</strong>
+          </div>
+          <div class="muted">{{ entry.source.filename }}</div>
+          {% for topic in exercise.topics %}
+          <span class="badge topic">{{ topic.name }}</span>
+          {% endfor %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    <button type="submit">Creează fișa</button>
+  </form>
+  {% else %}
+  <p>Niciun exercițiu găsit pentru temele alese.</p>
+  {% endif %}
+{% else %}
+<p class="muted">Alege cel puțin o temă.</p>
+{% endif %}
+{% endblock %}

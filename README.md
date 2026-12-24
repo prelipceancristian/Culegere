@@ -135,6 +135,16 @@ filename below each one. Use the **Tipărește** button or the browser's print
 function (with "Save as PDF") to export; hidden exercises and answers are not
 included.
 
+## Personalised sheets
+
+In the web app open **Fișe personalizate** (`/sheets/personalised`). Tick one
+or more topics (grouped by grade and unit), press **Arată exercițiile**, untick
+any exercises you do not want, then **Creează fișa**. The result is a
+print-ready page: use **Tipărește** or the browser's print function ("Save as
+PDF") to export it. Hidden exercises are skipped; manual exercises show the
+source filename and section/part below each image (`matematica-8-2025.pdf ·
+1.1 Probleme propuse`). Saving sheets/history is not built yet.
+
 ## Step 0 experiments
 
 Each part is runnable on its own and accepts paths as arguments:
