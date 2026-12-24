@@ -27,7 +27,7 @@ DEFAULT_SAMPLES = [
 
 SUBJECT_RE = re.compile(r"SUBIECTUL\s*(?:AL\s*)?(III|II|I)\b", re.IGNORECASE)
 ROMAN = {"I": 1, "II": 2, "III": 3}
-ANSWER_LETTER_RE = re.compile(r"(\d+)\s*\.\s*([a-dA-D])\s*\)")
+ANSWER_LETTER_RE = re.compile(r"(\d+)\s*\.\s*([a-dA-D])\b\s*\)?", re.IGNORECASE)
 NUM_LINE_RE = re.compile(r"(?:^|\r?\n)\s*(\d+)\.\s")
 
 
@@ -146,7 +146,7 @@ def find_table_lines(img: Image.Image, filter_grids: bool = True) -> tuple[list[
     max_run = int(best.max())
     if max_run == 0:
         return [], 0, 0
-    ys = [int(y) for y in np.where(best >= 0.5 * max_run)[0]]
+    ys = [int(y) for y in np.where(best >= 0.4 * max_run)[0]]
     raw: list[tuple[int, int, int]] = []
     for group in group_ys(ys):
         y = int(round(sum(group) / len(group)))
@@ -198,7 +198,7 @@ def find_table_lines(img: Image.Image, filter_grids: bool = True) -> tuple[list[
     best_cluster = max(clusters, key=lambda c: (len(c), -min(i[1] for i in c)))
     lengths = sorted(i[2] - i[1] for i in best_cluster)
     med_len = lengths[len(lengths) // 2]
-    kept = [i for i in best_cluster if (i[2] - i[1]) >= 0.5 * med_len]
+    kept = [i for i in best_cluster if (i[2] - i[1]) >= 0.4 * med_len]
     if not kept:
         return [], 0, 0
     lines = sorted((Line(y=y, x0=x0, x1=x1) for y, x0, x1 in kept), key=lambda ln: ln.y)
@@ -215,6 +215,32 @@ def vertical_lines(dark: np.ndarray, y0: int, y1: int, min_frac: float = 0.75) -
     frac = strip.mean(axis=0)
     xs = [int(x) for x in np.where(frac > min_frac)[0]]
     return [int(round(sum(g) / len(g))) for g in group_ys(xs, tolerance=2)]
+
+
+def _border_mask(dark: np.ndarray, x_left: int, x_right: int, unit: float) -> np.ndarray:
+    """Rows where both the left and right table borders are dark."""
+    tol = max(2, int(round(2 * unit)))
+    _h, w = dark.shape
+    left = dark[:, max(0, x_left - tol) : min(w, x_left + tol + 1)].any(axis=1)
+    right = dark[:, max(0, x_right - tol) : min(w, x_right + tol + 1)].any(axis=1)
+    return left & right
+
+
+def _run_bounds(mask: np.ndarray, y_ref: int, gap_tol: int) -> tuple[int, int] | None:
+    """Start and end of the contiguous run of True rows containing y_ref."""
+    ys = np.where(mask)[0]
+    if len(ys) == 0:
+        return None
+    pos = int(np.argmin(np.abs(ys - y_ref)))
+    if abs(int(ys[pos]) - y_ref) > gap_tol:
+        return None
+    start_pos = pos
+    while start_pos > 0 and int(ys[start_pos]) - int(ys[start_pos - 1]) - 1 <= gap_tol:
+        start_pos -= 1
+    end_pos = pos
+    while end_pos + 1 < len(ys) and int(ys[end_pos + 1]) - int(ys[end_pos]) - 1 <= gap_tol:
+        end_pos += 1
+    return int(ys[start_pos]), int(ys[end_pos])
 
 
 def scaled_chars(page, tp, img: Image.Image):
@@ -266,7 +292,7 @@ def find_answer_number(
         c
         for c in chars
         if row.y0 <= (c[1] + c[3]) / 2 <= row.y1
-        and content_x0 - 6 * unit <= c[0] <= content_x0 + 38 * unit
+        and content_x0 - 6 * unit <= c[0] <= content_x0 + 100 * unit
         and (c[4].isdigit() or c[4] == ".")
     ]
     if not candidates:
@@ -570,6 +596,10 @@ def crop_subject3_answers(
             prev_end_subject = headings[-1][1] if headings else before
             continue
         table_top, table_bottom = line_ys[0], line_ys[-1]
+        gray = np.asarray(img.convert("L"))
+        dark = gray < 128
+        gap_tol = max(2, int(round(3 * unit)))
+        mask = _border_mask(dark, tx0, tx1, unit)
 
         chars = scaled_chars(page, tp, img)
         raw_starts = find_exercise_starts(chars, tx0, unit=unit)
@@ -599,12 +629,18 @@ def crop_subject3_answers(
             if starts:
                 first_y = starts[0][1]
                 top_bound = hline_above(first_y - 2)
+                area_top = table_top
+                run = _run_bounds(mask, table_top, gap_tol)
+                if run is not None and run[0] < area_top:
+                    # The table row continues from the previous page without
+                    # a top border on this page.
+                    area_top = run[0]
                 if (
                     top_bound is not None
-                    and top_bound > table_top + 8 * unit
-                    and subject_at(table_top) == 3
+                    and top_bound > area_top + 8 * unit
+                    and subject_at(area_top) == 3
                 ):
-                    crop = img.crop((x_left, table_top, x_right, top_bound + 1))
+                    crop = img.crop((x_left, area_top, x_right, top_bound + 1))
                     blocks.setdefault(carry_number, []).append(crop)
                     pages_for.setdefault(carry_number, []).append(page_index + 1)
             elif subject_at(table_top) == 3:
@@ -623,6 +659,11 @@ def crop_subject3_answers(
                     bottom = int(next_y) - 6 * unit
             else:
                 bottom = table_bottom
+                run = _run_bounds(mask, table_bottom, gap_tol)
+                if run is not None and run[1] > bottom:
+                    # The last row continues onto the next page; its bottom
+                    # border is the end of the vertical table borders.
+                    bottom = run[1]
             if bottom <= top:
                 continue
             crop = img.crop((x_left, max(0, top), x_right, min(img.height, bottom + 1)))
@@ -681,25 +722,65 @@ def split_pdf(pdf_path: Path, scale: float = 3.0) -> SplitResult:
             gray = np.asarray(img.convert("L"))
             dark = gray < 128
 
-            rows: list[tuple[int, int, list[int]]] = []
-            for i in range(len(lines) - 1):
-                y0, y1 = lines[i].y, lines[i + 1].y
-                if y1 - y0 < 20 * unit:
-                    continue
-                vlines = vertical_lines(dark, y0 + pad_top, y1 - pad_bot, min_frac=0.7)
-                if not any(abs(x - table_x0) <= 10 * unit for x in vlines):
-                    continue
-                if not any(abs(x - table_x1) <= 10 * unit for x in vlines):
-                    continue
-                internal = [
-                    x
-                    for x in vlines
-                    if table_x0 + 20 * unit < x < table_x0 + 0.3 * (table_x1 - table_x0)
-                ]
-                sep = min(internal) if internal else table_x0
-                rows.append((y0, y1, [sep, table_x0, table_x1]))
+            min_row_h = 20 * unit
+            row_specs: list[tuple[int, int, set[int], set[int]]] = []
 
-            for y0, y1, (sep, tx0, tx1) in rows:
+            for i in range(len(lines) - 1):
+                li, lj = lines[i], lines[i + 1]
+                if lj.y - li.y >= min_row_h:
+                    row_specs.append(
+                        (
+                            li.y,
+                            lj.y,
+                            {li.x0, lj.x0, table_x0},
+                            {li.x1, lj.x1, table_x1},
+                        )
+                    )
+            if lines:
+                # A table row can continue across a page break with no border
+                # line at the page edge. Use the vertical borders to bound it.
+                gap_tol = max(2, int(round(3 * unit)))
+                first = lines[0]
+                mask = _border_mask(dark, first.x0, first.x1, unit)
+                run = _run_bounds(mask, first.y, gap_tol)
+                if run is not None and first.y - run[0] >= min_row_h:
+                    row_specs.append(
+                        (
+                            run[0],
+                            first.y,
+                            {first.x0, table_x0},
+                            {first.x1, table_x1},
+                        )
+                    )
+                last = lines[-1]
+                mask = _border_mask(dark, last.x0, last.x1, unit)
+                run = _run_bounds(mask, last.y, gap_tol)
+                if run is not None and run[1] - last.y >= min_row_h:
+                    row_specs.append(
+                        (
+                            last.y,
+                            run[1],
+                            {last.x0, table_x0},
+                            {last.x1, table_x1},
+                        )
+                    )
+            row_specs.sort(key=lambda spec: spec[0])
+
+            rows: list[tuple[int, int, int, int, int]] = []
+            for y0, y1, left_targets, right_targets in row_specs:
+                vlines = vertical_lines(dark, y0 + pad_top, y1 - pad_bot, min_frac=0.7)
+                if len(vlines) < 2:
+                    continue
+                left, right = vlines[0], vlines[-1]
+                if not any(abs(left - t) <= 10 * unit for t in left_targets):
+                    continue
+                if not any(abs(right - t) <= 10 * unit for t in right_targets):
+                    continue
+                internal = [x for x in vlines if left + 20 * unit < x < left + 0.3 * (right - left)]
+                sep = min(internal) if internal else left
+                rows.append((y0, y1, sep, left, right))
+
+            for y0, y1, sep, tx0, tx1 in rows:
                 inner_headings = [hy for hy, _ in headings if y0 < hy < y1]
                 if inner_headings:
                     y1 = int(min(inner_headings) - 6 * unit)

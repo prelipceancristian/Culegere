@@ -1,4 +1,5 @@
 import hashlib
+import shutil
 from pathlib import Path
 
 import pytest
@@ -9,12 +10,14 @@ from culegere.core import (
     ADMIN,
     Actor,
     PermissionDenied,
+    UnsupportedFormat,
     edit_exercise,
     import_pdf,
     list_exercises,
     list_sources,
     read_exercise,
 )
+from culegere.splitter import SplitResult
 
 SAMPLES = Path("samples")
 REQUIRED = [
@@ -28,6 +31,51 @@ pytestmark = pytest.mark.skipif(
     not all((SAMPLES / name).exists() for name in REQUIRED),
     reason="sample PDFs are not present",
 )
+
+NEW_SAMPLES_LETTER_ANSWERS = {
+    "Constanta_aprilie_2024.pdf": {
+        (1, 1): "c",
+        (1, 2): "a",
+        (1, 3): "d",
+        (1, 4): "b",
+        (1, 5): "c",
+        (1, 6): "a",
+        (2, 1): "a",
+        (2, 2): "c",
+        (2, 3): "c",
+        (2, 4): "c",
+        (2, 5): "d",
+        (2, 6): "d",
+    },
+    "EN_2023_rezerva.pdf": {
+        (1, 1): "c",
+        (1, 2): "c",
+        (1, 3): "a",
+        (1, 4): "b",
+        (1, 5): "c",
+        (1, 6): "a",
+        (2, 1): "d",
+        (2, 2): "c",
+        (2, 3): "d",
+        (2, 4): "b",
+        (2, 5): "c",
+        (2, 6): "d",
+    },
+    "Simulare_Cluj_febr.2023.pdf": {
+        (1, 1): "c",
+        (1, 2): "b",
+        (1, 3): "d",
+        (1, 4): "d",
+        (1, 5): "c",
+        (1, 6): "a",
+        (2, 1): "b",
+        (2, 2): "b",
+        (2, 3): "c",
+        (2, 4): "d",
+        (2, 5): "d",
+        (2, 6): "a",
+    },
+}
 
 STEP0_LETTER_ANSWERS = {
     "IASI_V1_EN_subiect_test antrenament_.pdf": {
@@ -266,6 +314,7 @@ def test_orphaned_exercise_kept_on_reimport(fresh_bank, monkeypatch):
         return result
 
     monkeypatch.setattr(core, "split_pdf", split_without_last_subject3)
+    monkeypatch.setattr(core, "_validate_split", lambda path, split: None)
     summary = import_pdf(ADMIN, fresh_bank, SAMPLES / name, scale=SCALE)
     assert summary.exercises_kept_orphaned == 1
     assert summary.exercise_count == 17
@@ -309,6 +358,69 @@ def test_split_failure_leaves_no_partial_bank(fresh_bank, monkeypatch):
     with pytest.raises(RuntimeError):
         import_pdf(ADMIN, fresh_bank, SAMPLES / "Model_EN_2021.pdf", scale=SCALE)
     assert not fresh_bank.exists()
+
+
+def test_unsupported_format_rejected_before_touching_bank(fresh_bank, monkeypatch):
+    def empty_split(path, scale=3.0):
+        return SplitResult(
+            filename=Path(path).name,
+            page_count=1,
+            exam_pages=1,
+            answer_key_pages=[],
+            scale=scale,
+            exercises=[],
+        )
+
+    monkeypatch.setattr(core, "split_pdf", empty_split)
+    with pytest.raises(UnsupportedFormat):
+        import_pdf(ADMIN, fresh_bank, SAMPLES / "Model_EN_2021.pdf", scale=SCALE)
+    assert not fresh_bank.exists()
+
+
+def test_cli_imports_directory_and_skips_bad_pdfs(tmp_path, capsys):
+    folder = tmp_path / "pdfs"
+    folder.mkdir()
+    shutil.copyfile(SAMPLES / "Model_EN_2021.pdf", folder / "Model_EN_2021.pdf")
+    (folder / "corrupt.pdf").write_text("not a pdf", encoding="utf-8")
+    (folder / "notes.txt").write_text("ignored", encoding="utf-8")
+    bank_dir = tmp_path / "bank"
+
+    code = cli.main(["import", str(folder), "--bank", str(bank_dir), "--scale", str(SCALE)])
+    out = capsys.readouterr().out
+    assert code == 1
+    assert "Importat: Model_EN_2021.pdf" in out
+    assert "Eroare:" in out
+    assert "corrupt.pdf" in out
+    assert "Total: 2 fișiere, 1 importate, 1 erori, 18 exerciții" in out
+    assert len(list_sources(ADMIN, bank_dir)) == 1
+    assert len(list_exercises(ADMIN, bank_dir)) == 18
+
+
+@pytest.mark.parametrize("name,expected_letters", NEW_SAMPLES_LETTER_ANSWERS.items())
+def test_newer_samples_import_with_answers(name, expected_letters, fresh_bank):
+    if not (SAMPLES / name).exists():
+        pytest.skip(f"{name} is not present")
+    summary = import_pdf(ADMIN, fresh_bank, SAMPLES / name, scale=SCALE)
+    assert (summary.letter_answers, summary.image_answers, summary.no_answer) == (12, 6, 0)
+    exercises = exercises_by_key(list_exercises(ADMIN, fresh_bank, source_id=summary.source_id))
+    assert sorted(exercises) == [(s, n) for s in (1, 2, 3) for n in range(1, 7)]
+    got_letters = {
+        key: ex["answer_letter"] for key, ex in exercises.items() if ex["answer_kind"] == "letter"
+    }
+    assert got_letters == expected_letters
+    for number in range(1, 7):
+        exercise = exercises[(3, number)]
+        assert exercise["answer_kind"] == "image"
+        path = fresh_bank / exercise["answer_image_file"]
+        assert path.exists()
+        with Image.open(path) as image:
+            image.load()
+            assert image.height > 50
+            assert image.width > 100
+    for exercise in exercises.values():
+        for image_info in exercise["images"]:
+            with Image.open(fresh_bank / image_info["filename"]) as image:
+                image.load()
 
 
 def test_non_admin_cannot_import_or_edit(imported_bank):

@@ -40,6 +40,10 @@ class InvalidPDF(CulegereError):
     """The file is missing or not a readable PDF."""
 
 
+class UnsupportedFormat(CulegereError):
+    """The PDF is not a current-format exam (6 + 6 + 6 exercises)."""
+
+
 class NotFound(CulegereError):
     """The requested source or exercise does not exist."""
 
@@ -118,6 +122,17 @@ def _validate_pdf(path: Path) -> int:
     if page_count == 0:
         raise InvalidPDF(f"PDF-ul nu are pagini: {path}")
     return page_count
+
+
+CURRENT_FORMAT_KEYS = {(subject, number) for subject in (1, 2, 3) for number in range(1, 7)}
+
+
+def _validate_split(pdf_path: Path, split: SplitResult) -> None:
+    keys = [(exercise.subject, exercise.number) for exercise in split.exercises]
+    if len(keys) != len(set(keys)) or set(keys) != CURRENT_FORMAT_KEYS:
+        raise UnsupportedFormat(
+            f"PDF-ul nu are formatul curent (18 exerciții, câte 6 pe subiect): {pdf_path.name}"
+        )
 
 
 def _image_dir(bank_dir: Path, source_id: int) -> Path:
@@ -199,6 +214,7 @@ def import_pdf(actor: Actor, bank_dir: Path, pdf_path: Path, scale: float = 3.0)
     sha256 = _sha256(pdf_path)
     # Split before touching the bank so a split failure leaves no partial state.
     split: SplitResult = split_pdf(pdf_path, scale=scale)
+    _validate_split(pdf_path, split)
     letters, images, none = _answer_counts(split.exercises)
 
     with Database(bank_dir) as db:
