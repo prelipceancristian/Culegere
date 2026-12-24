@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Chat — Culegere{% endblock %}
+{% block content %}
+<h1 class="chat-page-title">Asistent Culegere</h1>
+<p class="muted chat-hint">Descrie în română ce fișă vrei, de exemplu „10 exerciții cu fracții și ecuații pentru clasa a VII-a”.</p>
+{% if error %}<p class="error chat-error">{{ error }}</p>{% endif %}
+<div class="chat-log" id="chat-log">
+{% if messages %}
+  {% for message in messages %}
+    {% if message.role == "user" %}
+    <div class="chat-message user">
+      <div class="chat-meta muted">Tu</div>
+      <div class="chat-text">{{ message.content }}</div>
+    </div>
+    {% else %}
+    <div class="chat-message assistant{% if message.is_current_sheet %} current-sheet{% endif %}">
+      <div class="chat-meta muted">Asistent{% if message.model %} · {{ message.model }}{% endif %}</div>
+      <div class="chat-text rendered">{{ message.content_html | safe }}</div>
+      {% if message.sheet_id and message.entries %}
+      <div class="chat-sheet-card">
+        <div class="no-print">
+          <button type="button" onclick="window.print()">Tipărește</button>
+          <a href="/sheets/chat/{{ message.sheet_id }}">Deschide fișa</a>
+        </div>
+        {% set entries = message.entries %}
+        {% include "_sheet_entries.html" %}
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  {% endfor %}
+{% else %}
+<p class="muted">Începe o conversație pentru a crea o fișă.</p>
+{% endif %}
+</div>
+<form class="chat-form no-print" id="chat-form" method="post" action="/chat">
+  <label>Model
+    <select name="model">
+      {% for model in models %}
+      <option value="{{ model }}" {% if model == selected_model %}selected{% endif %}>{{ model }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="chat-input">Mesaj
+    <textarea name="message" rows="2" required></textarea>
+  </label>
+  <button type="submit" id="chat-submit">Trimite</button>
+</form>
+<p class="chat-progress no-print" id="chat-progress" role="status" aria-live="polite" hidden>
+  <span class="spinner" aria-hidden="true"></span>
+  Se așteaptă răspunsul... poate dura câteva secunde.
+</p>
+<form class="chat-reset no-print" method="post" action="/chat/reset">
+  <button type="submit" id="chat-reset-button">Conversație nouă</button>
+</form>
+<script>
+  (function () {
+    var form = document.getElementById("chat-form");
+    var submitButton = document.getElementById("chat-submit");
+    var resetButton = document.getElementById("chat-reset-button");
+    var progress = document.getElementById("chat-progress");
+    var submitting = false;
+    if (!form) return;
+    form.addEventListener("submit", function (event) {
+      if (submitting) {
+        event.preventDefault();
+        return;
+      }
+      submitting = true;
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = "Se trimite...";
+      }
+      if (resetButton) resetButton.disabled = true;
+      if (progress) progress.hidden = false;
+    });
+    window.addEventListener("pageshow", function (event) {
+      if (!event.persisted) return;
+      submitting = false;
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.textContent = "Trimite";
+      }
+      if (resetButton) resetButton.disabled = false;
+      if (progress) progress.hidden = true;
+    });
+  })();
+</script>
+{% endblock %}

@@ -591,6 +591,63 @@ class Database:
             exercises.append(exercise)
         return exercises
 
+    def search_sheet_exercises(
+        self,
+        *,
+        topic_ids: list[str] | None = None,
+        grade: int | None = None,
+        source_format: str | None = None,
+        include_hidden: bool = False,
+    ) -> list[dict]:
+        clauses = []
+        params: list[object] = []
+        if not include_hidden:
+            clauses.append("e.hidden = 0")
+        if source_format is not None:
+            clauses.append("s.format = ?")
+            params.append(source_format)
+        if topic_ids:
+            placeholders = ", ".join("?" for _ in topic_ids)
+            clauses.append(
+                f"""
+                EXISTS (
+                    SELECT 1 FROM exercise_topics et
+                    WHERE et.exercise_id = e.id AND et.topic_id IN ({placeholders})
+                )
+                """
+            )
+            params.extend(topic_ids)
+        if grade is not None:
+            clauses.append(
+                """
+                EXISTS (
+                    SELECT 1 FROM exercise_topics et
+                    JOIN topics t ON t.id = et.topic_id
+                    WHERE et.exercise_id = e.id AND t.grade = ?
+                )
+                """
+            )
+            params.append(grade)
+        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        rows = self.conn.execute(
+            f"""
+            SELECT e.*, s.format AS source_format, s.filename AS source_filename,
+                   s.original_path AS source_original_path
+            FROM exercises e
+            JOIN sources s ON s.id = e.source_id
+            {where}
+            ORDER BY e.source_id, COALESCE(e.position, 0), e.id
+            """,
+            params,
+        ).fetchall()
+        exercises = []
+        for row in rows:
+            exercise = dict(row)
+            exercise["images"] = self.list_exercise_images(exercise["id"])
+            exercise["topics"] = self.get_exercise_topics(exercise["id"])
+            exercises.append(exercise)
+        return exercises
+
     def search_exercises(
         self,
         *,

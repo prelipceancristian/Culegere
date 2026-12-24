@@ -13,7 +13,7 @@ import os
 import time
 import urllib.error
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 MODEL = "anthropic/claude-haiku-5.5"
@@ -58,11 +58,19 @@ class CostBudget:
 
 
 @dataclass
+class ToolCall:
+    id: str
+    name: str
+    arguments: str
+
+
+@dataclass
 class AIResult:
     content: str
     prompt_tokens: int
     completion_tokens: int
     cost_usd: float
+    tool_calls: list[ToolCall] = field(default_factory=list)
 
 
 def get_api_key(secrets_dir: Path = Path("secrets")) -> str | None:
@@ -72,6 +80,18 @@ def get_api_key(secrets_dir: Path = Path("secrets")) -> str | None:
     key_file = Path(secrets_dir) / "openrouter_api_key.txt"
     if key_file.exists():
         return key_file.read_text(encoding="utf-8").strip()
+    return None
+
+
+def get_chat_api_key(secrets_dir: Path = Path("secrets")) -> str | None:
+    """Separate key used only by the chat agent, never the shared enrichment key."""
+    key = os.environ.get("CULEGERE_CHAT_API_KEY")
+    if key and key.strip():
+        return key.strip()
+    key_file = Path(secrets_dir) / "chat_openrouter_api_key.txt"
+    if key_file.exists():
+        value = key_file.read_text(encoding="utf-8").strip()
+        return value or None
     return None
 
 
@@ -147,15 +167,7 @@ class OpenRouterClient:
         except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as exc:
             raise AIResponseError(f"OpenRouter key check failed: {exc}") from exc
 
-    def complete(self, prompt: str, images: list[bytes] | None = None) -> AIResult:
-        content: list[dict] = [{"type": "text", "text": prompt}]
-        for image in images or []:
-            content.append({"type": "image_url", "image_url": {"url": image_data_uri(image)}})
-        payload = {
-            "model": self.model,
-            "temperature": 0,
-            "messages": [{"role": "user", "content": content}],
-        }
+    def _post(self, payload: dict) -> dict:
         body = json.dumps(payload).encode("utf-8")
         headers = {
             "Authorization": f"Bearer {self.api_key}",
@@ -169,9 +181,8 @@ class OpenRouterClient:
             )
             try:
                 with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                    raw = json.loads(response.read().decode("utf-8"))
-                break
-            except json.JSONDecodeError as exc:
+                    return json.loads(response.read().decode("utf-8"))
+            except (json.JSONDecodeError, UnicodeDecodeError) as exc:
                 raise AIResponseError("OpenRouter returned invalid JSON") from exc
             except urllib.error.HTTPError as exc:
                 if 400 <= exc.code < 500 and exc.code != 429:
@@ -181,15 +192,45 @@ class OpenRouterClient:
                 last_error = exc
             if attempt < 2:
                 time.sleep(RETRY_BACKOFF * (attempt + 1))
-        else:
-            raise AIResponseError(f"OpenRouter request failed: {last_error}") from last_error
+        raise AIResponseError(f"OpenRouter request failed: {last_error}") from last_error
 
+    def _parse_message(self, raw: dict, model: str) -> AIResult:
+        if not isinstance(raw, dict):
+            raise AIResponseError("OpenRouter returned an invalid response object")
         try:
-            choice = raw.get("choices", [{}])[0]
-            content_text = choice.get("message", {}).get("content", "")
+            choices = raw.get("choices")
+            if not isinstance(choices, list) or not choices:
+                raise AIResponseError("OpenRouter returned no choices")
+            choice = choices[0]
+            if not isinstance(choice, dict):
+                raise AIResponseError("OpenRouter returned an invalid choice")
+            message = choice.get("message")
+            if not isinstance(message, dict):
+                raise AIResponseError("OpenRouter returned invalid message")
+            content_text = message.get("content") or ""
             if not isinstance(content_text, str):
                 raise AIResponseError("OpenRouter returned non-text content")
+            tool_calls: list[ToolCall] = []
+            raw_tool_calls = message.get("tool_calls") or []
+            if not isinstance(raw_tool_calls, list):
+                raise AIResponseError("OpenRouter returned invalid tool_calls")
+            for index, call in enumerate(raw_tool_calls, start=1):
+                if not isinstance(call, dict):
+                    raise AIResponseError("OpenRouter returned invalid tool call")
+                function = call.get("function") or {}
+                if not isinstance(function, dict):
+                    raise AIResponseError("OpenRouter returned invalid tool function")
+                name = function.get("name")
+                arguments = function.get("arguments", "{}")
+                if not isinstance(name, str) or not name:
+                    raise AIResponseError("OpenRouter tool call is missing a name")
+                if not isinstance(arguments, str):
+                    raise AIResponseError("OpenRouter tool arguments must be a JSON string")
+                call_id = call.get("id") or f"call_{index}"
+                tool_calls.append(ToolCall(id=str(call_id), name=name, arguments=arguments))
             usage = raw.get("usage", {}) or {}
+            if not isinstance(usage, dict):
+                raise AIResponseError("OpenRouter returned invalid usage")
             prompt_tokens = int(usage.get("prompt_tokens", 0))
             completion_tokens = int(usage.get("completion_tokens", 0))
         except (IndexError, KeyError, TypeError, ValueError) as exc:
@@ -198,8 +239,38 @@ class OpenRouterClient:
             content=content_text,
             prompt_tokens=prompt_tokens,
             completion_tokens=completion_tokens,
-            cost_usd=estimate_cost(prompt_tokens, completion_tokens, self.model),
+            cost_usd=estimate_cost(prompt_tokens, completion_tokens, model),
+            tool_calls=tool_calls,
         )
+
+    def complete(self, prompt: str, images: list[bytes] | None = None) -> AIResult:
+        content: list[dict] = [{"type": "text", "text": prompt}]
+        for image in images or []:
+            content.append({"type": "image_url", "image_url": {"url": image_data_uri(image)}})
+        payload = {
+            "model": self.model,
+            "temperature": 0,
+            "messages": [{"role": "user", "content": content}],
+        }
+        raw = self._post(payload)
+        return self._parse_message(raw, self.model)
+
+    def chat(
+        self,
+        messages: list[dict],
+        tools: list[dict] | None = None,
+        model: str | None = None,
+    ) -> AIResult:
+        selected_model = model or self.model
+        payload: dict = {
+            "model": selected_model,
+            "temperature": 0,
+            "messages": messages,
+        }
+        if tools:
+            payload["tools"] = tools
+        raw = self._post(payload)
+        return self._parse_message(raw, selected_model)
 
 
 def segmentation_prompt() -> str:

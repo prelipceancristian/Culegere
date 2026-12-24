@@ -7,17 +7,7 @@
   <a href="/sheets/personalised">← Alege alte teme</a>
 </div>
 {% if entries %}
-  {% for entry in entries %}
-  {% set exercise = entry.exercise %}
-  <div class="sheet-exercise">
-    <div>
-      {% for image in exercise.images %}
-      <img src="/{{ image.filename }}" alt="Exercițiul {{ exercise.number_label if exercise.number_label is not none else exercise.position }}, partea {{ image.part }}">
-      {% endfor %}
-    </div>
-    <div class="sheet-source">Sursa: {{ entry.source.filename }}{% if entry.source.format == "manual" and exercise.section_label %} · {{ exercise.section_label }}{% endif %}</div>
-  </div>
-  {% endfor %}
+  {% include "_sheet_entries.html" %}
 {% else %}
 <p>Nicio selecție validă. <a href="/sheets/personalised">Alege teme și exerciții</a>.</p>
 {% endif %}

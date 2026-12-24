@@ -144,6 +144,40 @@ PDF") to export it. Hidden exercises are skipped; manual exercises show the
 source filename and section/part below each image (`matematica-8-2025.pdf ·
 1.1 Probleme propuse`). Saving sheets/history is not built yet.
 
+## Chat sheets (natural language)
+
+The home page (`/`) is a Romanian chat that builds worksheets from the bank.
+For example, ask for "10 exerciții cu fracții și ecuații pentru clasa a VII-a",
+then reply to add, remove or swap exercises. The AI can only call read-only
+tools to search, select, save and export exercises; it cannot edit or delete
+anything in the bank, and unrelated requests are refused.
+
+Chat uses a **separate OpenRouter key** so its usage can be monitored on its
+own:
+
+```
+export CULEGERE_CHAT_API_KEY=...
+# or create secrets/chat_openrouter_api_key.txt
+```
+
+The existing `OPENROUTER_API_KEY` / `secrets/openrouter_api_key.txt` stays for
+import and enrichment; chat does not fall back to it.
+
+Choose the model from the dropdown in the chat page. The default allowlist is
+`anthropic/claude-haiku-5.5`, `anthropic/claude-sonnet-5.5`,
+`google/gemini-3.6-flash`, `google/gemini-3.1-flash-lite`,
+`openai/gpt-5.4-mini` and `deepseek/deepseek-v4.1-flash`. Override or restrict
+the list with a comma-separated environment variable:
+
+```
+export CULEGERE_CHAT_MODELS=anthropic/claude-haiku-5.5
+```
+
+Conversations, selections and saved sheet snapshots live in server memory per
+browser session; restarting the app clears them. Persistent sheet history is
+still deferred. Chat calls are not capped or logged in `ai_calls` in this
+version.
+
 ## Step 0 experiments
 
 Each part is runnable on its own and accepts paths as arguments:
