@@ -8,16 +8,17 @@ description: Autonomous development loop — pick the next PBI from BACKLOG.md, 
 This skill drives a semi-autonomous development loop. The agent works through
 `BACKLOG.md` one PBI at a time, stopping for human approval at every gate.
 
-The agent works in an isolated **git worktree** per PBI. The user's main
-checkout stays untouched. The agent must always read `BACKLOG.md` and `specs/`
-from the main checkout, not from inside the worktree.
+The agent works on a **feature branch in the main checkout** per PBI. Do not
+use git worktrees: ignored local assets (`samples/`, `bank/`, `secrets/`) are
+not copied into them, so each worktree would need samples and manuals
+re-imported and the OpenRouter API key added again to test AI features.
 
 ## Rules
 
 These are hard rules. Break none of them:
 
-1. **Never implement an unapproved spec.** No code, no branches, no worktrees
-   before the user says yes.
+1. **Never implement an unapproved spec.** No code, no branches before the
+   user says yes.
 2. **Never skip a gate.** Every gate says STOP. You stop and wait.
 3. **Never guess.** If something is unclear, surface it as a question. Do not
    assume, do not "pick a reasonable default" silently. Say "I'm not sure about
@@ -31,15 +32,17 @@ These are hard rules. Break none of them:
 
 ## The main checkout
 
-The main checkout is the canonical source for `BACKLOG.md`, `specs/`, and the
-exercise bank (`bank/`). The worktree is a throwaway copy of the code only.
+All work happens in the main checkout (the original project directory). It
+holds `BACKLOG.md`, `specs/`, and the ignored local assets: samples and
+manuals (`samples/`), the exercise bank (`bank/`) and secrets such as
+`secrets/openrouter_api_key.txt`.
 
-- Always read `BACKLOG.md` from the main checkout path (the original project
-  directory), not from the worktree. Use the `read` tool with an absolute path.
-- Always read `specs/` files from the main checkout.
-- The worktree has its own empty bank. Tests that need bank data will fail.
-  Either skip them, or copy the bank from the main checkout to the worktree
-  before running tests (ask the user first).
+- Never create git worktrees; stay in the main checkout and switch branches
+  there instead.
+- Keep ignored assets in place. They must never be committed (see `.gitignore`
+  and the rules in `AGENTS.md`).
+- Before creating a new branch, check `git status`. If there are uncommitted
+  changes, ask the user what to do before switching branches.
 - If the user edits `BACKLOG.md` while you are working, your next read will
   pick up those changes.
 
@@ -49,7 +52,7 @@ Follow these steps in order. Gates are marked with 🛑.
 
 ### 1. Read the board
 
-Read `BACKLOG.md` from the main checkout. Find the highest-priority item with
+Read `BACKLOG.md`. Find the highest-priority item with
 `**Status:** not-started`.
 
 - If exactly one is found: proceed to step 2.
@@ -77,15 +80,15 @@ If not blocked: proceed to step 3.
 
 ### 3. Write the spec
 
-Determine the next step number N: check `specs/` in the main checkout for the
-highest existing `step-N.md`, add 1.
+Determine the next step number N: check `specs/` for the highest existing
+`step-N.md`, add 1.
 
-Read these from the main checkout before writing:
+Read these before writing:
 - `specs/overview.md` — scope and architecture
 - `specs/decisions.md` — agreed decisions and open questions
 - Any existing spec that the new step depends on
 
-Write `specs/step-N.md` in the main checkout. Every spec must include:
+Write `specs/step-N.md`. Every spec must include:
 
 - **Goal:** what the step delivers, in one sentence
 - **Scope:** what is in and what is explicitly out
@@ -93,13 +96,13 @@ Write `specs/step-N.md` in the main checkout. Every spec must include:
 - **Open questions:** things the user must decide before implementation
 - **Dependencies:** other steps or external inputs needed
 
-Update the PBI in `BACKLOG.md` (main checkout):
+Update the PBI in `BACKLOG.md`:
 - Set `**Status:** spec-written`.
 - Add `**Spec:** specs/step-N.md`.
 
 ### 🛑 4. Present for approval
 
-**STOP. Do not write code. Do not create worktrees.**
+**STOP. Do not write code. Do not create branches.**
 
 Present the spec to the user. Include:
 - A short summary of the goal
@@ -114,24 +117,22 @@ Wait for the user to say "approved", "looks good", "go ahead", or similar. If
 the user requests changes, revise the spec and present again. Do not proceed
 until you have clear approval.
 
-### 5. Set up the worktree
+### 5. Set up the branch
 
 Once approved:
-- Update the PBI status in `BACKLOG.md` (main checkout) to
-  `**Status:** approved`.
-- Create a git worktree from `main` with a descriptive name (e.g.
-  `pbi-4-manual`, `pbi-8-natural-language`). Use
-  `tools.opencode.worktree_create`.
-- Move the session to the worktree directory with
-  `tools.opencode.session.move`.
-- Copy the bank directory from the main checkout to the worktree if tests need
-  it (ask the user first: "Tests may need the exercise bank. Copy it to the
-  worktree?").
+- Update the PBI status in `BACKLOG.md` to `**Status:** approved`.
+- Check `git status`; if the working tree is dirty, ask the user what to do
+  before switching branches.
+- From `main`, create and check out a feature branch with a descriptive name
+  (e.g. `pbi-4-manual`, `pbi-8-natural-language`). Stay in the main checkout so
+  `samples/`, `bank/` and `secrets/` remain available for tests and AI
+  commands. Do not create a worktree.
 
 ### 6. Implement
 
-Load the `implement-step` skill and follow it inside the worktree. Run tests
-and lint (`uv run pytest`, `uv run ruff check`). Fix issues before moving on.
+Load the `implement-step` skill and follow it on the feature branch in the
+main checkout. Run tests and lint (`uv run pytest`, `uv run ruff check`). Fix
+issues before moving on.
 
 ### 7. Review
 
@@ -147,18 +148,19 @@ Show the user:
 - Test results (`uv run pytest` output summary)
 - Lint status
 - Any deviations from the spec (with reasons)
-- The worktree directory for inspection
+- The feature branch name and `git status` / `git diff` summary for inspection
 
 End with: **"Does this look good? Should I mark it done?"**
 
 ### 9. Mark done
 
 After the user confirms:
-- Update the PBI in `BACKLOG.md` (main checkout): set `**Status:** done`.
+- Update the PBI in `BACKLOG.md`: set `**Status:** done`.
 - Remove `**Blocked by:**` if present.
-- Update `specs/roadmap.md` (main checkout) to reflect the completed step.
-- Update `specs/decisions.md` (main checkout) if any new decisions were made.
-- The worktree still exists. The user can inspect or remove it.
+- Update `specs/roadmap.md` to reflect the completed step.
+- Update `specs/decisions.md` if any new decisions were made.
+- The branch and its changes remain in the main checkout for inspection. Do
+  not commit, push, or open a PR unless the user asks.
 
 ### 🛑 10. Continue?
 
@@ -178,6 +180,7 @@ agent stops. There is no special state to save — on resume, the agent starts
 from step 1, reads the board, and finds the next `not-started` or `blocked`
 PBI.
 
-If paused mid-implementation (between steps 5 and 8), the worktree and its
-changes are still there. When the user resumes, tell them what was in progress
-and ask whether to continue in the same worktree or start fresh.
+If paused mid-implementation (between steps 5 and 8), the feature branch and
+its changes are still in the main checkout. When the user resumes, tell them
+what was in progress and ask whether to continue on the same branch or start
+fresh.
