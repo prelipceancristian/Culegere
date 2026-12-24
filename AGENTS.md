@@ -51,7 +51,9 @@ field (`High` / `Medium` / `Low`). Advance a card's column as its state changes:
 The item, field and option ids come from `gh project item-list 3` and
 `gh project field-list 3` (both `--owner prelipceancristian --format json`);
 the project id from `gh project list --owner prelipceancristian --format json`.
-Feature descriptions are refined in the issue body, not in the repo.
+Feature descriptions are refined in the issue body, not in the repo. Use the
+`write-issue` skill to add a new backlog issue (short draft, approval, then
+create and add to the board).
 
 ### Branches
 
