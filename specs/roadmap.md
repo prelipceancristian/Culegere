@@ -17,3 +17,5 @@ Detailed specs are written one step at a time.
 
 Step 0 is complete; see `specs/step-0-results.md`. Step 1 spec: `specs/step-1.md`.
 Before step 4 (manual): test extraction on one manual chapter.
+After Step 1: a tiny read-only browse demo (`bank` -> list sources -> view
+exercises) collects teacher feedback before the Step 2 spec is written.

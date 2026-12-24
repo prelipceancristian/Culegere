@@ -1,6 +1,6 @@
 # Step 1: core, database, roles and deterministic import
 
-Status: Draft, awaiting approval
+Status: Approved
 
 ## Goal
 
@@ -52,12 +52,11 @@ can be moved, and paths use `pathlib` at runtime.
   - `id`, `exercise_id`, `part` (1-based), `filename`, `page`, `bbox_x`,
     `bbox_y`, `bbox_width`, `bbox_height`.
   - Image files live under `bank/images/<source-id>/`.
-- **`users`** and roles
-  - `id`, `username`, `password_hash`, `role`, `created_at`.
-  - Roles: `admin` and `teacher` (future non-admin). Manager and teacher are
-    admins.
-  - For Step 1 no web login is built; the table and permission checks prepare
-    Step 2. A CLI can create an admin user if needed for later steps.
+- **Users and roles — deferred**
+  - No `users` table, password hashing or login in this step; they arrive with
+    the web app in Step 2.
+  - Permission checks use a lightweight role-only actor (`admin` or `teacher`)
+    passed into core operations. The CLI always acts as an admin.
 - Units/topics tables are **not** required in Step 1; they arrive with AI
   enrichment in Step 3. Keep the design compatible (exercise can have several
   topics).
@@ -82,7 +81,7 @@ can be moved, and paths use `pathlib` at runtime.
   - import an exam PDF into the bank;
   - list sources and exercises (with images and answers) for verification;
   - read one exercise with its parts and answer.
-- Every operation that changes the bank takes the acting user/role and checks
+- Every operation that changes the bank takes the acting role and checks
   permission before touching the database.
 
 ## Import pipeline
@@ -107,6 +106,7 @@ Repeat imports:
 - Importing the same file again must not duplicate its exercises.
 - Re-importing must never overwrite exercises with `edited_by_user = 1`.
 - Non-edited exercises may be refreshed from the new split.
+- Exercises absent from a re-split are kept, never auto-deleted.
 - Keep source originals unchanged.
 
 ## CLI
@@ -165,3 +165,14 @@ duplicates/merge.
 2. The image remains canonical; transcription and classification are later
    enrichment fields.
 3. The Step 0 splitting behaviour and answer rules are reused.
+4. Users, login and password handling are deferred to Step 2; this step uses a
+   role-only actor for permission checks.
+5. Re-imports never remove exercises: an exercise absent from a new split is
+   kept, not deleted.
+
+## Feedback demo (after Step 1, before Step 2)
+
+After Step 1 lands, a tiny read-only FastAPI demo shows the bank: pick a source
+and browse its exercises with crops and answers. No login, no editing. It seeds
+Step 2's browse view and is used to collect teacher feedback before writing the
+Step 2 spec.

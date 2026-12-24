@@ -22,6 +22,9 @@ These override `initial_plan.md` where they differ.
 | Multi-part problems | Parts a) and b) of a problem stay together as one exercise. |
 | Sheets | Saved sheets keep their own copy of each exercise. They are standalone snapshots, not live references — later bank edits do not change existing sheets. |
 | Re-imports | Never overwrite manual edits. An `edited_by_user` flag protects hand-corrected exercises. |
+| Re-import orphans | An exercise absent from a re-split is kept, never auto-deleted. |
+| Users scope (Step 1) | No user table, password handling or login in Step 1; permission checks use a role only. Users arrive in Step 2. |
+| Feedback demo | After Step 1, a tiny read-only browse demo collects teacher feedback before the Step 2 spec is written. |
 | Grade | Means the grade where the topic is taught in the Romanian curriculum (5–8), not the difficulty. Optional: an exam or exercise is not bound to one grade. |
 | Areas | An exercise can belong to more than one area. Broad areas are called "unități" in the interface. |
 | Taxonomy | Units (broad areas) contain topics in a hierarchy. Topics are the main selection criterion, especially for personalized worksheets. One exercise can have several topics. The initial unit/topic list is based on the Programa școlară pentru disciplina Matematică (2017); draft in `specs/taxonomy.json`, pending teacher feedback. |
