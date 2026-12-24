@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Culegere{% endblock %}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 0 auto; padding: 1rem; color: #222; }
+    header { border-bottom: 1px solid #ccc; padding-bottom: .5rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: baseline; }
+    header a { color: #0b5394; text-decoration: none; font-weight: 600; }
+    header a.brand { font-size: 1.2rem; }
+    nav a { margin-left: 1rem; font-weight: 400; }
+    h1, h2 { margin: .8rem 0 .4rem; }
+    ul.sources { list-style: none; padding: 0; }
+    ul.sources li { padding: .4rem 0; border-bottom: 1px solid #eee; }
+    .exercise { display: flex; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid #eee; align-items: flex-start; }
+    .exercise img { max-width: 260px; max-height: 160px; border: 1px solid #ddd; }
+    .exercise .meta { flex: 1; }
+    .exercise .meta a { color: #0b5394; text-decoration: none; font-weight: 600; }
+    .badge { display: inline-block; font-size: .75rem; padding: .1rem .4rem; border-radius: 3px; background: #eee; margin-left: .3rem; }
+    .answer img { max-width: 260px; border: 1px solid #ddd; margin-top: .3rem; }
+    .full img { max-width: 100%; border: 1px solid #ddd; margin: .5rem 0; }
+    .muted { color: #666; }
+    form.picker { display: flex; gap: 1rem; align-items: end; flex-wrap: wrap; margin: 1rem 0; }
+    form.picker label { display: flex; flex-direction: column; gap: .25rem; }
+    form.picker select, form.picker button { padding: .35rem .5rem; font-size: 1rem; }
+    .sheet-exercise { padding: 1rem 0; border-bottom: 1px solid #ddd; page-break-inside: avoid; }
+    .sheet-exercise img { max-width: 100%; border: 1px solid #ddd; margin: .3rem 0; }
+    .sheet-source { margin-top: .4rem; font-size: .9rem; color: #555; }
+    @media print {
+      @page { margin: 0; }
+      body { max-width: none; padding: 1.5cm; }
+      header, .no-print, form.picker { display: none !important; }
+      .sheet-exercise { border-bottom: none; padding: .5rem 0 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/sources">Culegere</a>
+    <nav>
+      <a href="/sources">Surse</a>
+      <a href="/sheets/en">Evaluare Națională</a>
+    </nav>
+  </header>
+  {% block content %}{% endblock %}
+</body>
+</html>

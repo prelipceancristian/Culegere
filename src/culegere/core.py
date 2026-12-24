@@ -332,11 +332,21 @@ def list_sources(actor: Actor, bank_dir: Path) -> list[dict]:
 
 
 def list_exercises(
-    actor: Actor, bank_dir: Path, source_id: int | None = None, include_hidden: bool = True
+    actor: Actor,
+    bank_dir: Path,
+    source_id: int | None = None,
+    include_hidden: bool = True,
+    subject: int | None = None,
+    exercise_number: int | None = None,
 ) -> list[dict]:
     _check_actor(actor)
     with Database(bank_dir) as db:
-        return db.list_exercises(source_id=source_id, include_hidden=include_hidden)
+        return db.list_exercises(
+            source_id=source_id,
+            include_hidden=include_hidden,
+            subject=subject,
+            exercise_number=exercise_number,
+        )
 
 
 def read_exercise(actor: Actor, bank_dir: Path, exercise_id: int) -> dict:
