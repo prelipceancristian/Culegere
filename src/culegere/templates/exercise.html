@@ -1,15 +1,28 @@
 {% extends "base.html" %}
-{% block title %}Exercițiul {{ exercise.exercise_number }} — Culegere{% endblock %}
+{% block title %}{% if roman %}Exercițiul {{ exercise.exercise_number }}{% else %}Exercițiul {{ exercise.position }}{% endif %} — Culegere{% endblock %}
 {% block content %}
 <p><a href="/sources/{{ source.id }}">← {{ source.filename }}</a></p>
+{% if roman %}
 <h1>Subiectul {{ roman }}, exercițiul {{ exercise.exercise_number }}</h1>
+{% else %}
+<h1>{% if exercise.section_label %}{{ exercise.section_label }}, {% endif %}Exercițiul {{ exercise.position }}</h1>
+{% endif %}
 {% if exercise.hidden %}<span class="badge">ascuns</span>{% endif %}
 {% if exercise.edited_by_user %}<span class="badge">editat</span>{% endif %}
+{% if exercise.topics %}
+<div class="topics">
+  {% for topic in exercise.topics %}<span class="badge topic">{{ topic.name }}</span>{% endfor %}
+</div>
+{% endif %}
 <div class="full">
   {% for image in exercise.images %}
-  <img src="/{{ image.filename }}" alt="Exercițiul {{ exercise.exercise_number }}, partea {{ image.part }}">
+  <img src="/{{ image.filename }}" alt="Exercițiul {{ exercise.exercise_number if exercise.exercise_number is not none else exercise.position }}, partea {{ image.part }}">
   {% endfor %}
 </div>
+{% if exercise.transcription_latex %}
+<h2>Transcriere</h2>
+<div class="transcription">{{ exercise.transcription_latex }}</div>
+{% endif %}
 <h2>Răspuns</h2>
 {% if exercise.answer_kind == "letter" %}
 <p>Litera {{ exercise.answer_letter }}</p>

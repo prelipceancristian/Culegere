@@ -11,11 +11,13 @@ Run:
 from __future__ import annotations
 
 import argparse
+import socket
 from pathlib import Path
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from culegere.core import Actor, NotFound, list_exercises, list_sources, read_exercise
@@ -23,6 +25,7 @@ from culegere.core import Actor, NotFound, list_exercises, list_sources, read_ex
 ROMAN = {1: "I", 2: "II", 3: "III"}
 VIEWER = Actor("teacher")
 TEMPLATES_DIR = Path(__file__).parent / "templates"
+STATIC_DIR = Path(__file__).parent / "static"
 
 
 def _get_source(sources: list[dict], source_id: int) -> dict:
@@ -38,6 +41,7 @@ def create_app(bank_dir: Path) -> FastAPI:
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
     app = FastAPI(title="Culegere")
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
     @app.get("/")
     def index() -> RedirectResponse:
@@ -53,12 +57,16 @@ def create_app(bank_dir: Path) -> FastAPI:
         sources = list_sources(VIEWER, bank_dir)
         source = _get_source(sources, source_id)
         exercises = list_exercises(VIEWER, bank_dir, source_id=source_id)
-        by_subject: dict[int, list[dict]] = {}
+        by_subject: dict[int | None, list[dict]] = {}
         for exercise in exercises:
             by_subject.setdefault(exercise["subject"], []).append(exercise)
         groups = [
-            {"subject": subject, "roman": ROMAN[subject], "exercises": by_subject[subject]}
-            for subject in sorted(by_subject)
+            {
+                "subject": subject,
+                "roman": ROMAN.get(subject) if subject is not None else None,
+                "exercises": by_subject[subject],
+            }
+            for subject in sorted(by_subject, key=lambda value: (value is None, value or 0))
         ]
         return templates.TemplateResponse(
             request,
@@ -82,7 +90,9 @@ def create_app(bank_dir: Path) -> FastAPI:
             {
                 "source": source,
                 "exercise": exercise,
-                "roman": ROMAN[exercise["subject"]],
+                "roman": ROMAN.get(exercise["subject"])
+                if exercise["subject"] is not None
+                else None,
             },
         )
 
@@ -148,6 +158,15 @@ def create_app(bank_dir: Path) -> FastAPI:
     return app
 
 
+def _lan_ip() -> str | None:
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.connect(("8.8.8.8", 80))
+            return str(sock.getsockname()[0])
+    except OSError:
+        return None
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         prog="culegere-web", description="Culegere: demo de vizualizare a băncii"
@@ -155,7 +174,19 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--bank", type=Path, default=Path("bank"), help="directorul băncii")
     parser.add_argument("--host", default="127.0.0.1", help="adresa de ascultare")
     parser.add_argument("--port", type=int, default=8000, help="portul")
+    parser.add_argument(
+        "--lan",
+        action="store_true",
+        help="ascultă pe rețeaua locală și afișează un link partajabil",
+    )
     args = parser.parse_args(argv)
+    if args.lan:
+        args.host = "0.0.0.0"
+        ip = _lan_ip()
+        if ip:
+            print(f"Link rețea locală: http://{ip}:{args.port}/", flush=True)
+        else:
+            print("Nu am putut determina adresa IP locală.", flush=True)
     uvicorn.run(create_app(args.bank), host=args.host, port=args.port)
 
 
