@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Fișă din chat — Culegere{% endblock %}
+{% block content %}
+<h1 class="chat-page-title">Fișă generată în chat</h1>
+<div class="no-print">
+  <button type="button" onclick="window.print()">Tipărește</button>
+  <a href="/">← Înapoi la chat</a>
+</div>
+{% if entries %}
+  {% include "_sheet_entries.html" %}
+{% else %}
+<p>Nicio selecție validă.</p>
+{% endif %}
+{% endblock %}

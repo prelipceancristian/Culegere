@@ -90,11 +90,12 @@ def test_empty_bank_renders_message(tmp_path):
     assert "Nicio sursă importată." in response.text
 
 
-def test_index_redirects_to_sources(bank):
+def test_index_is_chat_home(bank):
     client = TestClient(create_app(bank))
-    response = client.get("/", follow_redirects=False)
-    assert response.status_code in (302, 307)
-    assert response.headers["location"] == "/sources"
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "Asistent Culegere" in response.text
+    assert 'action="/chat"' in response.text
 
 
 def test_source_page_groups_by_subject(bank):

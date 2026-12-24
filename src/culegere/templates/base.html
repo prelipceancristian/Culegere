@@ -29,7 +29,10 @@
     form.picker select, form.picker button { padding: .35rem .5rem; font-size: 1rem; }
     .sheet-exercise { padding: 1rem 0; border-bottom: 1px solid #ddd; page-break-inside: avoid; }
     .sheet-exercise img { max-width: 100%; border: 1px solid #ddd; margin: .3rem 0; }
+    .exercise-link { display: inline-block; }
     .sheet-source { margin-top: .4rem; font-size: .9rem; color: #555; }
+    .exercise-links { margin-top: .2rem; font-size: .9rem; }
+    .exercise-links a { color: #0b5394; }
     fieldset.topics-grade { border: 1px solid #ddd; margin: .6rem 0; padding: .5rem .8rem; }
     .topic-unit { margin: .4rem 0; }
     .topic-option { display: inline-block; margin: .1rem .7rem .1rem 0; }
@@ -37,18 +40,51 @@
     .match { display: flex; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid #eee; align-items: flex-start; }
     .match img { max-width: 200px; max-height: 120px; border: 1px solid #ddd; }
     .match .meta { flex: 1; }
+    .chat-log { display: flex; flex-direction: column; gap: .8rem; margin: 1rem 0; }
+    .chat-message { padding: .6rem .8rem; border-radius: 6px; border: 1px solid #ddd; }
+    .chat-message.user { background: #f4f8fd; }
+    .chat-message.assistant { background: #fafafa; }
+    .chat-meta { font-size: .8rem; margin-bottom: .25rem; }
+    .chat-text { white-space: pre-wrap; }
+    .chat-text.rendered { white-space: normal; }
+    .chat-text.rendered p { margin: 0 0 .5rem; }
+    .chat-text.rendered p:last-child { margin-bottom: 0; }
+    .chat-text.rendered ul, .chat-text.rendered ol { margin: .3rem 0; padding-left: 1.4rem; }
+    .chat-text a { color: #0b5394; }
+    .chat-sheet-card { margin-top: .8rem; border-top: 1px solid #ddd; padding-top: .5rem; }
+    form.chat-form { display: flex; gap: .6rem; align-items: end; flex-wrap: wrap; margin-top: 1rem; }
+    form.chat-form label { display: flex; flex-direction: column; gap: .25rem; }
+    form.chat-form label.chat-input { flex: 1; min-width: 260px; }
+    form.chat-form textarea { font: inherit; padding: .35rem .5rem; resize: vertical; }
+    form.chat-form select, form.chat-form button { padding: .35rem .5rem; font-size: 1rem; }
+    .chat-reset { margin-top: .5rem; }
+    .chat-progress { display: flex; align-items: center; gap: .5rem; margin: .6rem 0 0; color: #0b5394; }
+    .chat-progress[hidden] { display: none; }
+    .spinner { width: 1rem; height: 1rem; border: 2px solid #cfe0f3; border-top-color: #0b5394; border-radius: 50%; animation: chat-spin .8s linear infinite; }
+    @keyframes chat-spin { to { transform: rotate(360deg); } }
+    button:disabled { opacity: .6; cursor: wait; }
+    .error { color: #a11; }
     @media print {
       @page { margin: 0; }
       body { max-width: none; padding: 1.5cm; }
       header, .no-print, form.picker { display: none !important; }
       .sheet-exercise { border-bottom: none; padding: .5rem 0 1.5rem; }
+      .chat-message { display: none !important; border: none; padding: 0; background: none; }
+      .chat-message.current-sheet { display: block !important; }
+      .chat-message.current-sheet .chat-meta,
+      .chat-message.current-sheet .chat-text,
+      .chat-sheet-card .no-print,
+      h1.chat-page-title,
+      form.chat-form, .chat-reset, .chat-hint, .chat-error { display: none !important; }
+      .chat-message.current-sheet .chat-sheet-card { border: none; margin: 0; padding: 0; }
     }
   </style>
 </head>
 <body>
   <header>
-    <a class="brand" href="/sources">Culegere</a>
+    <a class="brand" href="/">Culegere</a>
     <nav>
+      <a href="/">Chat</a>
       <a href="/sources">Surse</a>
       <a href="/sheets/en">Evaluare Națională</a>
       <a href="/sheets/personalised">Fișe personalizate</a>

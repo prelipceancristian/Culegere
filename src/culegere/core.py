@@ -955,6 +955,43 @@ def search_exercises(
         )
 
 
+def search_sheet_exercises(
+    actor: Actor,
+    bank_dir: Path,
+    topic_ids: list[str] | None = None,
+    grade: int | None = None,
+    source_format: str | None = None,
+    include_hidden: bool = False,
+) -> list[dict]:
+    """Search non-hidden exercises for the chat sheet tool."""
+    _check_actor(actor)
+    cleaned: list[str] = []
+    for topic_id in topic_ids or []:
+        if not isinstance(topic_id, str):
+            raise ValueError("topic ID must be a string")
+        if topic_id not in cleaned:
+            cleaned.append(topic_id)
+    if grade is not None and grade not in (5, 6, 7, 8):
+        raise ValueError("grade must be between 5 and 8")
+    if source_format is not None and source_format not in (
+        "current",
+        "ai_pdf",
+        "typed",
+        "manual",
+    ):
+        raise ValueError("invalid source format")
+    with Database(bank_dir) as db:
+        for topic_id in cleaned:
+            if db.get_topic(topic_id) is None:
+                raise ValueError(f"unknown topic ID: {topic_id}")
+        return db.search_sheet_exercises(
+            topic_ids=cleaned,
+            grade=grade,
+            source_format=source_format,
+            include_hidden=include_hidden,
+        )
+
+
 def list_exercises_by_topics(
     actor: Actor,
     bank_dir: Path,

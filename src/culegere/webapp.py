@@ -12,15 +12,20 @@ Run:
 from __future__ import annotations
 
 import argparse
+import secrets
 import socket
+import threading
 from pathlib import Path
+from urllib.parse import parse_qs
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.concurrency import run_in_threadpool
 
+from culegere import ai, chat
 from culegere.core import (
     Actor,
     NotFound,
@@ -35,6 +40,7 @@ ROMAN = {1: "I", 2: "II", 3: "III"}
 VIEWER = Actor("teacher")
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 STATIC_DIR = Path(__file__).parent / "static"
+SESSION_COOKIE = "culegere_chat"
 
 
 def _get_source(sources: list[dict], source_id: int) -> dict:
@@ -66,17 +72,174 @@ def _topic_groups(taxonomy: list[dict]) -> list[dict]:
     ]
 
 
-def create_app(bank_dir: Path) -> FastAPI:
+def create_app(
+    bank_dir: Path,
+    chat_client=None,
+    chat_models: list[str] | None = None,
+) -> FastAPI:
     bank_dir = Path(bank_dir)
     images_root = (bank_dir / "images").resolve()
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+    models = chat.get_chat_models() if chat_models is None else list(chat_models)
+    if not models:
+        raise ValueError("at least one chat model is required")
+    sessions: dict[str, chat.ChatSession] = {}
+    sessions_lock = threading.Lock()
 
     app = FastAPI(title="Culegere")
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
+    def _get_or_create_session(request: Request) -> tuple[str, chat.ChatSession]:
+        token = request.cookies.get(SESSION_COOKIE)
+        if token:
+            with sessions_lock:
+                existing = sessions.get(token)
+            if existing is not None:
+                return token, existing
+        new_token = secrets.token_urlsafe(24)
+        session = chat.ChatSession()
+        with sessions_lock:
+            sessions[new_token] = session
+        return new_token, session
+
+    def _existing_session(request: Request) -> chat.ChatSession | None:
+        token = request.cookies.get(SESSION_COOKIE)
+        if not token:
+            return None
+        with sessions_lock:
+            return sessions.get(token)
+
+    def _set_session_cookie(response, token: str):
+        response.set_cookie(SESSION_COOKIE, token, httponly=True, samesite="lax", path="/")
+        return response
+
+    def _redirect_home(token: str) -> RedirectResponse:
+        response = RedirectResponse("/", status_code=303)
+        return _set_session_cookie(response, token)
+
+    def _friendly_ai_error(exc: Exception) -> str:
+        if isinstance(exc, ai.MissingAPIKey):
+            return (
+                "Chatul nu este configurat: lipsește cheia API separată pentru chat "
+                "(CULEGERE_CHAT_API_KEY sau secrets/chat_openrouter_api_key.txt)."
+            )
+        return "A apărut o problemă la comunicarea cu modelul AI. Încearcă din nou."
+
+    def _make_chat_client(model: str):
+        if chat_client is not None:
+            return chat_client
+        key = ai.get_chat_api_key()
+        if not key:
+            raise ai.MissingAPIKey("Cheia API separată pentru chat nu este configurată.")
+        return ai.OpenRouterClient(api_key=key, model=model)
+
+    def _display_messages(session: chat.ChatSession) -> list[dict]:
+        result: list[dict] = []
+        for message in session.messages:
+            item = dict(message)
+            sheet_id = item.get("sheet_id")
+            snapshot = session.state.snapshots.get(sheet_id) if sheet_id else None
+            item["entries"] = snapshot.entries if snapshot is not None else None
+            item["is_current_sheet"] = False
+            if message.get("role") == "assistant":
+                item["content_html"] = chat.render_message_content(message.get("content") or "")
+            result.append(item)
+        current_sheet_id = session.state.current_sheet_id
+        if current_sheet_id:
+            for item in reversed(result):
+                if item.get("sheet_id") == current_sheet_id:
+                    item["is_current_sheet"] = True
+                    break
+        return result
+
+    def _render_chat(
+        request: Request,
+        token: str,
+        session: chat.ChatSession,
+        error: str | None = None,
+        status_code: int = 200,
+    ):
+        with session.lock:
+            selected = session.selected_model
+            if selected not in models:
+                selected = models[0]
+            messages = _display_messages(session)
+            current_sheet_id = session.state.current_sheet_id
+        response = templates.TemplateResponse(
+            request,
+            "chat.html",
+            {
+                "messages": messages,
+                "models": models,
+                "selected_model": selected,
+                "current_sheet_id": current_sheet_id,
+                "error": error,
+            },
+            status_code=status_code,
+        )
+        return _set_session_cookie(response, token)
+
     @app.get("/")
-    def index() -> RedirectResponse:
-        return RedirectResponse("/sources")
+    def chat_home(request: Request):
+        token, session = _get_or_create_session(request)
+        return _render_chat(request, token, session)
+
+    @app.post("/chat")
+    async def chat_send(request: Request):
+        raw_body = (await request.body()).decode("utf-8")
+        form = parse_qs(raw_body, keep_blank_values=True)
+        message = (form.get("message") or [""])[0].strip()
+        submitted_model = (form.get("model") or [""])[0].strip()
+        token, session = _get_or_create_session(request)
+        with session.lock:
+            selected_model = session.selected_model
+        model = submitted_model or selected_model or models[0]
+        if model not in models:
+            return _render_chat(
+                request,
+                token,
+                session,
+                error="Modelul selectat nu este disponibil.",
+                status_code=400,
+            )
+        if not message:
+            return _redirect_home(token)
+        with session.lock:
+            session.selected_model = model
+
+        def _process_message() -> None:
+            with session.turn_lock:
+                try:
+                    client = _make_chat_client(model)
+                    chat.run_chat_turn(bank_dir, session, message, model, client)
+                except ai.AIError as exc:
+                    chat.record_error(session, message, model, _friendly_ai_error(exc))
+
+        await run_in_threadpool(_process_message)
+        return _redirect_home(token)
+
+    @app.post("/chat/reset")
+    def chat_reset(request: Request):
+        token, session = _get_or_create_session(request)
+        with session.turn_lock:
+            with session.lock:
+                session.reset()
+        return _redirect_home(token)
+
+    @app.get("/sheets/chat/{sheet_id}")
+    def chat_sheet_page(request: Request, sheet_id: str):
+        session = _existing_session(request)
+        if session is None:
+            raise HTTPException(status_code=404, detail="Fișa nu a fost găsită.")
+        with session.lock:
+            snapshot = session.state.snapshots.get(sheet_id)
+        if snapshot is None:
+            raise HTTPException(status_code=404, detail="Fișa nu a fost găsită.")
+        return templates.TemplateResponse(
+            request,
+            "chat_sheet.html",
+            {"entries": snapshot.entries},
+        )
 
     @app.get("/sources")
     def sources_page(request: Request):

@@ -14,7 +14,7 @@ Detailed specs are written one step at a time.
 | 5    | Google Forms                                                                                 | A quiz grades itself correctly                                 | See board                                                                         |
 | 6    | Website sync                                                                                 | One click brings in only new tests                             | See board                                                                         |
 | 7    | Grades 5-7 and other sources                                                                 | Each is added and searchable                                   | See board                                                                         |
-| 8    | MCP server or built-in agent                                                                 | A plain-language request produces a sheet                      | See board                                                                         |
+| 8    | MCP server or built-in agent                                                                 | A plain-language request produces a sheet                      | Done — built-in chat (`specs/step-5.md`); MCP deferred                              |
 | 9    | Usage limits, invitations, hosting                                                           | An invited teacher generates a sheet online within their limit | See board                                                                         |
 
 Step 0 is complete; see `specs/step-0-results.md`.
@@ -27,5 +27,7 @@ Step 3 is complete; see `specs/step-3.md`. Duplicate detection remains deferred.
 Step 4a is complete; see `specs/step-4a.md`.
 Step 4b is complete; see `specs/step-4b.md`.
 Step 4c is complete; see `specs/step-4c.md`. Step 4 (4a–4c) is done; no
-student trial was done. Next backlog item: PBI-7 (Grades 5–7 and other
-sources); live backlog status is on the board (projects/3).
+student trial was done. Step 5 (`specs/step-5.md`, natural-language chat) is
+complete on branch `chat-sheets`; it implements the built-in agent part of
+roadmap Step 8, with external MCP deferred. Live backlog status is on the board
+(projects/3).
