@@ -23,31 +23,31 @@ Invited teachers with limited rights may be added later.
   Used through: web app, and later an MCP server
 ```
 
-| Block | Main operations |
-|---|---|
-| Ingestion | import a file, track progress, resume, list failures |
-| Bank management | search, view, edit, retag, re-crop, merge duplicates, hide, delete |
+| Block             | Main operations                                                                 |
+| ----------------- | ------------------------------------------------------------------------------- |
+| Ingestion         | import a file, track progress, resume, list failures                            |
+| Bank management   | search, view, edit, retag, re-crop, merge duplicates, hide, delete              |
 | Worksheet builder | select by criteria, add, remove, swap, reorder, save, export PDF and answer key |
-| Google Forms | create a self-grading quiz from multiple-choice exercises |
+| Google Forms      | create a self-grading quiz from multiple-choice exercises                       |
 
 The MCP server will offer selecting, saving and exporting. It should not be able
 to edit or delete exercises in the bank.
 
 ## Technology
 
-| Need | Choice |
-|---|---|
-| Language and tooling | Python 3.13, uv |
-| Web app | FastAPI, server-rendered pages |
-| Database | SQLite with full-text search |
-| Reading and cropping PDFs | pypdfium2, Pillow |
-| Maths rendering and PDF export | KaTeX, Playwright's Chromium |
-| Tests and lint | pytest, ruff |
+| Need                           | Choice                         |
+| ------------------------------ | ------------------------------ |
+| Language and tooling           | Python 3.13, uv                |
+| Web app                        | FastAPI, server-rendered pages |
+| Database                       | SQLite with full-text search   |
+| Reading and cropping PDFs      | pypdfium2, Pillow              |
+| Maths rendering and PDF export | KaTeX, Playwright's Chromium   |
+| Tests and lint                 | pytest, ruff                   |
 
 ## Source material seen so far
 
 - **Current exam format (2021–present):** 18 exercises (6 + 6 + 6). Subjects I
-  and II are multiple choice. Subject III needs written solutions. EN sheets that
+  and II are multiple choice. Subject III needs written solutions. Evaluare Națională sheets that
   group by subject and number only use exams from 2021 onwards.
 - **Old format (about 2012-2013):** 6 short answers, 5 written exercises, and 2
   multi-part problems. These exercises are available for personalised sheets but

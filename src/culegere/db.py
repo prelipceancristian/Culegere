@@ -168,7 +168,11 @@ class Database:
         return exercise
 
     def list_exercises(
-        self, source_id: int | None = None, include_hidden: bool = True
+        self,
+        source_id: int | None = None,
+        include_hidden: bool = True,
+        subject: int | None = None,
+        exercise_number: int | None = None,
     ) -> list[dict]:
         clauses = []
         params: list[object] = []
@@ -177,6 +181,12 @@ class Database:
             params.append(source_id)
         if not include_hidden:
             clauses.append("hidden = 0")
+        if subject is not None:
+            clauses.append("subject = ?")
+            params.append(subject)
+        if exercise_number is not None:
+            clauses.append("exercise_number = ?")
+            params.append(exercise_number)
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         rows = self.conn.execute(
             f"""

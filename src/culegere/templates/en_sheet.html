@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Evaluare Națională — Subiectul {{ roman[subject] }}, exercițiul {{ number }}{% endblock %}
+{% block content %}
+<h1>Evaluare Națională — Subiectul {{ roman[subject] }}, exercițiul {{ number }}</h1>
+<form class="picker no-print" method="get" action="/sheets/en">
+  <label>
+    Subiectul
+    <select name="subject">
+      {% for value in subjects %}
+      <option value="{{ value }}" {% if value == subject %}selected{% endif %}>Subiectul {{ roman[value] }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>
+    Exercițiul
+    <select name="number">
+      {% for value in numbers %}
+      <option value="{{ value }}" {% if value == number %}selected{% endif %}>{{ value }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button type="submit">Creează fișa</button>
+  <button type="button" onclick="window.print()">Tipărește</button>
+</form>
+
+<h2 class="no-print">Subiectul {{ roman[subject] }}, exercițiul {{ number }}</h2>
+{% if entries %}
+  {% for entry in entries %}
+  <div class="sheet-exercise">
+    <div>
+      {% for image in entry.exercise.images %}
+      <img src="/{{ image.filename }}" alt="Exercițiul {{ number }}, partea {{ image.part }}">
+      {% endfor %}
+    </div>
+    <div class="sheet-source">Sursa: {{ entry.source.filename }}</div>
+  </div>
+  {% endfor %}
+{% else %}
+<p>Niciun exercițiu găsit pentru această alegere.</p>
+{% endif %}
+{% endblock %}

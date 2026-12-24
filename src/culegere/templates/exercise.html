@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Exercițiul {{ exercise.exercise_number }} — Culegere{% endblock %}
+{% block content %}
+<p><a href="/sources/{{ source.id }}">← {{ source.filename }}</a></p>
+<h1>Subiectul {{ roman }}, exercițiul {{ exercise.exercise_number }}</h1>
+{% if exercise.hidden %}<span class="badge">ascuns</span>{% endif %}
+{% if exercise.edited_by_user %}<span class="badge">editat</span>{% endif %}
+<div class="full">
+  {% for image in exercise.images %}
+  <img src="/{{ image.filename }}" alt="Exercițiul {{ exercise.exercise_number }}, partea {{ image.part }}">
+  {% endfor %}
+</div>
+<h2>Răspuns</h2>
+{% if exercise.answer_kind == "letter" %}
+<p>Litera {{ exercise.answer_letter }}</p>
+{% elif exercise.answer_kind == "image" and exercise.answer_image_file %}
+<div class="full"><img src="/{{ exercise.answer_image_file }}" alt="Răspuns"></div>
+{% else %}
+<p class="muted">—</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Evaluare Națională — Culegere{% endblock %}
+{% block content %}
+<h1>Evaluare Națională</h1>
+<p class="muted">Alege subiectul și numărul exercițiului. Fișa adună exercițiul din toate sursele, pe verticală.</p>
+<form class="picker" method="get" action="/sheets/en">
+  <label>
+    Subiectul
+    <select name="subject">
+      {% for value in subjects %}
+      <option value="{{ value }}">Subiectul {{ roman[value] }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>
+    Exercițiul
+    <select name="number">
+      {% for value in numbers %}
+      <option value="{{ value }}">{{ value }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button type="submit">Creează fișa</button>
+</form>
+{% endblock %}

@@ -11,11 +11,11 @@ be rough. Parts that work are moved into the core later.
 
 Inputs in `samples/`:
 
-| File | Format | Answer key |
-|---|---|---|
+| File                                       | Format           | Answer key       |
+| ------------------------------------------ | ---------------- | ---------------- |
 | `IASI_V1_EN_subiect_test antrenament_.pdf` | current (18 ex.) | in the same file |
-| `Model_EN_2021.pdf` | current (18 ex.) | in the same file |
-| `Simulare_Pitesti_2021.pdf` | current (18 ex.) | none |
+| `Model_EN_2021.pdf`                        | current (18 ex.) | in the same file |
+| `Simulare_Pitesti_2021.pdf`                | current (18 ex.) | none             |
 
 Without AI, find each exercise and save it as one or more images, plus a JSON file
 with subject, exercise number, source page, position on the page, and answer if
@@ -67,11 +67,11 @@ Send 3–4 pages from two sample PDFs to three candidate models through OpenRout
 
 Candidate models (all support images on OpenRouter):
 
-| Model | Prompt $/1M tok | Output $/1M tok |
-|---|---|---|
-| `google/gemini-3.8-flash` | $0.83 | $4.13 |
-| `anthropic/claude-haiku-5.5` | $0.10 | $0.50 |
-| `deepseek/deepseek-v4.1-flash` | $0.13 | $0.59 |
+| Model                          | Prompt $/1M tok | Output $/1M tok |
+| ------------------------------ | --------------- | --------------- |
+| `google/gemini-3.8-flash`      | $0.83           | $4.13           |
+| `anthropic/claude-haiku-5.5`   | $0.10           | $0.50           |
+| `deepseek/deepseek-v4.1-flash` | $0.13           | $0.59           |
 
 Compare:
 
