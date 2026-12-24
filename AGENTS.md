@@ -18,28 +18,29 @@ from `specs/decisions.md`, the decisions win.
 
 The preferred way to work is the autonomous dev loop (skill `dev-loop`). The
 agent reads `BACKLOG.md`, picks the next PBI, writes its spec, and implements
-it after approval inside an isolated git worktree. It repeats until the
-backlog is empty or the user stops it.
+it after approval on a feature branch in the main checkout. It repeats until
+the backlog is empty or the user stops it.
 
 When working step-by-step without the loop:
 
 1. Write `specs/step-N.md` for the next step.
 2. Wait for the user to approve it. Do not implement an unapproved spec.
-3. Create a git worktree from `main` with a short descriptive name (e.g.
-   `pbi-4-manual`, `sheet-builder`). Use `tools.opencode.worktree_create`.
-   Work inside the worktree, not the main checkout.
+3. Create and check out a feature branch from `main` in the main checkout
+   with a short descriptive name (e.g. `pbi-4-manual`, `sheet-builder`).
 4. Implement and test it (skill `implement-step`).
 5. Review it against the spec (skill `review-step` or the `reviewer` agent).
 6. Update `specs/roadmap.md` and `specs/decisions.md`.
 7. Open a PR against `main`. Commit only when the user asks. Never push or
    merge unless asked.
 
-### Worktrees
+### Branches
 
-Work in isolated git worktrees, not in the main checkout. This keeps the
-main branch clean for inspection and parallel work. Each PBI gets its own
-worktree with a descriptive name. The agent creates and manages worktrees;
-the user can inspect or remove them at any time.
+Work on a feature branch in the main checkout; do not use git worktrees.
+Ignored local assets (`samples/`, `bank/`, `secrets/`) are not copied into
+worktrees, so each one would need samples and manuals re-imported and the
+OpenRouter API key added again to test AI features. The main checkout keeps
+them available across branch switches. Each PBI gets its own branch with a
+descriptive name.
 
 ## Rules
 

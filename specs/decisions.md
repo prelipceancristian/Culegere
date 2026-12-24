@@ -56,6 +56,12 @@ These override `initial_plan.md` where they differ.
 | Manual enrichment | Lesson context (section code + lesson title from the opening page) is added to the enrichment prompt. For manual exercises, AI topics are unioned with existing topics so explicit `--topic` tags survive `--enrich` and `--force`. |
 | Personalised sheets | Two-step flow: pick topics (all 74, grouped by grade/unit) → tick exercises from the matches → print-ready HTML sheet in bank order. Manual sheet labels show filename · section/part; exams show the filename. Saving/history is PBI-13. |
 
+## Agreed (2026-12-24)
+
+| Topic          | Decision                                                                                                                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Agent workflow | Work on a feature branch in the main checkout; do not use git worktrees. Ignored local assets (`samples/`, `bank/`, `secrets/` with the OpenRouter API key) are not copied into worktrees, so each one would need samples and manuals re-imported and the key added again. |
+
 ## Proposed, not yet confirmed
 
 - Each sheet exercise offers admins "Edit in bank" and "Re-crop".
