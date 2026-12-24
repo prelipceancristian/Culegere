@@ -4,6 +4,7 @@ All PBIs and ideas for Culegere. The dev-loop agent picks the highest-priority
 "not-started" item and works through them one at a time.
 
 Statuses: `not-started` → `spec-written` → `approved` → `in-progress` → `done`
+Blocked items use `**Status:** blocked` with a `**Blocked by:** <reason>` line.
 
 ---
 
