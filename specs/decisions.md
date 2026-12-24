@@ -61,6 +61,7 @@ These override `initial_plan.md` where they differ.
 | Topic          | Decision                                                                                                                                                                                                                                                      |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Agent workflow | Work on a feature branch in the main checkout; do not use git worktrees. Ignored local assets (`samples/`, `bank/`, `secrets/` with the OpenRouter API key) are not copied into worktrees, so each one would need samples and manuals re-imported and the key added again. |
+| Backlog | Lives on the GitHub Project board **Culegere Backlog** (project 3): one issue per PBI/idea, board column = status, `Priority` field = High/Medium/Low. `BACKLOG.md` is now a pointer file; feature descriptions are edited in the issue bodies. |
 
 ## Proposed, not yet confirmed
 

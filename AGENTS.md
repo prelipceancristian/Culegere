@@ -5,7 +5,11 @@ bank, then builds worksheets and Google Forms quizzes from it.
 
 ## Read before working
 
-- `BACKLOG.md`: all PBIs and ideas, ordered by priority
+- The backlog: GitHub Project board **Culegere Backlog**
+  (https://github.com/users/prelipceancristian/projects/3) — one issue per PBI
+  or idea; the board column is its status and the `Priority` field its order.
+  Read it with `gh project item-list 3 --owner prelipceancristian --format json`;
+  read a card with `gh issue view <number>`. `BACKLOG.md` is now just a pointer.
 - `specs/overview.md`: scope and architecture
 - `specs/decisions.md`: agreed decisions and open questions
 - `specs/roadmap.md`: build steps and current status
@@ -17,9 +21,10 @@ from `specs/decisions.md`, the decisions win.
 ## Workflow
 
 The preferred way to work is the autonomous dev loop (skill `dev-loop`). The
-agent reads `BACKLOG.md`, picks the next PBI, writes its spec, and implements
-it after approval on a feature branch in the main checkout. It repeats until
-the backlog is empty or the user stops it.
+agent reads the backlog from the GitHub Project board (see "Read before
+working"), picks the next card, writes its spec, and implements it after
+approval on a feature branch in the main checkout. It repeats until the backlog
+is empty or the user stops it.
 
 When working step-by-step without the loop:
 
@@ -32,6 +37,21 @@ When working step-by-step without the loop:
 6. Update `specs/roadmap.md` and `specs/decisions.md`.
 7. Open a PR against `main`. Commit only when the user asks. Never push or
    merge unless asked.
+
+### Backlog board
+
+The backlog lives on the **Culegere Backlog** project (number 3), not in
+`BACKLOG.md`. Status columns: `Not started` → `Spec written` → `Approved` →
+`In Progress` → `Done`, plus `Blocked` and `Icebox`. Priority is the `Priority`
+field (`High` / `Medium` / `Low`). Advance a card's column as its state changes:
+
+    gh project item-edit --id <item-id> --project-id <project-id> \
+      --field-id <status-field-id> --single-select-option-id <option-id>
+
+The item, field and option ids come from `gh project item-list 3` and
+`gh project field-list 3` (both `--owner prelipceancristian --format json`);
+the project id from `gh project list --owner prelipceancristian --format json`.
+Feature descriptions are refined in the issue body, not in the repo.
 
 ### Branches
 
