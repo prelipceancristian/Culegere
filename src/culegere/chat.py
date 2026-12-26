@@ -16,6 +16,7 @@ import secrets
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Protocol
 
 from culegere import ai, core
 from culegere.core import Actor
@@ -52,6 +53,36 @@ class SessionState:
     selection: list[int] = field(default_factory=list)
     snapshots: dict[str, SheetSnapshot] = field(default_factory=dict)
     current_sheet_id: str | None = None
+
+
+class SnapshotBackend(Protocol):
+    """Storage backend for saved sheet snapshots."""
+
+    def save(self, sheet_id: str, entries: list[dict]) -> None: ...
+
+    def load(self, sheet_id: str) -> list[dict] | None: ...
+
+    def url(self, sheet_id: str) -> str: ...
+
+
+@dataclass
+class SessionSnapshots:
+    """Default backend: in-memory snapshots for one browser/chat session."""
+
+    state: SessionState
+
+    def save(self, sheet_id: str, entries: list[dict]) -> None:
+        self.state.snapshots[sheet_id] = SheetSnapshot(
+            sheet_id=sheet_id,
+            entries=copy.deepcopy(entries),
+        )
+
+    def load(self, sheet_id: str) -> list[dict] | None:
+        snapshot = self.state.snapshots.get(sheet_id)
+        return snapshot.entries if snapshot is not None else None
+
+    def url(self, sheet_id: str) -> str:
+        return f"/sheets/chat/{sheet_id}"
 
 
 @dataclass
@@ -112,8 +143,15 @@ def _exercise_label(exercise: dict) -> str:
     return f"{section} · {base}" if section else base
 
 
-def _exercise_summary(exercise: dict, source_filename: str | None = None) -> dict:
+def _exercise_summary(
+    exercise: dict,
+    source_filename: str | None = None,
+    base_url: str | None = None,
+) -> dict:
     transcription = (exercise.get("transcription_latex") or "").strip()
+    path = f"/sources/{exercise['source_id']}/exercises/{exercise['id']}"
+    if base_url:
+        path = f"{base_url.rstrip('/')}{path}"
     return {
         "id": exercise["id"],
         "label": _exercise_label(exercise),
@@ -122,7 +160,7 @@ def _exercise_summary(exercise: dict, source_filename: str | None = None) -> dic
         "topic_ids": [topic["id"] for topic in exercise.get("topics", [])],
         "has_image": bool(exercise.get("images")),
         "transcription_preview": transcription[:300],
-        "url": f"/sources/{exercise['source_id']}/exercises/{exercise['id']}",
+        "url": path,
     }
 
 
@@ -225,9 +263,13 @@ def _selection_entries(state: SessionState, bank_dir: Path) -> list[dict]:
     return entries
 
 
-def _selection_summaries(state: SessionState, bank_dir: Path) -> list[dict]:
+def _selection_summaries(
+    state: SessionState,
+    bank_dir: Path,
+    base_url: str | None = None,
+) -> list[dict]:
     return [
-        _exercise_summary(entry["exercise"], entry["source"].get("filename"))
+        _exercise_summary(entry["exercise"], entry["source"].get("filename"), base_url)
         for entry in _selection_entries(state, bank_dir)
     ]
 
@@ -294,7 +336,7 @@ def _sorted_selection(ids: list[int], exercises: dict[int, dict]) -> list[int]:
     )
 
 
-def _tool_search(args: dict, bank_dir: Path) -> dict:
+def _tool_search(args: dict, bank_dir: Path, base_url: str | None = None) -> dict:
     _check_args(args, {"topic_ids", "grade", "source_format", "limit"})
     raw_topics = args.get("topic_ids")
     if raw_topics is None:
@@ -329,12 +371,18 @@ def _tool_search(args: dict, bank_dir: Path) -> dict:
     except ValueError as exc:
         raise ToolError(str(exc)) from exc
     summaries = [
-        _exercise_summary(exercise, exercise.get("source_filename")) for exercise in exercises
+        _exercise_summary(exercise, exercise.get("source_filename"), base_url)
+        for exercise in exercises
     ]
     return {"total": len(summaries), "exercises": summaries[:limit]}
 
 
-def _tool_select(state: SessionState, args: dict, bank_dir: Path) -> dict:
+def _tool_select(
+    state: SessionState,
+    args: dict,
+    bank_dir: Path,
+    base_url: str | None = None,
+) -> dict:
     action = args.get("action")
     if action not in ("set", "add", "remove", "swap"):
         raise ToolError("action trebuie să fie set, add, remove sau swap.")
@@ -362,44 +410,58 @@ def _tool_select(state: SessionState, args: dict, bank_dir: Path) -> dict:
         new_ids = candidate
     exercises = _validate_ids(new_ids, bank_dir)
     state.selection = _sorted_selection(new_ids, exercises)
-    return {"exercise_ids": state.selection, "exercises": _selection_summaries(state, bank_dir)}
+    return {
+        "exercise_ids": state.selection,
+        "exercises": _selection_summaries(state, bank_dir, base_url),
+    }
 
 
-def _tool_save(state: SessionState, args: dict, bank_dir: Path) -> dict:
+def _tool_save(
+    state: SessionState,
+    args: dict,
+    bank_dir: Path,
+    backend: SnapshotBackend | None = None,
+) -> dict:
     _check_args(args, set())
     if not state.selection:
         raise ToolError("Nu există exerciții selectate pentru a salva fișa.")
     entries = _selection_entries(state, bank_dir)
+    if backend is None:
+        backend = SessionSnapshots(state)
     sheet_id = secrets.token_urlsafe(12)
-    while sheet_id in state.snapshots:
+    while backend.load(sheet_id) is not None:
         sheet_id = secrets.token_urlsafe(12)
-    state.snapshots[sheet_id] = SheetSnapshot(
-        sheet_id=sheet_id,
-        entries=copy.deepcopy(entries),
-    )
+    backend.save(sheet_id, entries)
     return {
         "sheet_id": sheet_id,
         "count": len(entries),
-        "url": f"/sheets/chat/{sheet_id}",
+        "url": backend.url(sheet_id),
     }
 
 
-def _tool_export(state: SessionState, args: dict) -> dict:
+def _tool_export(
+    state: SessionState,
+    args: dict,
+    backend: SnapshotBackend | None = None,
+    base_url: str | None = None,
+) -> dict:
     _check_args(args, {"sheet_id"})
     sheet_id = args.get("sheet_id")
     if not isinstance(sheet_id, str) or not sheet_id:
         raise ToolError("sheet_id trebuie să fie un text nevid.")
-    snapshot = state.snapshots.get(sheet_id)
-    if snapshot is None:
+    if backend is None:
+        backend = SessionSnapshots(state)
+    entries = backend.load(sheet_id)
+    if entries is None:
         raise ToolError(f"Fișa {sheet_id} nu există în această conversație.")
     state.current_sheet_id = sheet_id
     return {
         "sheet_id": sheet_id,
-        "count": len(snapshot.entries),
-        "url": f"/sheets/chat/{sheet_id}",
+        "count": len(entries),
+        "url": backend.url(sheet_id),
         "entries": [
-            _exercise_summary(entry["exercise"], entry["source"].get("filename"))
-            for entry in snapshot.entries
+            _exercise_summary(entry["exercise"], entry["source"].get("filename"), base_url)
+            for entry in entries
         ],
     }
 
@@ -409,6 +471,8 @@ def execute_tool(
     bank_dir: Path,
     name: str,
     raw_arguments: object,
+    backend: SnapshotBackend | None = None,
+    base_url: str | None = None,
 ) -> tuple[dict, bool]:
     """Execute one whitelisted tool. Returns (payload, ok)."""
     if name not in TOOL_NAMES:
@@ -416,13 +480,13 @@ def execute_tool(
     try:
         args = _parse_arguments(raw_arguments)
         if name == "search_exercises":
-            payload = _tool_search(args, bank_dir)
+            payload = _tool_search(args, bank_dir, base_url)
         elif name == "select_exercises":
-            payload = _tool_select(state, args, bank_dir)
+            payload = _tool_select(state, args, bank_dir, base_url)
         elif name == "save_sheet":
-            payload = _tool_save(state, args, bank_dir)
+            payload = _tool_save(state, args, bank_dir, backend)
         else:
-            payload = _tool_export(state, args)
+            payload = _tool_export(state, args, backend, base_url)
         return payload, True
     except ToolError as exc:
         return {"error": str(exc)}, False

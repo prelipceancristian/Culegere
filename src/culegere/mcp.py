@@ -1,0 +1,214 @@
+"""Read-only MCP tool server for building worksheets from the exercise bank.
+
+This is a plain tool host, not an agent: it answers MCP initialize, tools/list
+and tools/call, validates arguments in code, and executes the same four
+read-only sheet handlers as the built-in web chat. It has no model client, no
+agent loop and no API key, and it never exposes bank-editing operations.
+
+Run (stdio, e.g. from Claude Desktop):
+    uv run python -m culegere.mcp --bank bank --base-url http://127.0.0.1:8000
+
+Run (HTTP/SSE):
+    uv run python -m culegere.mcp --transport sse --host 0.0.0.0 --port 8100 \
+        --bank bank --base-url http://127.0.0.1:8000
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import threading
+from pathlib import Path
+from typing import Any
+
+from mcp.server.mcpserver import Context, MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.mcpserver.tools import Tool
+from mcp.server.mcpserver.utilities.func_metadata import ArgModelBase, FuncMetadata
+from pydantic import ConfigDict
+
+from culegere import chat
+from culegere.core import Actor
+from culegere.sheetstore import SheetStore
+
+READER = Actor("teacher")
+DEFAULT_BASE_URL = "http://127.0.0.1:8000"
+DEFAULT_SSE_PORT = 8100
+DEFAULT_MAX_SHEET_AGE_DAYS = 30
+TOOL_NAMES = chat.TOOL_NAMES
+
+
+class _RawArguments(ArgModelBase):
+    """Pass raw tool arguments to the reused chat validation unchanged."""
+
+    model_config = ConfigDict(
+        arbitrary_types_allowed=True,
+        hide_input_in_errors=True,
+        extra="allow",
+    )
+
+    def model_dump_one_level(self) -> dict[str, Any]:
+        return dict(self.model_extra or {})
+
+
+def _state_for(
+    context: Context,
+    states: dict[Any, chat.SessionState],
+    lock: threading.Lock,
+) -> chat.SessionState:
+    try:
+        # The SDK builds a fresh ServerSession per request; its Connection is
+        # stable for the lifetime of the stdio process or SSE connection.
+        connection = getattr(context.request_context.session, "_connection", None)
+    except (AttributeError, ValueError):
+        connection = None
+    if connection is not None:
+        with lock:
+            state = connection.state.get("culegere_mcp_state")
+            if not isinstance(state, chat.SessionState):
+                state = chat.SessionState()
+                connection.state["culegere_mcp_state"] = state
+            return state
+    try:
+        key: Any = id(context.request_context.session)
+    except (AttributeError, ValueError):
+        key = None
+    with lock:
+        state = states.get(key)
+        if state is None:
+            state = chat.SessionState()
+            states[key] = state
+        return state
+
+
+def build_server(
+    bank_dir: Path,
+    base_url: str = DEFAULT_BASE_URL,
+    max_sheet_age_days: int = DEFAULT_MAX_SHEET_AGE_DAYS,
+) -> MCPServer:
+    """Create the read-only MCP server with the four sheet tools."""
+    bank_dir = Path(bank_dir)
+    base_url = base_url.rstrip("/")
+    store = SheetStore(bank_dir, base_url, max_sheet_age_days=max_sheet_age_days)
+    server = MCPServer(
+        name="culegere",
+        instructions=(
+            "Culegere oferă instrumente doar pentru căutarea, selecția și salvarea "
+            "de fișe din banca de exerciții. Banca nu poate fi modificată."
+        ),
+    )
+    states: dict[Any, chat.SessionState] = {}
+    states_lock = threading.Lock()
+    execute_lock = threading.Lock()
+
+    def _run(context: Context, name: str, arguments: dict[str, Any]) -> dict:
+        state = _state_for(context, states, states_lock)
+        with execute_lock:
+            payload, ok = chat.execute_tool(
+                state,
+                bank_dir,
+                name,
+                arguments,
+                backend=store,
+                base_url=base_url,
+            )
+        if not ok:
+            raise ToolError(payload["error"])
+        return payload
+
+    async def _search(_mcp_context: Context, **arguments: Any) -> dict:
+        return _run(_mcp_context, "search_exercises", arguments)
+
+    async def _select(_mcp_context: Context, **arguments: Any) -> dict:
+        return _run(_mcp_context, "select_exercises", arguments)
+
+    async def _save(_mcp_context: Context, **arguments: Any) -> dict:
+        return _run(_mcp_context, "save_sheet", arguments)
+
+    async def _export(_mcp_context: Context, **arguments: Any) -> dict:
+        return _run(_mcp_context, "export_sheet", arguments)
+
+    handlers = {
+        "search_exercises": _search,
+        "select_exercises": _select,
+        "save_sheet": _save,
+        "export_sheet": _export,
+    }
+    for definition in chat.tool_definitions():
+        function = definition["function"]
+        name = function["name"]
+        tool = Tool(
+            fn=handlers[name],
+            name=name,
+            description=function["description"],
+            parameters=function["parameters"],
+            fn_metadata=FuncMetadata(arg_model=_RawArguments),
+            is_async=True,
+            context_kwarg="_mcp_context",
+        )
+        server._tool_manager._tools[name] = tool
+    return server
+
+
+def _default_base_url(raw: str | None) -> str:
+    if raw:
+        return raw
+    env = os.environ.get("CULEGERE_MCP_BASE_URL")
+    if env and env.strip():
+        return env.strip()
+    return DEFAULT_BASE_URL
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(
+        prog="culegere-mcp",
+        description="Culegere: server MCP read-only pentru fișe din bancă",
+    )
+    parser.add_argument(
+        "--transport",
+        choices=("stdio", "sse"),
+        default="stdio",
+        help="transportul MCP (implicit: stdio)",
+    )
+    parser.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="adresa de ascultare pentru SSE",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=DEFAULT_SSE_PORT,
+        help="portul pentru SSE",
+    )
+    parser.add_argument(
+        "--bank",
+        type=Path,
+        default=Path("bank"),
+        help="directorul băncii",
+    )
+    parser.add_argument(
+        "--base-url",
+        default=None,
+        help="URL-ul de bază al aplicației web (sau CULEGERE_MCP_BASE_URL)",
+    )
+    parser.add_argument(
+        "--max-sheet-age-days",
+        type=int,
+        default=DEFAULT_MAX_SHEET_AGE_DAYS,
+        help="șterge fișele MCP mai vechi de atâtea zile la salvare (0 dezactivează)",
+    )
+    args = parser.parse_args(argv)
+    server = build_server(
+        args.bank,
+        base_url=_default_base_url(args.base_url),
+        max_sheet_age_days=args.max_sheet_age_days,
+    )
+    if args.transport == "sse":
+        server.run(transport="sse", host=args.host, port=args.port)
+    else:
+        server.run(transport="stdio")
+
+
+if __name__ == "__main__":
+    main()
