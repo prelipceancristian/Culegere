@@ -272,10 +272,10 @@ def test_workspace_css_is_single_fixed_default_and_breakable(tmp_path):
     html = client.get("/sheets/personalised/sheet?exercises=1").text
 
     # A single fixed default height, in cm, shown on screen and in print.
-    assert html.count("min-height: 8cm") == 2
-    assert re.search(r"\.workspace\s*\{\s*min-height:\s*8cm;\s*\}", html)
+    assert html.count("min-height: 3cm") == 2
+    assert re.search(r"\.workspace\s*\{\s*min-height:\s*3cm;\s*\}", html)
     print_css = html.split("@media print", 1)[1]
-    assert re.search(r"\.workspace\s*\{\s*min-height:\s*8cm;\s*\}", print_css)
+    assert re.search(r"\.workspace\s*\{\s*min-height:\s*3cm;\s*\}", print_css)
 
     # The exercise statement is protected from splitting; the workspace is not.
     exercise_rule = re.search(r"\.sheet-exercise\s*\{([^}]*)\}", html)
