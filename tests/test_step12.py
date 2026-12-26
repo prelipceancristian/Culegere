@@ -186,9 +186,11 @@ def test_chat_sheet_shared_header_and_numbering(tmp_path):
     assert _numbers(sheet.text) == [1, 2]
 
 
-def test_mcp_sheet_shared_header_and_continuous_numbering_including_generated(tmp_path):
+def test_mcp_sheet_shared_header_and_continuous_numbering_including_generated(
+    tmp_path, live_base_url
+):
     bank = _make_bank(tmp_path)
-    server = build_server(bank, base_url=BASE_URL)
+    server = build_server(bank, base_url=live_base_url)
 
     async def _create_sheet():
         await server.call_tool("select_exercises", {"action": "set", "exercise_ids": [1, 2]})

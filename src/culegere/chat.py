@@ -14,6 +14,8 @@ import os
 import re
 import secrets
 import threading
+import urllib.error
+import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
@@ -52,8 +54,26 @@ ALL_TOOL_NAMES = (*TOOL_NAMES, "add_generated_exercises")
 SOURCE_FORMATS = ("current", "ai_pdf", "typed", "manual")
 
 
+WEBAPP_UNREACHABLE_ERROR = (
+    "Aplicația locală Culegere nu rulează, așa că fișa nu a fost salvată și nu am "
+    "un link de deschis. Pornește aplicația web cu "
+    "`uv run python -m culegere.webapp --bank bank`, apoi încearcă din nou."
+)
+
+
 class ToolError(Exception):
     """A tool call was invalid; returned to the model as a tool error."""
+
+
+def _webapp_reachable(base_url: str) -> bool:
+    """Probe the local web app home page; only a 2xx response means it is running."""
+    url = base_url.rstrip("/") + "/"
+    request = urllib.request.Request(url, method="GET")
+    try:
+        with urllib.request.urlopen(request, timeout=2) as response:
+            return 200 <= response.status < 300
+    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError):
+        return False
 
 
 @dataclass
@@ -529,10 +549,13 @@ def _tool_save(
     args: dict,
     bank_dir: Path,
     backend: SnapshotBackend | None = None,
+    base_url: str | None = None,
 ) -> dict:
     _check_args(args, set())
     if not state.selection and not state.generated:
         raise ToolError("Nu există exerciții selectate pentru a salva fișa.")
+    if base_url and not _webapp_reachable(base_url):
+        raise ToolError(WEBAPP_UNREACHABLE_ERROR)
     entries = _selection_entries(state, bank_dir)
     if backend is None:
         backend = SessionSnapshots(state)
@@ -562,6 +585,8 @@ def _tool_export(
     entries = backend.load(sheet_id)
     if entries is None:
         raise ToolError(f"Fișa {sheet_id} nu există în această conversație.")
+    if base_url and not _webapp_reachable(base_url):
+        raise ToolError(WEBAPP_UNREACHABLE_ERROR)
     state.current_sheet_id = sheet_id
     return {
         "sheet_id": sheet_id,
@@ -709,7 +734,7 @@ def execute_tool(
         elif name == "select_exercises":
             payload = _tool_select(state, args, bank_dir, base_url)
         elif name == "save_sheet":
-            payload = _tool_save(state, args, bank_dir, backend)
+            payload = _tool_save(state, args, bank_dir, backend, base_url)
         elif name == "export_sheet":
             payload = _tool_export(state, args, backend, base_url)
         elif name == "generate_exercises":
