@@ -239,9 +239,9 @@ def test_chat_sheet_renders_bank_transcription_and_choices(tmp_path):
     assert "Deschide exercițiul" in text
 
 
-def test_mcp_sheet_renders_bank_transcription_and_choices(tmp_path):
+def test_mcp_sheet_renders_bank_transcription_and_choices(tmp_path, live_base_url):
     bank = _make_bank(tmp_path)
-    server = build_server(bank, base_url=BASE_URL)
+    server = build_server(bank, base_url=live_base_url)
 
     async def _create_sheet():
         await server.call_tool("select_exercises", {"action": "set", "exercise_ids": [1, 2]})
@@ -299,9 +299,9 @@ def test_en_sheet_renders_transcription_choices_and_image_fallback(tmp_path):
     assert "Exercițiul 7" not in subject_two.text
 
 
-def test_generated_entries_unchanged(tmp_path):
+def test_generated_entries_unchanged(tmp_path, live_base_url):
     bank = _make_bank(tmp_path)
-    server = build_server(bank, base_url=BASE_URL)
+    server = build_server(bank, base_url=live_base_url)
 
     async def _scenario():
         await server.call_tool(

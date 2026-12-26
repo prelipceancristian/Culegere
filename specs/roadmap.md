@@ -47,5 +47,9 @@ inline (KaTeX) with a row-width crop image fallback. Feature `specs/step-12.md`
 render a shared header (`_sheet_header.html`) with the sheet name and exercise
 count, exercises are numbered 1..N in `_sheet_entries.html`, the print CSS adds
 a `@page` "page X / Y" footer, and the sheet content area gets a serif
-print-oriented typeface while the app chrome keeps its system-ui stack. Live
-backlog status is on the board (projects/3).
+print-oriented typeface while the app chrome keeps its system-ui stack. Feature `specs/step-13.md`
+(MCP server notices when the local web app is stopped) is implemented: MCP
+`save_sheet` and `export_sheet` probe `{base_url}/` (2 s timeout) before writing
+or returning a URL and raise a clear Romanian error when the app is not running;
+the built-in chat and search/select tools are unchanged. Live backlog status is
+on the board (projects/3).
