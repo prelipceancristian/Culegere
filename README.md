@@ -135,7 +135,7 @@ number (1–6). The sheet stacks that exercise from every source, with the sourc
 filename below each one. Exercises with a transcription render their LaTeX text
 (and choices, when present) instead of the crop image; exercises without one
 keep their crop image. Every exercise is followed by a blank working area
-(8 cm by default) for the student's written solution; exercises are kept whole
+(3 cm by default) for the student's written solution; exercises are kept whole
 across page breaks. Use the **Tipărește** button or the browser's print
 function (with "Save as PDF") to export; hidden exercises and answers are not
 included.

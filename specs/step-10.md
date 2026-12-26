@@ -92,12 +92,12 @@ Out of scope / deferred:
   - `.sheet-exercise { page-break-inside: avoid; break-inside: avoid; }` stays,
     protecting the exercise statement **and** a minimum of following space from
     being split (see `.workspace` below).
-  - `.workspace { min-height: 8cm; }` gives each exercise a fixed default of
+  - `.workspace { min-height: 3cm; }` gives each exercise a fixed default of
     blank writing room (the chosen default; a plain constant, easy to change).
-  - `@media print` keeps `.workspace { min-height: 8cm; }`; the print rule for
+  - `@media print` keeps `.workspace { min-height: 3cm; }`; the print rule for
     `.sheet-exercise` continues to drop the border and reduce statement padding
     but must not otherwise override the working space.
-- The default `8cm` is a judgement call: enough for a short written solution to
+- The default `3cm` is a judgement call: enough for a short written solution to
   a grade 5–8 exercise while keeping several exercises per page; it is recorded
   as the single constant to adjust later.
 - Because only `.sheet-exercise` is `avoid` and `.workspace` is *not*, when a
