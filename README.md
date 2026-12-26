@@ -112,8 +112,10 @@ uv run python -m culegere.webapp --bank bank
 ```
 
 Then open http://127.0.0.1:8000. Pick a source to see its exercises grouped by
-subject, with crops, answers, topic badges and KaTeX-rendered transcriptions.
-No login, no editing.
+subject in a full-width feed, one exercise per row: exercises with a
+transcription render it inline with KaTeX, and the rest show their first crop
+scaled to the row width. Answers, topic badges and the link to the full exercise
+page stay in each row. No login, no editing.
 
 To share the app with someone on the same local network:
 
@@ -142,7 +144,10 @@ included.
 
 In the web app open **Fișe personalizate** (`/sheets/personalised`). Tick one
 or more topics (grouped by grade and unit), press **Arată exercițiile**, untick
-any exercises you do not want, then **Creează fișa**. The result is a
+any exercises you do not want, then **Creează fișa**. The match list is a
+full-width feed too: each row shows the transcription inline when present or
+the first crop scaled to the row width otherwise, with the checkbox, label,
+source filename and topic badges preserved. The result is a
 print-ready page: use **Tipărește** or the browser's print function ("Save as
 PDF") to export it. Exercises with a transcription render their LaTeX text (and
 choices, when present) instead of the crop image; exercises without one keep

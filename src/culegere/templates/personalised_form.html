@@ -29,19 +29,28 @@
     <ul class="match-list">
       {% for entry in entries %}
       {% set exercise = entry.exercise %}
+      {% set number = exercise.number_label if exercise.number_label is not none else exercise.position %}
+      {% set transcription = (exercise.transcription_latex or "") | trim %}
+      {% set exercise_url = "/sources/" ~ exercise.source_id ~ "/exercises/" ~ exercise.id %}
       <li class="match">
-        <input type="checkbox" name="exercises" value="{{ exercise.id }}" checked>
-        {% if exercise.images %}
-        <img src="/{{ exercise.images[0].filename }}" alt="Exercițiul {{ exercise.number_label if exercise.number_label is not none else exercise.position }}">
-        {% endif %}
+        <input type="checkbox" name="exercises" value="{{ exercise.id }}" checked aria-label="Include exercițiul {{ number }}">
         <div class="meta">
           <div>
-            <strong>{% if exercise.section_label %}{{ exercise.section_label }} · {% endif %}Exercițiul {{ exercise.number_label if exercise.number_label is not none else exercise.position }}</strong>
+            <a class="exercise-label" href="{{ exercise_url }}"><strong>{% if exercise.section_label %}{{ exercise.section_label }} · {% endif %}Exercițiul {{ number }}</strong></a>
           </div>
-          <div class="muted">{{ entry.source.filename }}</div>
+          <div class="muted"><a href="{{ exercise_url }}">{{ entry.source.filename }}</a></div>
           {% for topic in exercise.topics %}
-          <span class="badge topic">{{ topic.name }}</span>
+          <a class="badge topic" href="{{ exercise_url }}">{{ topic.name }}</a>
           {% endfor %}
+          {% if transcription %}
+          <a class="exercise-row" href="{{ exercise_url }}">
+            <div class="transcription">{{ exercise.transcription_latex | format_generated_text }}</div>
+          </a>
+          {% elif exercise.images %}
+          <a class="exercise-row" href="{{ exercise_url }}">
+            <img src="/{{ exercise.images[0].filename }}" alt="Exercițiul {{ number }}">
+          </a>
+          {% endif %}
         </div>
       </li>
       {% endfor %}

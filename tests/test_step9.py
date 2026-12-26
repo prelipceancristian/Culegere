@@ -328,12 +328,15 @@ def test_generated_entries_unchanged(tmp_path):
     assert "<img" not in text
 
 
-def test_bank_browse_and_exercise_pages_unchanged(tmp_path):
+def test_bank_browse_and_exercise_pages(tmp_path):
     bank = _make_bank(tmp_path)
     client = TestClient(create_app(bank))
     source_page = client.get("/sources/1")
     assert source_page.status_code == 200
-    assert "images/1/ex-1.png" in source_page.text
+    # Step 11: transcribed exercises render inline text instead of the crop.
+    assert "Calculează $\\frac{1}{2}+\\frac{1}{4}$." in source_page.text
+    assert "images/1/ex-1.png" not in source_page.text
+    assert "images/1/ex-2.png" in source_page.text
     assert "Transcriere" not in source_page.text
 
     exercise_page = client.get("/sources/1/exercises/1")
