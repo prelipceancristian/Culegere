@@ -27,8 +27,9 @@
     form.picker { display: flex; gap: 1rem; align-items: end; flex-wrap: wrap; margin: 1rem 0; }
     form.picker label { display: flex; flex-direction: column; gap: .25rem; }
     form.picker select, form.picker button { padding: .35rem .5rem; font-size: 1rem; }
-    .sheet-exercise { padding: 1rem 0; border-bottom: 1px solid #ddd; page-break-inside: avoid; }
+    .sheet-exercise { padding: 1rem 0; border-bottom: 1px solid #ddd; page-break-inside: avoid; break-inside: avoid; }
     .sheet-exercise img { max-width: 100%; border: 1px solid #ddd; margin: .3rem 0; }
+    .workspace { min-height: 8cm; }
     ul.choices { margin: .3rem 0 .3rem 1.4rem; padding: 0; }
     ul.choices li { margin: .1rem 0; }
     .exercise-link { display: inline-block; }
@@ -71,6 +72,7 @@
       body { max-width: none; padding: 1.5cm; }
       header, .no-print, form.picker { display: none !important; }
       .sheet-exercise { border-bottom: none; padding: .5rem 0 1.5rem; }
+      .workspace { min-height: 8cm; }
       .chat-message { display: none !important; border: none; padding: 0; background: none; }
       .chat-message.current-sheet { display: block !important; }
       .chat-message.current-sheet .chat-meta,

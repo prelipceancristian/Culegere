@@ -36,5 +36,7 @@ exercises from examples, backlog #31) is implemented on branch
 `generate-exercises`. Feature `specs/step-9.md` (use transcribed text in
 worksheets, backlog #32) is implemented on branch `transcribed-text-sheets`;
 it is a rendering-only feature and does not change roadmap row 9 ("Usage
-limits, invitations, hosting"). Live backlog status is on the board
-(projects/3).
+limits, invitations, hosting"). Feature `specs/step-10.md` (worksheet layout and
+working space) is implemented: every sheet exercise is followed by a fixed
+8 cm blank working area, exercises stay whole across page breaks, and no answer
+key is rendered. Live backlog status is on the board (projects/3).
