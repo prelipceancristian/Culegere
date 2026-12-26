@@ -42,5 +42,10 @@ working space) is implemented: every sheet exercise is followed by a fixed
 key is rendered. Feature `specs/step-11.md` (readable exercise browsing) is
 implemented on branch `readable-exercise-browsing`: the source exercise list
 and personalised match list are full-width feeds rendering transcriptions
-inline (KaTeX) with a row-width crop image fallback. Live backlog status is on
-the board (projects/3).
+inline (KaTeX) with a row-width crop image fallback. Feature `specs/step-12.md`
+(polished, consistent worksheet format) is implemented: all four sheet types
+render a shared header (`_sheet_header.html`) with the sheet name and exercise
+count, exercises are numbered 1..N in `_sheet_entries.html`, the print CSS adds
+a `@page` "page X / Y" footer, and the sheet content area gets a serif
+print-oriented typeface while the app chrome keeps its system-ui stack. Live
+backlog status is on the board (projects/3).
