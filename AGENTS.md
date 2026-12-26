@@ -20,11 +20,14 @@ from `specs/decisions.md`, the decisions win.
 
 ## Workflow
 
-The preferred way to work is the autonomous dev loop (skill `dev-loop`). The
-agent reads the backlog from the GitHub Project board (see "Read before
-working"), picks the next card, writes its spec, and implements it after
-approval on a feature branch in the main checkout. It repeats until the backlog
-is empty or the user stops it.
+The preferred way to work is the autonomous dev loop (skill `dev-loop`). A lean
+orchestrator reads the backlog from the GitHub Project board (see "Read before
+working") and picks the next card. For each card it delegates the context-heavy
+work to fresh subagent sessions: one writes the spec, the next implements and
+reviews it on a feature branch in the main checkout. The spec is the single
+approval gate; after approval the loop proceeds on its own and, once review
+passes, it commits, pushes and opens a PR automatically. It repeats until the
+backlog is empty or the user stops it.
 
 When working step-by-step without the loop:
 
@@ -37,6 +40,10 @@ When working step-by-step without the loop:
 6. Update `specs/roadmap.md` and `specs/decisions.md`.
 7. Open a PR against `main`. Commit only when the user asks. Never push or
    merge unless asked.
+
+The `dev-loop` skill overrides step 7's commit/push rule: there, after a feature
+passes its review, it commits, pushes and opens a PR on its own. The approval
+gate for the dev loop is the spec, not the merge.
 
 ### Backlog board
 

@@ -1,12 +1,19 @@
 ---
 name: Dev Loop
-description: Autonomous development loop — pick the next PBI from the GitHub Project board, spec it, get approval, implement, review, and repeat.
+description: Backlog orchestrator — delegate each PBI's spec and implementation/review to fresh subagent sessions, keep a single approval gate (the spec), and auto-open a PR when review passes.
 ---
 
 ## Overview
 
-This skill drives a semi-autonomous development loop. The agent works through
-the backlog one PBI at a time, stopping for human approval at every gate.
+This skill runs a **backlog orchestrator**. The top-level agent stays lean: it
+reads the board, picks the next card, and for each card delegates the
+context-heavy work — writing the spec, then implementing and reviewing — to a
+**fresh subagent session**. Feature detail never accumulates in the
+orchestrator's context; each feature runs head-down in its own clean context.
+
+There is **one human gate**: the spec, presented for approval before any code.
+Once approved, implementation, review, commit, push and the opening of a PR run
+on their own. The loop then moves to the next card without asking.
 
 The backlog is a GitHub Project board, **Culegere Backlog** (project number 3),
 with one issue per PBI or icebox idea. The board is the single source of truth;
@@ -22,20 +29,25 @@ re-imported and the OpenRouter API key added again to test AI features.
 
 ## Rules
 
-These are hard rules. Break none of them:
-
-1. **Never implement an unapproved spec.** No code, no branches before the
-   user says yes.
-2. **Never skip a gate.** Every gate says STOP. You stop and wait.
-3. **Never guess.** If something is unclear, surface it as a question. Do not
-   assume, do not "pick a reasonable default" silently. Say "I'm not sure about
-   X — what should I do?"
-4. **Acceptance criteria must be falsifiable.** "The sheet looks good" is not
+1. **One gate: spec approval.** Never write code or create a branch before the
+   user approves the spec.
+2. **Delegate per feature.** Spec-writing and implementation/review happen in a
+   fresh subagent session. Do not do that heavy work in the orchestrator's own
+   context.
+3. **One feature at a time.** Wait for the current feature's subagent to finish
+   before starting the next. Never run two features in parallel — they share
+   the same checkout and would fight over branches and the working tree.
+4. **Never guess.** If something is genuinely unresolved and changes the
+   outcome, surface it instead of silently picking a default. The implementer
+   reports blockers rather than halting for trivia; the orchestrator asks the
+   user only for real decisions.
+5. **Acceptance criteria must be falsifiable.** "The sheet looks good" is not
    acceptable. "Running `uv run pytest` passes, the sheet renders 12 exercises
    with source labels, and it prints on 2 A4 pages" is.
-5. **Do not commit or push unless the user asks.** Do not open a PR unless
-   asked.
-6. **Keep changes consistent with `AGENTS.md` and project rules.**
+6. **Auto-ship after review.** Once a feature passes its review, commit on its
+   branch, push, and open a PR automatically. This overrides the `AGENTS.md`
+   default of "never push unless asked" *for this loop only*.
+7. **Keep changes consistent with `AGENTS.md` and project rules.**
 
 ## The main checkout
 
@@ -47,8 +59,9 @@ the exercise bank (`bank/`) and secrets such as `secrets/openrouter_api_key.txt`
   there instead.
 - Keep ignored assets in place. They must never be committed (see `.gitignore`
   and the rules in `AGENTS.md`).
-- Before creating a new branch, check `git status`. If there are uncommitted
-  changes, ask the user what to do before switching branches.
+- Before delegating a feature's implementation, the orchestrator makes sure the
+  checkout is on `main` and clean (`git status`). After a feature completes it
+  returns to `main` for a clean start on the next one.
 - Re-read the board before each pick and after the user edits any issue, so you
   always work from the latest status, priority and description.
 
@@ -101,20 +114,26 @@ Leave a note on a card without rewriting its description:
 
 ## Loop
 
-Follow these steps in order. Gates are marked with 🛑.
+Run these steps in order. 🛑 marks the single gate. Spawn subagents with the
+`subagent` tool, `general` agent, using the prompt templates in "Delegation
+prompts". The orchestrator keeps doing steps 1–6 until there is nothing left to
+do or the user says stop.
 
 ### 1. Read the board
 
 Run the list command above. Pick the single next card to work, in this order
 (first match wins):
 
-1. If a card is in **Approved**: go straight to step 5 (implement).
-2. Else if a card is in **Spec written**: go to step 4 to present its spec for
+1. If a card is in **In Progress**: implementation was interrupted. Tell the
+   user what was in progress and ask whether to resume the same branch or start
+   fresh. (This is a real decision — stop.)
+2. Else if a card is in **Approved**: go straight to step 5 (implement).
+3. Else if a card is in **Spec written**: go to step 4 to present its spec for
    approval (read the spec from the `specs/` path noted in the issue, e.g.
    `specs/step-N.md`).
-3. Else the highest-priority **Not started** card: `High` > `Medium` > `Low`,
+4. Else the highest-priority **Not started** card: `High` > `Medium` > `Low`,
    breaking ties by board order (top first). Go to step 2.
-4. If none of the above: report what is left ("everything is done, blocked or
+5. If none of the above: report what is left ("everything is done, blocked or
    an icebox idea") and stop.
 
 Ignore **Done** and **Icebox** cards. Skip **Blocked** cards (already
@@ -138,23 +157,15 @@ If blocked:
 
 If not blocked: proceed to step 3.
 
-### 3. Write the spec
+### 3. Write the spec (delegate)
 
 Determine the next step number N: check `specs/` for the highest existing
 `step-N.md`, add 1.
 
-Read these before writing:
-- `specs/overview.md` — scope and architecture
-- `specs/decisions.md` — agreed decisions and open questions
-- Any existing spec that the new step depends on
-
-Write `specs/step-N.md`. Every spec must include:
-
-- **Goal:** what the step delivers, in one sentence
-- **Scope:** what is in and what is explicitly out
-- **Acceptance criteria:** concrete, falsifiable checks (see rule 4)
-- **Open questions:** things the user must decide before implementation
-- **Dependencies:** other steps or external inputs needed
+Spawn a **spec-writer subagent** (template below) with the absolute repo path,
+the PBI title, the issue body and the step number N. It reads
+`specs/overview.md`, `specs/decisions.md` and any existing spec the new step
+depends on, then writes `specs/step-N.md`. It returns a short summary.
 
 Update the card:
 - Move it to **Spec written**.
@@ -164,7 +175,7 @@ Update the card:
 
 **STOP. Do not write code. Do not create branches.**
 
-Present the spec to the user. Include:
+Present the spec to the user, from the subagent's summary. Include:
 - A short summary of the goal
 - The acceptance criteria
 - Any open questions that need answers
@@ -174,74 +185,115 @@ End with an explicit prompt: **"Does this spec look right? Approve it, or tell
 me what to change."**
 
 Wait for the user to say "approved", "looks good", "go ahead", or similar. If
-the user requests changes, revise the spec and present again. Do not proceed
-until you have clear approval.
+the user requests changes, revise the spec (small edits directly, or re-delegate
+for larger rewrites) and present again. Do not proceed until you have clear
+approval.
 
-### 5. Set up the branch
+### 5. Approve and implement (delegate)
 
 Once approved:
 - Move the card to **Approved**.
-- Check `git status`; if the working tree is dirty, ask the user what to do
-  before switching branches.
-- From `main`, create and check out a feature branch with a descriptive name
-  (e.g. `pbi-4-manual`, `pbi-8-natural-language`). Stay in the main checkout so
-  `samples/`, `bank/` and `secrets/` remain available for tests and AI
-  commands. Do not create a worktree.
+- Make sure the checkout is on `main` and clean (`git status`). If the working
+  tree is dirty, ask the user what to do before switching branches.
+- Move the card to **In Progress**.
+- Spawn the **implementer subagent** (template below) with the absolute repo
+  path, the spec path, and a feature-branch name. It creates the branch,
+  implements (`implement-step` skill where available), runs tests and lint,
+  reviews against the acceptance criteria (`review-step` skill or the
+  `reviewer` agent), fixes issues, updates `specs/roadmap.md` and
+  `specs/decisions.md`, then commits, pushes and opens a PR — all on its own.
+- On success (subagent returns a PR URL): move the card to **Done**, add a
+  comment with the PR URL, and `git checkout main`.
+- On a blocker (subagent returns a clear blocker): move the card to **Blocked**,
+  add a comment "Blocked by: <reason>", report to the user, and go back to
+  step 1.
 
-### 6. Implement
+### 6. Continue
 
-Move the card to **In Progress**, then load the `implement-step` skill and
-follow it on the feature branch in the main checkout. Run tests and lint
-(`uv run pytest`, `uv run ruff check`). Fix issues before moving on.
+Report a one-line summary to the user ("PBI-X done — PR #N", or "PBI-X
+implemented, PR opened: <url>"). Then go back to step 1 automatically.
 
-### 7. Review
+**Do not ask whether to continue.** The loop only stops when it runs out of
+work, hits a blocker with no other card to take, or the user says stop.
 
-Load the `review-step` skill and review the changes against the spec
-acceptance criteria. Fix issues found.
+## Delegation prompts
 
-### 🛑 8. Present results
+Use these templates to spawn subagents (the `subagent` tool, `general` agent).
+Subagents run in the main checkout (the current working directory). Wait for
+each subagent's final result before proceeding.
 
-**STOP. Present what was done before marking anything complete.**
+### Spec writer
 
-Show the user:
-- What was implemented
-- Test results (`uv run pytest` output summary)
-- Lint status
-- Any deviations from the spec (with reasons)
-- The feature branch name and `git status` / `git diff` summary for inspection
+    You are writing a spec in the "Culegere" project.
 
-End with: **"Does this look good? Should I mark it done?"**
+    Repo (absolute path): <REPO>
 
-### 9. Mark done
+    Read `specs/overview.md`, `specs/decisions.md` and any existing spec the new
+    step depends on before writing.
 
-After the user confirms:
-- Move the card to **Done**.
-- If it had a "Blocked by" comment, note in a comment that the blocker is
-  resolved.
-- Update `specs/roadmap.md` to reflect the completed step.
-- Update `specs/decisions.md` if any new decisions were made.
-- The branch and its changes remain in the main checkout for inspection. Do
-  not commit, push, or open a PR unless the user asks.
+    Write `specs/step-<N>.md` for this back-log item:
+      Title: <TITLE>
+      Description: <ISSUE BODY>
 
-### 🛑 10. Continue?
+    The spec must include:
+    - Goal: what the step delivers, in one sentence
+    - Scope: what is in and what is explicitly out
+    - Acceptance criteria: concrete, falsifiable checks
+    - Open questions: things the user must decide before implementation
+    - Dependencies: other steps or external inputs needed
 
-**STOP. Wait for the user's answer.**
+    Keep code, comments and specs in English; interface text in Romanian with
+    correct diacritics. Match the style of the existing specs.
 
-Ask: **"PBI-X is done. Continue with the next item, or stop here?"**
+    Return a short summary: the goal, the acceptance criteria, any open
+    questions, and any risks or tradeoffs. Do not move board cards, create
+    branches, or write code.
 
-- If the user says continue → go to step 1.
-- If the user says stop → stop.
-- If the user says pause → stop. The user can resume later by loading this
-  skill again; the loop picks up from step 1.
+### Implementer
+
+    You are implementing an approved spec in the "Culegere" project.
+
+    Repo (absolute path): <REPO>
+    Approved spec: `specs/step-<N>.md` — read it first.
+
+    Stay in the main checkout; never create a git worktree. Work in this order:
+
+    1. Ensure the checkout is on `main` and clean before branching.
+    2. Create and check out a feature branch from `main` with a short
+       descriptive name, e.g. `<BRANCH>`.
+    3. Implement the spec. Follow the `implement-step` skill if it is available
+       to you.
+    4. Run `uv run pytest` and `uv run ruff check`; fix everything until green.
+    5. Review the changes against the spec's acceptance criteria (follow the
+       `review-step` skill, or the `reviewer` agent if available); fix what you
+       find.
+    6. Update `specs/roadmap.md` and `specs/decisions.md` if the step changes
+       them.
+    7. Commit everything on the feature branch, push it, and open a PR against
+       `main` with a clear title and a summary of what changed and how it was
+       tested.
+
+    If something genuinely blocks a correct result or a decision is missing,
+    stop there and report it clearly rather than guessing.
+
+    Return: the PR URL, the test and lint summary, any deviations from the spec
+    with reasons, or a clear blocker. Do not move board cards; the orchestrator
+    does that.
 
 ## Pause and resume
 
-The loop can be paused at any time. The user says "stop" or "pause", and the
-agent stops. There is no special state to save — on resume, the agent starts
-from step 1, reads the board, and finds the next action. Cards keep their
-status in the board, so a paused item is where the agent left it.
+The orchestrator can be stopped at any time ("stop" or "pause"). State lives on
+the board and in git, so a resume starts at step 1 and finds the next action
+from the statuses:
 
-If paused mid-implementation (between steps 5 and 8), the card is in
-**In Progress** and the feature branch and its changes are still in the main
-checkout. When the user resumes, tell them what was in progress and ask whether
-to continue on the same branch or start fresh.
+- **Not started / Spec written / Approved** — the loop picks up at the matching
+  step.
+- **In Progress** — a feature was interrupted mid-implementation. Its branch and
+  commits (and possibly a PR, if the subagent got that far) are in the main
+  checkout. Tell the user what was in progress and ask whether to resume the
+  branch or start over.
+- **Done** — the card already has its PR open.
+
+Because the implementation subagent auto-commits and opens a PR, an interruption
+after that point is harmless: the work is already preserved on the branch and
+the PR.

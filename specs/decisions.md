@@ -68,6 +68,14 @@ These override `initial_plan.md` where they differ.
 | Chat models | The chat page has a model selector from an allowlist; default: Haiku 5.5, Sonnet 5.5, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, GPT-5.4 Mini, DeepSeek v4.1 Flash (no Opus). `CULEGERE_CHAT_MODELS` overrides or narrows the list. The selected model applies per message and is shown on assistant replies. |
 | Chat cost and safety | No per-message cost cap, no chat logging in `ai_calls`, and no schema change (stays v3). A safety cap of 6 model calls per user message stops runaway tool loops and preserves the previous state. External MCP remains deferred. |
 
+## Agreed (2026-12-25)
+
+| Topic            | Decision                                                                                                                                                                                                                                                                                     |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dev loop shape   | `dev-loop` is a lean **orchestrator** that delegates each card's spec-writing and its implementation/review to **fresh subagent sessions**, so feature detail never accumulates in the orchestrator's context. One feature is worked at a time.                                             |
+| Dev loop gates   | A single human gate: **spec approval**. The old "present results" and "continue?" gates are removed; the loop advances to the next card on its own.                                                                                                                                          |
+| Dev loop shipping | Once a feature passes its review, the dev loop **commits, pushes and opens a PR automatically**. This overrides the default "never push unless asked" (AGENTS.md step-by-step workflow, step 7) for this loop only. The dev loop's approval gate is the spec, not the merge.                  |
+
 ## Proposed, not yet confirmed
 
 - Each sheet exercise offers admins "Edit in bank" and "Re-crop".
