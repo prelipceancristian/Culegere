@@ -21,7 +21,7 @@
         {% endfor %}
       </div>
       {% if transcription %}
-      <div class="transcription">{{ exercise.transcription_latex | format_generated_text }}</div>
+      <div class="transcription">{{ exercise.transcription_latex | render_transcription }}</div>
       {% elif exercise.images %}
       <img src="/{{ exercise.images[0].filename }}" alt="Exercițiul {{ number }}">
       {% endif %}

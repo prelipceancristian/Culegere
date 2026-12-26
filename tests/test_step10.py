@@ -13,7 +13,6 @@ from culegere.webapp import create_app
 NOW = "2026-12-26T00:00:00+00:00"
 DEFAULT_MODEL = "anthropic/claude-haiku-5.5"
 BASE_URL = "http://127.0.0.1:8000"
-WORKSPACE = '<div class="workspace" aria-hidden="true"></div>'
 ANSWER_IMAGE = "images/1/answer-key.png"
 
 
@@ -179,14 +178,12 @@ def _result_json(result) -> dict:
 
 
 def _assert_workspace_per_exercise(html: str, expected: int) -> None:
-    parts = html.split('<div class="sheet-exercise">')
-    assert len(parts) - 1 == expected
-    assert html.count(WORKSPACE) == expected
-    for chunk in parts[1:]:
-        # The workspace is the last child of the exercise.
-        assert re.search(re.escape(WORKSPACE) + r"\s*</div>", chunk), (
-            f"workspace missing or not last in: {chunk[:300]!r}"
-        )
+    assert html.count('<div class="sheet-exercise">') == expected
+    # Working space is the exercise's bottom padding (3 cm), so it flows with
+    # the exercise and never creates an empty trailing page.
+    assert re.search(r"\.sheet-exercise\s*\{[^}]*padding:\s*1rem 0 3cm;", html)
+    print_css = html.split("@media print", 1)[1]
+    assert re.search(r"\.sheet-exercise\s*\{[^}]*padding:\s*\.5rem 0 3cm;", print_css)
 
 
 def _assert_no_answers(html: str) -> None:
@@ -271,22 +268,21 @@ def test_workspace_css_is_single_fixed_default_and_breakable(tmp_path):
     client = TestClient(create_app(bank))
     html = client.get("/sheets/personalised/sheet?exercises=1").text
 
-    # A single fixed default height, in cm, shown on screen and in print.
-    assert html.count("min-height: 3cm") == 2
-    assert re.search(r"\.workspace\s*\{\s*min-height:\s*3cm;\s*\}", html)
+    # A single fixed default working space, in cm, shown on screen and in print.
+    assert html.count("padding: 1rem 0 3cm") == 1
     print_css = html.split("@media print", 1)[1]
-    assert re.search(r"\.workspace\s*\{\s*min-height:\s*3cm;\s*\}", print_css)
+    assert re.search(r"\.sheet-exercise\s*\{[^}]*padding:\s*\.5rem 0 3cm;", print_css)
+    assert ".workspace" not in html
 
-    # The exercise statement is protected from splitting; the workspace is not.
+    # The exercise statement is protected from splitting; the exercise block
+    # (and its bottom working space) is breakable so no empty page is created.
+    statement_rule = re.search(r"\.sheet-statement\s*\{([^}]*)\}", html)
+    assert statement_rule is not None
+    assert "page-break-inside: avoid" in statement_rule.group(1)
+    assert "break-inside: avoid" in statement_rule.group(1)
     exercise_rule = re.search(r"\.sheet-exercise\s*\{([^}]*)\}", html)
     assert exercise_rule is not None
-    assert "page-break-inside: avoid" in exercise_rule.group(1)
-    assert "break-inside: avoid" in exercise_rule.group(1)
-    for workspace_rule in re.findall(r"\.workspace\s*\{([^}]*)\}", html):
-        assert "avoid" not in workspace_rule
-
-    # No per-type, per-difficulty or per-sheet variation of the workspace.
-    assert html.count(".workspace") == 2
+    assert "avoid" not in exercise_rule.group(1)
 
 
 def test_workspace_only_on_sheets_and_no_schema_change(tmp_path):
@@ -294,10 +290,10 @@ def test_workspace_only_on_sheets_and_no_schema_change(tmp_path):
     client = TestClient(create_app(bank))
     source_page = client.get("/sources/1")
     assert source_page.status_code == 200
-    assert WORKSPACE not in source_page.text
+    assert 'class="workspace"' not in source_page.text
     exercise_page = client.get("/sources/1/exercises/1")
     assert exercise_page.status_code == 200
-    assert WORKSPACE not in exercise_page.text
+    assert 'class="workspace"' not in exercise_page.text
 
     with Database(bank) as db:
         assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 3

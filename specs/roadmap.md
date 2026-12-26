@@ -38,8 +38,8 @@ worksheets, backlog #32) is implemented on branch `transcribed-text-sheets`;
 it is a rendering-only feature and does not change roadmap row 9 ("Usage
 limits, invitations, hosting"). Feature `specs/step-10.md` (worksheet layout and
 working space) is implemented: every sheet exercise is followed by a fixed
-3 cm blank working area, exercises stay whole across page breaks, and no answer
-key is rendered. Feature `specs/step-11.md` (readable exercise browsing) is
+3 cm blank working area, exercise statements stay whole across page breaks
+without creating empty pages, and no answer key is rendered. Feature `specs/step-11.md` (readable exercise browsing) is
 implemented on branch `readable-exercise-browsing`: the source exercise list
 and personalised match list are full-width feeds rendering transcriptions
 inline (KaTeX) with a row-width crop image fallback. Feature `specs/step-12.md`

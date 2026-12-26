@@ -149,7 +149,7 @@ def test_personalised_sheet_shared_header_and_numbering(tmp_path):
     client = TestClient(create_app(bank))
     response = client.get("/sheets/personalised/sheet", params={"exercises": ["1", "2"]})
     assert response.status_code == 200
-    _assert_shared_header(response.text, "Fișă personalizată", 2)
+    _assert_shared_header(response.text, "Fișă de lucru", 2)
     assert _numbers(response.text) == [1, 2]
 
 
@@ -260,8 +260,8 @@ def test_step10_layout_guarantees_still_hold(tmp_path):
     client = TestClient(create_app(bank))
     html = client.get("/sheets/personalised/sheet?exercises=1").text
 
-    exercise_rule = re.search(r"\.sheet-exercise\s*\{([^}]*)\}", html)
-    assert exercise_rule is not None
-    assert "page-break-inside: avoid" in exercise_rule.group(1)
-    assert "break-inside: avoid" in exercise_rule.group(1)
-    assert html.count("min-height: 3cm") == 2
+    statement_rule = re.search(r"\.sheet-statement\s*\{([^}]*)\}", html)
+    assert statement_rule is not None
+    assert "page-break-inside: avoid" in statement_rule.group(1)
+    assert "break-inside: avoid" in statement_rule.group(1)
+    assert html.count("padding: 1rem 0 3cm") == 1
