@@ -25,6 +25,8 @@
 
 <h2 class="no-print">Subiectul {{ roman[subject] }}, exercițiul {{ number }}</h2>
 {% if entries %}
+  {% set sheet_show_links = false %}
+  {% set sheet_alt_number = number %}
   {% include "_sheet_entries.html" %}
 {% else %}
 <p>Niciun exercițiu găsit pentru această alegere.</p>

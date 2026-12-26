@@ -45,6 +45,14 @@ def _make_bank(tmp_path: Path) -> Path:
             original_path="originals/sha-c.pdf",
             imported_at=NOW,
         )
+        source_d = db.create_source(
+            filename="d.pdf",
+            sha256="sha-d",
+            page_count=1,
+            format="current",
+            original_path="originals/sha-d.pdf",
+            imported_at=NOW,
+        )
 
         def add(
             source_id: int,
@@ -106,8 +114,15 @@ def _make_bank(tmp_path: Path) -> Path:
             choices='["a) 4", "b) 5"]',
         )
         add(source_c, 1, subject=1, exercise_number=1)
+        # Subject II, exercise 1 has position 7 but must keep alt "Exercițiul 1".
+        add(source_d, 1, subject=2, exercise_number=1)
 
-    for source_id, exercise_ids in [(1, range(1, 5)), (2, range(5, 6)), (3, range(6, 7))]:
+    for source_id, exercise_ids in [
+        (1, range(1, 5)),
+        (2, range(5, 6)),
+        (3, range(6, 7)),
+        (4, range(7, 8)),
+    ]:
         image_dir = bank / "images" / str(source_id)
         image_dir.mkdir(parents=True, exist_ok=True)
         for exercise_id in exercise_ids:
@@ -276,6 +291,12 @@ def test_en_sheet_renders_transcription_choices_and_image_fallback(tmp_path):
     assert "Sursa: b.pdf" in text
     assert "Sursa: c.pdf" in text
     assert text.index("Sursa: b.pdf") < text.index("Sursa: c.pdf")
+    assert "Deschide exercițiul" not in text
+
+    subject_two = client.get("/sheets/en", params={"subject": 2, "number": 1})
+    assert subject_two.status_code == 200
+    assert 'alt="Exercițiul 1, partea 1"' in subject_two.text
+    assert "Exercițiul 7" not in subject_two.text
 
 
 def test_generated_entries_unchanged(tmp_path):

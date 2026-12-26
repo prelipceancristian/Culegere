@@ -1,3 +1,4 @@
+{% set show_links = sheet_show_links if sheet_show_links is defined else true %}
 {% for entry in entries %}
 {% set exercise = entry.exercise %}
 <div class="sheet-exercise">
@@ -20,16 +21,23 @@
   </ul>
   {% endif %}
   {% else %}
+  {% set alt_number = sheet_alt_number if sheet_alt_number is defined else (exercise.number_label if exercise.number_label is not none else exercise.position) %}
   <div>
     {% for image in exercise.images %}
+    {% if show_links %}
     <a class="exercise-link" href="{{ exercise_url }}" target="_blank" rel="noopener noreferrer" title="Deschide exercițiul">
-      <img src="/{{ image.filename }}" alt="Exercițiul {{ exercise.number_label if exercise.number_label is not none else exercise.position }}, partea {{ image.part }}">
+      <img src="/{{ image.filename }}" alt="Exercițiul {{ alt_number }}, partea {{ image.part }}">
     </a>
+    {% else %}
+    <img src="/{{ image.filename }}" alt="Exercițiul {{ alt_number }}, partea {{ image.part }}">
+    {% endif %}
     {% endfor %}
   </div>
   {% endif %}
   <div class="sheet-source">Sursa: {{ entry.source.filename }}{% if entry.source.format == "manual" and exercise.section_label %} · {{ exercise.section_label }}{% endif %}</div>
+  {% if show_links %}
   <div class="exercise-links no-print"><a href="{{ exercise_url }}" target="_blank" rel="noopener noreferrer">Deschide exercițiul</a></div>
+  {% endif %}
   {% endif %}
 </div>
 {% endfor %}
