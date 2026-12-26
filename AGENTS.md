@@ -8,8 +8,10 @@ bank, then builds worksheets and Google Forms quizzes from it.
 - The backlog: GitHub Project board **Culegere Backlog**
   (https://github.com/users/prelipceancristian/projects/3) — one issue per PBI
   or idea; the board column is its status and the `Priority` field its order.
-  Read it with `gh project item-list 3 --owner prelipceancristian --format json`;
-  read a card with `gh issue view <number>`. `BACKLOG.md` is now just a pointer.
+  Read it with the GitHub MCP server (`projects_list`, method
+  `list_project_items`, `owner: "prelipceancristian"`, `project_number: 3`,
+  `field_names: ["Status", "Priority"]`); read a card with `issue_read` (`method:
+  "get"`). `BACKLOG.md` is now just a pointer.
 - `specs/overview.md`: scope and architecture
 - `specs/decisions.md`: agreed decisions and open questions
 - `specs/roadmap.md`: build steps and current status
@@ -45,19 +47,47 @@ The `dev-loop` skill overrides step 7's commit/push rule: there, after a feature
 passes its review, it commits, pushes and opens a PR on its own. The approval
 gate for the dev loop is the spec, not the merge.
 
+### GitHub operations (MCP)
+
+Use the **GitHub MCP server** tools for all GitHub operations — issues, labels,
+comments, the Project board and pull requests — instead of calling `gh` from the
+shell. Use `git` in the shell only for local branch, commit and push operations.
+
+The relevant tools are `projects_list`, `projects_get`, `projects_write`,
+`issue_read`, `issue_write`, `list_issues`, `add_issue_comment`,
+`update_issue_comment`, `create_pull_request`, `merge_pull_request` and
+`pull_request_read`.
+
 ### Backlog board
 
-The backlog lives on the **Culegere Backlog** project (number 3), not in
-`BACKLOG.md`. Status columns: `Not started` → `Spec written` → `Approved` →
-`In Progress` → `Done`, plus `Blocked` and `Icebox`. Priority is the `Priority`
-field (`High` / `Medium` / `Low`). Advance a card's column as its state changes:
+The backlog lives on the **Culegere Backlog** project (number 3, owner
+`prelipceancristian`, repo `prelipceancristian/Culegere`), not in `BACKLOG.md`.
+Status columns: `Not started` → `Spec written` → `Approved` → `In Progress` →
+`Done`, plus `Blocked` and `Icebox`. Priority is the `Priority` field
+(`High` / `Medium` / `Low`).
 
-    gh project item-edit --id <item-id> --project-id <project-id> \
-      --field-id <status-field-id> --single-select-option-id <option-id>
+- Read cards: `projects_list` with `method: "list_project_items"`, `owner:
+  "prelipceancristian"`, `project_number: 3`, `field_names: ["Status",
+  "Priority"]`. Each item gives `id`, `content.number` (the issue number),
+  `content.title`, `content.labels` and `fields` with the Status/Priority
+  values. If `pageInfo.hasNextPage` is true, paginate with `after:
+  pageInfo.nextCursor` while keeping the same arguments. Read a card's full
+  body and comments with `issue_read` (`method: "get"` / `"get_comments"`).
+- Read field definitions: `projects_list` with `method:
+  "list_project_fields"`.
+- Advance a card or set priority: `projects_write` with `method:
+  "update_project_item"`, `owner: "prelipceancristian"`, `project_number: 3`,
+  `item_id: <item-id>` (or `issue_number` plus `item_owner` and `item_repo`),
+  and `updated_field: { name: "Status", value: "In Progress" }` or `{ name:
+  "Priority", value: "High" }`. Prefer the `{ name, value }` form, which
+  accepts option names.
+- Add an issue to the board: `projects_write` with `method: "add_project_item"`,
+  `owner: "prelipceancristian"`, `project_number: 3`, `item_type: "issue"`,
+  `item_owner: "prelipceancristian"`, `item_repo: "Culegere"`,
+  `issue_number: <n>`.
+- Leave a note on a card: `add_issue_comment` (`owner`, `repo`,
+  `issue_number`, `body`).
 
-The item, field and option ids come from `gh project item-list 3` and
-`gh project field-list 3` (both `--owner prelipceancristian --format json`);
-the project id from `gh project list --owner prelipceancristian --format json`.
 Feature descriptions are refined in the issue body, not in the repo. Use the
 `write-issue` skill to add a new backlog issue (short draft, approval, then
 create and add to the board).

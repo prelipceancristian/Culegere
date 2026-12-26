@@ -75,57 +75,71 @@ and secrets such as `secrets/openrouter_api_key.txt`.
 
 ## Board reference
 
-The board is read and moved with `gh` (already authenticated), always with
-`--owner prelipceancristian`.
+All board, issue, comment and PR operations use the **GitHub MCP server** tools;
+do not call `gh` from the shell. The project is **Culegere Backlog**, number 3,
+owned by `prelipceancristian`; the repo is `prelipceancristian/Culegere`.
 
 List every card:
 
-    gh project item-list 3 --owner prelipceancristian --format json
+    projects_list({
+      method: "list_project_items",
+      owner: "prelipceancristian",
+      project_number: 3,
+      field_names: ["Status", "Priority"]
+    })
 
-Each item gives `title`, `status`, `priority`, `id` (the item id),
-`content.number` (the issue number) and `content.body`. Read a card's full text
-and comments with:
-
-    gh issue view <issue-number>
+Each item gives `id` (the item id), `content.number` (the issue number),
+`content.title`, `content.labels`, and `fields` with the Status/Priority values.
+If `pageInfo.hasNextPage` is true, paginate with `after: pageInfo.nextCursor`
+and the same arguments. Read a card's full body/comments with `issue_read`
+(`method: "get"` or `"get_comments"`).
 
 The `autonomous-dev` tag lives on the **GitHub issue**, not on the project
-board's own labels field (the board item's top-level `labels` value is the
-project's separate Labels field and is often `<null>` even when the issue has
-GitHub labels). Determine eligibility from the issue itself:
+board's own Labels field (the board item's `content.labels` can be absent or
+different). Determine eligibility from the issue itself with `issue_read`
+(`method: "get"` returns `labels`, `title` and `body`; `"get_labels"` returns
+just the labels).
 
-    gh issue view <issue-number> --json labels,title,body
+Move a card to another status column or change priority:
 
-Move a card to another status column:
+    projects_write({
+      method: "update_project_item",
+      owner: "prelipceancristian",
+      project_number: 3,
+      item_id: <item-id>,   # or issue_number + item_owner + item_repo
+      updated_field: { name: "Status", value: "In Progress" }
+    })
 
-    gh project item-edit --id <item-id> \
-      --project-id PVT_kwHOAjkOMs4BxCaB \
-      --field-id PVTSSF_lAHOAjkOMs4BxCaBzhu8RM8 \
-      --single-select-option-id <option-id>
+Status values: `Not started`, `Spec written`, `Approved`, `In Progress`, `Done`,
+`Blocked`, `Icebox`. Priority values: `High`, `Medium`, `Low`. The `{ name,
+value }` form accepts option names; no hard-coded field or option ids are
+needed. If a field name fails, inspect definitions with `projects_list` and
+`method: "list_project_fields"`.
 
-Status column → option id:
+Add an issue to the board:
 
-| Column       | option id  |
-| ------------ | ---------- |
-| Not started  | f75ad846   |
-| Spec written | 37ac9d2f   |
-| Approved     | db63349e   |
-| In Progress  | 47fc9ee4   |
-| Done         | 98236657   |
-| Blocked      | e11c716d   |
-| Icebox       | b211329e   |
-
-To set or change priority, use the Priority field id
-`PVTSSF_lAHOAjkOMs4BxCaBzhu8RQs` with option `High` cd68a100, `Medium`
-96ee732e, `Low` 2f0aa621.
-
-If any of the ids above fail, re-read them with:
-
-    gh project list --owner prelipceancristian --format json        # project id (pick number 3)
-    gh project field-list 3 --owner prelipceancristian --format json   # field + option ids
+    projects_write({
+      method: "add_project_item",
+      owner: "prelipceancristian",
+      project_number: 3,
+      item_type: "issue",
+      item_owner: "prelipceancristian",
+      item_repo: "Culegere",
+      issue_number: <issue-number>
+    })
 
 Leave a note on a card without rewriting its description:
 
-    gh issue comment <issue-number> --body "..."
+    add_issue_comment({
+      owner: "prelipceancristian",
+      repo: "Culegere",
+      issue_number: <issue-number>,
+      body: "..."
+    })
+
+Create, update or close issues with `issue_write` (`method: "create"` or
+`"update"`), and create/merge pull requests with `create_pull_request` and
+`merge_pull_request`.
 
 ## Models
 
@@ -133,8 +147,9 @@ Two subagent model roles, hard-coded as part of this skill:
 
 - **Spec writer** — the better model: `openrouter/~deepseek/deepseek-pro-latest`.
   Pass this as the `model` of the spec-writer subagent.
-- **Implementer** (and any other subagent) — the default model. Do not set a
-  `model` for these; they inherit the orchestrator's default.
+- **Implementer** (and any other subagent) — the faster/cheaper model:
+  `openrouter/~deepseek/deepseek-flash-latest`. Pass this as the `model` of
+  these subagents.
 
 ## Loop
 
@@ -145,11 +160,11 @@ with the `subagent` tool, `general` agent, using the prompt templates in
 
 ### 1. Read the board and pick
 
-Run the list command above. Filter to cards whose **GitHub issue** carries the
-`autonomous-dev` label (check each with `gh issue view <n> --json labels`; do
-not rely on the board item's top-level `labels` field, which is a separate
-project field). From those, pick the single next card in this order (first
-match wins):
+Read the board with `projects_list` above. Filter to cards whose **GitHub issue**
+carries the `autonomous-dev` label (check each with `issue_read`, `method:
+"get"`; do not rely on the board item's `content.labels`, which can be absent or
+different). From those, pick the single next card in this order (first match
+wins):
 
 1. A card in **In Progress**: implementation was interrupted. Its feature
    branch (and possibly a PR) is in the checkout. Resume: re-run the
@@ -196,8 +211,9 @@ Update the card:
   reviews against the acceptance criteria (`review-step` skill or the
   `reviewer` agent), fixes issues, updates `specs/roadmap.md` and
   `specs/decisions.md`, then commits, pushes, and opens a PR against
-  **`autonomous-develop`** (not `main`), and merges it into `autonomous-develop`
-  — all on its own.
+  **`autonomous-develop`** (not `main`) with the GitHub MCP `create_pull_request`
+  tool, and merges it into `autonomous-develop` with `merge_pull_request` — all
+  on its own.
 - On success (subagent returns the PR URL and confirms the merge): move the
   card to **Done**, add a comment with the PR URL, and `git checkout main`.
 - On a blocker (subagent returns a clear blocker): move the card to **Blocked**,
@@ -270,7 +286,7 @@ Set the subagent's `model` to `openrouter/~deepseek/deepseek-pro-latest`.
 
 ### Implementer
 
-Do not set a `model`; use the default.
+Set the subagent's `model` to `openrouter/~deepseek/deepseek-flash-latest`.
 
     You are implementing an autonomous spec in the "Culegere" project, on the
     `autonomous-develop` integration branch. There is no approval gate and no
@@ -296,10 +312,12 @@ Do not set a `model`; use the default.
     7. Update `specs/roadmap.md` and `specs/decisions.md` if the step changes
        them.
     8. Commit everything on the feature branch, push it, and open a PR with the
-       base `autonomous-develop` (title and body summarising what changed and
-       how it was tested).
-    9. Merge the PR into `autonomous-develop` (merge commit — do not squash or
-       rebase) and push the updated `autonomous-develop`.
+       GitHub MCP `create_pull_request` tool with the base `autonomous-develop`
+       (title and body summarising what changed and how it was tested). Do not
+       call `gh`.
+    9. Merge the PR into `autonomous-develop` with the GitHub MCP
+       `merge_pull_request` tool (merge commit — do not squash or rebase) and
+       push the updated `autonomous-develop`.
 
     If something genuinely blocks a correct result — an external input that is
     unavailable, an un-resolvable ambiguity that changes the outcome, or a test
