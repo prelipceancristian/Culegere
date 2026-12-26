@@ -346,4 +346,4 @@ def test_bank_browse_and_exercise_pages(tmp_path):
     assert "Calculează $\\frac{1}{2}+\\frac{1}{4}$." in exercise_page.text
 
     with Database(bank) as db:
-        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 3
+        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 4

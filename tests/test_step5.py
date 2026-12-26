@@ -550,6 +550,7 @@ def test_chat_home_has_model_selector_and_allowed_tools(tmp_path, monkeypatch):
         "select_exercises",
         "save_sheet",
         "export_sheet",
+        "export_answer_key",
         "generate_exercises",
     ]
     system_prompt = fake.calls[0]["messages"][0]["content"]
@@ -725,7 +726,7 @@ def test_chat_creates_sheet_and_shows_print_page(tmp_path):
     assert client.get("/sources/1/exercises/2").status_code == 200
     with Database(bank) as db:
         assert db.list_ai_calls() == []
-        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 3
+        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 4
     assert fake.calls[0]["model"] == DEFAULT_MODEL
     system_prompt = fake.calls[0]["messages"][0]["content"]
     assert "Mulțimi definite printr-o proprietate" in system_prompt

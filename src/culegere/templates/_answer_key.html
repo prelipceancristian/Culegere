@@ -1,0 +1,7 @@
+{% for entry in entries %}
+{% set exercise = entry.exercise %}
+<div class="answer-key-item">
+  <span class="sheet-number">{{ loop.index }}.</span>
+  <span class="answer-key-answer">{{ exercise | answer_key_text }}</span>
+</div>
+{% endfor %}

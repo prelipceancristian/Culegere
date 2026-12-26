@@ -296,4 +296,4 @@ def test_workspace_only_on_sheets_and_no_schema_change(tmp_path):
     assert 'class="workspace"' not in exercise_page.text
 
     with Database(bank) as db:
-        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 3
+        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 4
