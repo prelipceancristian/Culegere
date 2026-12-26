@@ -38,7 +38,7 @@ layout.
 | Topic | Decision |
 | --- | --- |
 | One shared header | **Yes.** A single `_sheet_header.html` partial renders the sheet name, a subtitle line, and the exercise count; all four sheet templates include it instead of their own `<h1>`. The per-sheet name is passed in as a variable, so the partial stays generic. |
-| Sheet name per type | Each type keeps its own name, passed to the shared header: EN — "Evaluare Națională — Subiectul {roman}, exercițiul {n}"; personalised — "Fișă de lucru"; chat — "Fișă generată în chat"; MCP — "Fișă Culegere". The names are unchanged from today; only their markup is unified. |
+| Sheet name per type | Each type keeps its own name, passed to the shared header: EN — "Evaluare Națională — Subiectul {roman}, exercițiul {n}"; personalised — "Fișă de lucru"; chat — "Fișă de lucru"; MCP — "Fișă de lucru". The names are unchanged from today; only their markup is unified. |
 | Exercise numbering | **Sequential 1..N across the whole sheet**, rendered as a bold number before each exercise statement. Numbering is computed in the shared `_sheet_entries.html` partial from the loop index (`loop.index`), so every sheet type gets identical numbering with no per-type code. The EN sheet's existing per-exercise "Sursa: …" label is unchanged; the number is a new, separate element. |
 | Page numbers | **CSS-generated page numbers** via `@page` margin boxes (`@bottom-center { content: counter(page) " / " counter(pages); }`), not per-page markup. This is the only reliable way to number pages in a browser print flow without a pagination engine. |
 | Where the header repeats | The header (name + subtitle) prints **once at the top of the sheet**, not on every page. Page numbers (via `@page`) are the only per-page element. |
@@ -93,8 +93,8 @@ Out of scope / deferred:
   variable and includes the partial, replacing its own `<h1>`:
   - `en_sheet.html`: `sheet_title = "Evaluare Națională — Subiectul {roman}, exercițiul {n}"`, subtitle from the subject/number.
   - `personalised_sheet.html`: `sheet_title = "Fișă de lucru"`.
-  - `chat_sheet.html`: `sheet_title = "Fișă generată în chat"`.
-  - `mcp_sheet.html`: `sheet_title = "Fișă Culegere"`.
+  - `chat_sheet.html`: `sheet_title = "Fișă de lucru"`.
+  - `mcp_sheet.html`: `sheet_title = "Fișă de lucru"`.
 - The subtitle is the exercise count ("N exerciții") computed from `entries`
   length, so the header is informative and identical in shape across types.
 
