@@ -132,7 +132,9 @@ In the web app open **Evaluare Națională**, choose a subject (I/II/III) and an
 number (1–6). The sheet stacks that exercise from every source, with the source
 filename below each one. Exercises with a transcription render their LaTeX text
 (and choices, when present) instead of the crop image; exercises without one
-keep their crop image. Use the **Tipărește** button or the browser's print
+keep their crop image. Every exercise is followed by a blank working area
+(8 cm by default) for the student's written solution; exercises are kept whole
+across page breaks. Use the **Tipărește** button or the browser's print
 function (with "Save as PDF") to export; hidden exercises and answers are not
 included.
 
@@ -144,7 +146,8 @@ any exercises you do not want, then **Creează fișa**. The result is a
 print-ready page: use **Tipărește** or the browser's print function ("Save as
 PDF") to export it. Exercises with a transcription render their LaTeX text (and
 choices, when present) instead of the crop image; exercises without one keep
-their crop image. Hidden exercises are skipped; manual exercises show the
+their crop image. Each exercise is followed by the same blank working area as
+on the other sheets. Hidden exercises are skipped; manual exercises show the
 source filename and section/part below each exercise (`matematica-8-2025.pdf ·
 1.1 Probleme propuse`). Saving sheets/history is not built yet.
 
