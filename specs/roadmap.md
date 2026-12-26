@@ -14,7 +14,7 @@ Detailed specs are written one step at a time.
 | 5    | Google Forms                                                                                 | A quiz grades itself correctly                                 | See board                                                                         |
 | 6    | Website sync                                                                                 | One click brings in only new tests                             | See board                                                                         |
 | 7    | Grades 5-7 and other sources                                                                 | Each is added and searchable                                   | See board                                                                         |
-| 8    | MCP server or built-in agent                                                                 | A plain-language request produces a sheet                      | Done — built-in chat (`specs/step-5.md`); MCP deferred                              |
+| 8    | MCP server or built-in agent                                                                 | A plain-language request produces a sheet                      | Done — built-in chat (`specs/step-5.md`) and external MCP server (`specs/step-7.md`) |
 | 9    | Usage limits, invitations, hosting                                                           | An invited teacher generates a sheet online within their limit | See board                                                                         |
 
 Step 0 is complete; see `specs/step-0-results.md`.
@@ -29,5 +29,7 @@ Step 4b is complete; see `specs/step-4b.md`.
 Step 4c is complete; see `specs/step-4c.md`. Step 4 (4a–4c) is done; no
 student trial was done. Step 5 (`specs/step-5.md`, natural-language chat) is
 complete on branch `chat-sheets`; it implements the built-in agent part of
-roadmap Step 8, with external MCP deferred. Live backlog status is on the board
+roadmap Step 8, with external MCP deferred. Step 7 (`specs/step-7.md`, external
+MCP server on branch `mcp-server`) is complete and covers the external-MCP half
+of roadmap Step 8; Step 8 is done. Live backlog status is on the board
 (projects/3).

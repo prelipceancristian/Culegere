@@ -35,6 +35,7 @@ from culegere.core import (
     list_taxonomy,
     read_exercise,
 )
+from culegere.sheetstore import SheetStore
 
 ROMAN = {1: "I", 2: "II", 3: "III"}
 VIEWER = Actor("teacher")
@@ -79,6 +80,7 @@ def create_app(
 ) -> FastAPI:
     bank_dir = Path(bank_dir)
     images_root = (bank_dir / "images").resolve()
+    mcp_sheets = SheetStore(bank_dir)
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
     models = chat.get_chat_models() if chat_models is None else list(chat_models)
     if not models:
@@ -239,6 +241,17 @@ def create_app(
             request,
             "chat_sheet.html",
             {"entries": snapshot.entries},
+        )
+
+    @app.get("/sheets/mcp/{sheet_id}")
+    def mcp_sheet_page(request: Request, sheet_id: str):
+        entries = mcp_sheets.load(sheet_id)
+        if entries is None:
+            raise HTTPException(status_code=404, detail="Fișa nu a fost găsită.")
+        return templates.TemplateResponse(
+            request,
+            "mcp_sheet.html",
+            {"entries": entries},
         )
 
     @app.get("/sources")

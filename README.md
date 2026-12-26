@@ -178,6 +178,52 @@ browser session; restarting the app clears them. Persistent sheet history is
 still deferred. Chat calls are not capped or logged in `ai_calls` in this
 version.
 
+## MCP server (external chat apps)
+
+The same four read-only sheet tools are exposed as an MCP tool server, so a
+teacher can build a sheet from Claude Desktop, ChatGPT, Gemini or another MCP
+host. It is a plain tool server: no model client, no agent loop, no API key and
+no bank-editing tools. The web app must be running at `--base-url` to serve the
+saved sheets and images.
+
+Start the web app and then the MCP server over stdio (default):
+
+```
+uv run python -m culegere.webapp --bank bank
+uv run python -m culegere.mcp --bank bank --base-url http://127.0.0.1:8000
+```
+
+For a remote/browser MCP client use the HTTP/SSE transport on its own port:
+
+```
+uv run python -m culegere.mcp --transport sse --host 0.0.0.0 --port 8100 \
+  --bank bank --base-url http://127.0.0.1:8000
+```
+
+Suggested Claude Desktop configuration (replace the paths with your checkout):
+
+```json
+{
+  "mcpServers": {
+    "culegere": {
+      "command": "uv",
+      "args": [
+        "run", "--directory", "/path/to/maths-problem-creator",
+        "python", "-m", "culegere.mcp",
+        "--bank", "/path/to/maths-problem-creator/bank"
+      ]
+    }
+  }
+}
+```
+
+Saved MCP sheets are stored as standalone JSON snapshots in
+`bank/mcp_sheets/{sheet_id}.json` and served by the web app at
+`/sheets/mcp/{sheet_id}` without a session cookie. `--base-url` (or
+`CULEGERE_MCP_BASE_URL`) sets the URL prefix, default
+`http://127.0.0.1:8000`; `--max-sheet-age-days` (default 30, 0 disables) prunes
+old snapshots on save.
+
 ## Step 0 experiments
 
 Each part is runnable on its own and accepts paths as arguments:
