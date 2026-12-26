@@ -152,6 +152,12 @@ then reply to add, remove or swap exercises. The AI can only call read-only
 tools to search, select, save and export exercises; it cannot edit or delete
 anything in the bank, and unrelated requests are refused.
 
+The assistant can also generate new exercises on the same theme as bank
+examples (or a topic), with a chosen count and optional instructions for how
+they should differ. Generated exercises are rendered from LaTeX (with optional
+choices), can be saved and printed in a sheet, and are never written to the
+bank.
+
 Chat uses a **separate OpenRouter key** so its usage can be monitored on its
 own:
 
@@ -180,11 +186,16 @@ version.
 
 ## MCP server (external chat apps)
 
-The same four read-only sheet tools are exposed as an MCP tool server, so a
-teacher can build a sheet from Claude Desktop, ChatGPT, Gemini or another MCP
-host. It is a plain tool server: no model client, no agent loop, no API key and
-no bank-editing tools. The web app must be running at `--base-url` to serve the
-saved sheets and images.
+The four read-only sheet tools plus `add_generated_exercises` are exposed as an
+MCP tool server, so a teacher can build a sheet from Claude Desktop, ChatGPT,
+Gemini or another MCP host. It is a plain tool server: no model client, no agent
+loop, no API key and no bank-editing tools. The web app must be running at
+`--base-url` to serve the saved sheets and images.
+
+To add new exercises over MCP, the host's model writes them (using bank examples
+it reads through the tools) and passes them to `add_generated_exercises`. The
+server validates them, adds them to the current sheet selection and never saves
+them to the bank.
 
 Start the web app and then the MCP server over stdio (default):
 

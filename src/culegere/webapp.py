@@ -82,6 +82,7 @@ def create_app(
     images_root = (bank_dir / "images").resolve()
     mcp_sheets = SheetStore(bank_dir)
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+    templates.env.filters["format_generated_text"] = chat.format_generated_text
     models = chat.get_chat_models() if chat_models is None else list(chat_models)
     if not models:
         raise ValueError("at least one chat model is required")

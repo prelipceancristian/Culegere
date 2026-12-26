@@ -1,7 +1,15 @@
 {% for entry in entries %}
 {% set exercise = entry.exercise %}
-{% set exercise_url = "/sources/" ~ exercise.source_id ~ "/exercises/" ~ exercise.id %}
 <div class="sheet-exercise">
+  {% if exercise.generated %}
+  <div class="transcription">{{ exercise.text_latex | format_generated_text }}</div>
+  {% if exercise.choices %}
+  <ul class="choices">
+    {% for choice in exercise.choices %}<li>{{ choice }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% else %}
+  {% set exercise_url = "/sources/" ~ exercise.source_id ~ "/exercises/" ~ exercise.id %}
   <div>
     {% for image in exercise.images %}
     <a class="exercise-link" href="{{ exercise_url }}" target="_blank" rel="noopener noreferrer" title="Deschide exercițiul">
@@ -11,5 +19,6 @@
   </div>
   <div class="sheet-source">Sursa: {{ entry.source.filename }}{% if entry.source.format == "manual" and exercise.section_label %} · {{ exercise.section_label }}{% endif %}</div>
   <div class="exercise-links no-print"><a href="{{ exercise_url }}" target="_blank" rel="noopener noreferrer">Deschide exercițiul</a></div>
+  {% endif %}
 </div>
 {% endfor %}

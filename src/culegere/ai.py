@@ -341,6 +341,53 @@ Rules:
 """
 
 
+def generation_prompt(
+    examples: list[dict] | None = None,
+    topics: list[str] | None = None,
+    count: int = 1,
+    instructions: str | None = None,
+) -> str:
+    blocks: list[str] = []
+    for index, example in enumerate(examples or [], start=1):
+        lines = [f"Example {index}:"]
+        text = (example.get("text_latex") or "").strip()
+        if text:
+            lines.append(f"Text: {text}")
+        else:
+            lines.append("Text: (image-only exercise, no transcription available)")
+        choices = example.get("choices") or []
+        if choices:
+            lines.append("Choices: " + " | ".join(choices))
+        blocks.append("\n".join(lines))
+    examples_text = "\n\n".join(blocks) if blocks else "(no examples)"
+    topic_line = f"Theme topics: {', '.join(topics)}\n" if topics else ""
+    instructions_line = f"Variation instructions: {instructions}\n" if instructions else ""
+    return f"""You are creating new Romanian maths exercises for grades 5-8 for a worksheet.
+Create {count} new exercise(s) on the same theme and style, without copying the examples.
+
+{examples_text}
+
+{topic_line}{instructions_line}
+Return ONLY valid JSON with this shape:
+{{
+  "exercises": [
+    {{
+      "text_latex": "full exercise statement with LaTeX formulas and Romanian diacritics",
+      "choices": ["a) ...", "b) ..."]
+    }}
+  ]
+}}
+Rules:
+- Return exactly {count} exercise(s).
+- Write in Romanian with correct diacritics. Use LaTeX math such as $x^2+1$ inside text_latex.
+- Do not include exercise numbers, points or solutions.
+- Put sub-points (a), b), ...) on separate lines using real newlines,
+  not LaTeX line breaks outside math.
+- Include "choices" only when the examples or request call for answer choices; omit it otherwise.
+- Do not invent answers.
+"""
+
+
 def _is_number(value: object) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
@@ -432,3 +479,34 @@ def validate_typed_classification(payload: dict, valid_topic_ids: set[str]) -> l
     if not isinstance(payload, dict):
         raise AIValidationError("classification response must be an object")
     return _validate_topic_ids(payload.get("topic_ids"), valid_topic_ids)
+
+
+def validate_generation(payload: dict) -> list[dict]:
+    if not isinstance(payload, dict) or not isinstance(payload.get("exercises"), list):
+        raise AIValidationError("generation response must contain an exercises list")
+    exercises = payload["exercises"]
+    if not exercises:
+        raise AIValidationError("generation response returned no exercises")
+    if len(exercises) > 20:
+        raise AIValidationError("generation returned too many exercises")
+    result: list[dict] = []
+    for index, item in enumerate(exercises, start=1):
+        if not isinstance(item, dict):
+            raise AIValidationError(f"generated exercise {index} is not an object")
+        text = item.get("text_latex")
+        if not isinstance(text, str) or not text.strip():
+            raise AIValidationError(f"generated exercise {index} has no text_latex")
+        choices = item.get("choices", [])
+        if choices is None:
+            choices = []
+        if not isinstance(choices, list) or not all(
+            isinstance(choice, str) and choice.strip() for choice in choices
+        ):
+            raise AIValidationError(f"generated exercise {index} has invalid choices")
+        result.append(
+            {
+                "text_latex": text.strip(),
+                "choices": [choice.strip() for choice in choices],
+            }
+        )
+    return result

@@ -35,7 +35,7 @@ READER = Actor("teacher")
 DEFAULT_BASE_URL = "http://127.0.0.1:8000"
 DEFAULT_SSE_PORT = 8100
 DEFAULT_MAX_SHEET_AGE_DAYS = 30
-TOOL_NAMES = chat.TOOL_NAMES
+TOOL_NAMES = chat.MCP_TOOL_NAMES
 
 
 class _RawArguments(ArgModelBase):
@@ -94,7 +94,9 @@ def build_server(
         name="culegere",
         instructions=(
             "Culegere oferă instrumente doar pentru căutarea, selecția și salvarea "
-            "de fișe din banca de exerciții. Banca nu poate fi modificată."
+            "de fișe din banca de exerciții. Exercițiile noi pot fi adăugate în fișă "
+            "cu add_generated_exercises, dar nu sunt salvate niciodată în bancă. "
+            "Banca nu poate fi modificată."
         ),
     )
     states: dict[Any, chat.SessionState] = {}
@@ -111,6 +113,7 @@ def build_server(
                 arguments,
                 backend=store,
                 base_url=base_url,
+                allowed_names=TOOL_NAMES,
             )
         if not ok:
             raise ToolError(payload["error"])
@@ -128,13 +131,17 @@ def build_server(
     async def _export(_mcp_context: Context, **arguments: Any) -> dict:
         return _run(_mcp_context, "export_sheet", arguments)
 
+    async def _add_generated(_mcp_context: Context, **arguments: Any) -> dict:
+        return _run(_mcp_context, "add_generated_exercises", arguments)
+
     handlers = {
         "search_exercises": _search,
         "select_exercises": _select,
         "save_sheet": _save,
         "export_sheet": _export,
+        "add_generated_exercises": _add_generated,
     }
-    for definition in chat.tool_definitions():
+    for definition in chat.mcp_tool_definitions():
         function = definition["function"]
         name = function["name"]
         tool = Tool(
