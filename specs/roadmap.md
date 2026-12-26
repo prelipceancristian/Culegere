@@ -33,4 +33,8 @@ roadmap Step 8, with external MCP deferred. Step 7 (`specs/step-7.md`, external
 MCP server on branch `mcp-server`) is complete and covers the external-MCP half
 of roadmap Step 8; Step 8 is done. Feature `specs/step-8.md` (generate new
 exercises from examples, backlog #31) is implemented on branch
-`generate-exercises`. Live backlog status is on the board (projects/3).
+`generate-exercises`. Feature `specs/step-9.md` (use transcribed text in
+worksheets, backlog #32) is implemented on branch `transcribed-text-sheets`;
+it is a rendering-only feature and does not change roadmap row 9 ("Usage
+limits, invitations, hosting"). Live backlog status is on the board
+(projects/3).

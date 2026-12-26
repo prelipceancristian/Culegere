@@ -250,6 +250,21 @@ def format_generated_text(text: str) -> str:
     return "".join(parts)
 
 
+def parse_choices(raw: object) -> list[str]:
+    """Return a clean choices list from a JSON string or an existing list."""
+    if isinstance(raw, list):
+        return [choice for choice in raw if isinstance(choice, str)]
+    if not isinstance(raw, str) or not raw.strip():
+        return []
+    try:
+        parsed = json.loads(raw)
+    except (TypeError, ValueError):
+        return []
+    if not isinstance(parsed, list):
+        return []
+    return [choice for choice in parsed if isinstance(choice, str)]
+
+
 _INTERNAL_LINK_RE = re.compile(
     r"\[([^\]]+)\]\((/sources/\d+/exercises/\d+|/sheets/chat/[A-Za-z0-9_-]+)\)"
 )
@@ -338,7 +353,13 @@ def _selection_entries(state: SessionState, bank_dir: Path) -> list[dict]:
         if exercise["hidden"]:
             raise ToolError(f"Exercițiul {exercise_id} este ascuns.")
         source = sources.get(exercise["source_id"], {})
-        entries.append({"exercise": exercise, "source": source})
+        entries.append(
+            {
+                "exercise": exercise,
+                "source": source,
+                "choices": parse_choices(exercise.get("choices_json")),
+            }
+        )
     entries.sort(
         key=lambda entry: (
             entry["exercise"]["source_id"],

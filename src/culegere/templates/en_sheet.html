@@ -25,16 +25,9 @@
 
 <h2 class="no-print">Subiectul {{ roman[subject] }}, exercițiul {{ number }}</h2>
 {% if entries %}
-  {% for entry in entries %}
-  <div class="sheet-exercise">
-    <div>
-      {% for image in entry.exercise.images %}
-      <img src="/{{ image.filename }}" alt="Exercițiul {{ number }}, partea {{ image.part }}">
-      {% endfor %}
-    </div>
-    <div class="sheet-source">Sursa: {{ entry.source.filename }}</div>
-  </div>
-  {% endfor %}
+  {% set sheet_show_links = false %}
+  {% set sheet_alt_number = number %}
+  {% include "_sheet_entries.html" %}
 {% else %}
 <p>Niciun exercițiu găsit pentru această alegere.</p>
 {% endif %}
