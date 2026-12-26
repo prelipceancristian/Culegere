@@ -40,6 +40,26 @@ def test_existing_math_spans_are_preserved():
     assert str(render_transcription(raw)) == raw
 
 
+def test_markdown_table_and_bold_render_as_html():
+    raw = (
+        "Patru elevi obțin:\n\n"
+        "| Mircea | $-3\\sqrt{3}$ |\n"
+        "|---|---|\n"
+        "| Alina | $-14\\sqrt{3}$ |\n"
+        "| Nicolae | $-2\\sqrt{3}$ |\n\n"
+        "**(2p) a)** Arată că $a=3$."
+    )
+    html = str(render_transcription(raw))
+    assert '<table class="latex-table">' in html
+    assert "<td>Mircea</td><td>$-3\\sqrt{3}$</td>" in html
+    assert "<td>Alina</td><td>$-14\\sqrt{3}$</td>" in html
+    assert "<td>Nicolae</td><td>$-2\\sqrt{3}$</td>" in html
+    assert "|---|" not in html
+    assert "| Mircea |" not in html
+    assert "<strong>(2p) a)</strong>" in html
+    assert "**" not in html
+
+
 def test_visible_choices_drops_choices_already_in_transcription():
     transcription = (
         "1. Scrieți fiecare dintre mulțimile $A$, $B$, $C$:\n"

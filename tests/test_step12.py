@@ -218,20 +218,15 @@ def test_page_number_css_is_present_and_print_only(tmp_path):
     bank = _make_bank(tmp_path)
     client = TestClient(create_app(bank))
     html = client.get("/sheets/personalised/sheet?exercises=1").text
-    page_css = re.search(r"@page\s*\{(.*?)\n    \}", html, re.DOTALL)
-    assert page_css is not None
-    page_block = page_css.group(1)
 
-    # `@page` only applies to print; no screen rule renders a page number.
-    assert "@bottom-center" not in html.split("@page", 1)[0]
-    assert re.search(r"@page\s*\{[^}]*margin:\s*0\s+0\s+\d", html)
-    assert "@bottom-center" in page_block
-    assert 'content: counter(page) "/" counter(pages);' in page_block
-    assert "padding-bottom" in page_block
-    # Browser default headers/footers (date/time, URL, page number) are
-    # explicitly suppressed in the other margin boxes.
-    for box in ("@top-left", "@top-center", "@top-right", "@bottom-left", "@bottom-right"):
-        assert re.search(re.escape(box) + r"\s*\{\s*content:\s*none;\s*\}", page_block)
+    # Zero page margins suppress browser default headers/footers (date/time,
+    # URL, page number) in Chrome and Safari; the app paginates sheets itself.
+    assert re.search(r"@page\s*\{\s*size:\s*A4;\s*margin:\s*0;\s*\}", html)
+    assert ".sheet-page-footer" in html
+    assert "paginateSheets" in html
+    assert 'textContent = (index + 1) + "/" + allPages.length;' in html
+    assert "padding: 1.5cm 1.5cm 2cm" in html
+    assert "bottom: .8cm" in html
 
 
 def test_sheet_typography_css_is_present_and_scoped(tmp_path):

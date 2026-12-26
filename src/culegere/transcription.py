@@ -26,6 +26,13 @@ _TABULAR_RE = re.compile(
     re.DOTALL,
 )
 
+_MD_TABLE_RE = re.compile(
+    r"(?m)^[ \t]*\|.*\|[ \t]*\n"
+    r"[ \t]*\|?[ \t]*:?-{2,}:?[ \t]*(?:\|[ \t]*:?-{2,}:?[ \t]*)+\|?[ \t]*\n"
+    r"(?:[ \t]*\|.*\|[ \t]*(?:\n|$))*"
+)
+_BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
+
 # Commands that only make sense in math mode; a line containing one of these
 # outside math delimiters is treated as bare math and wrapped for KaTeX.
 _BARE_MATH_RE = re.compile(
@@ -128,6 +135,40 @@ def _render_tabular(body: str) -> str:
     return f'<table class="latex-table"><tbody>{"".join(rows)}</tbody></table>'
 
 
+def _split_md_row(line: str) -> list[str]:
+    row = line.strip()
+    if row.startswith("|"):
+        row = row[1:]
+    if row.endswith("|"):
+        row = row[:-1]
+    spans = _math_spans(row)
+    cells: list[str] = []
+    start = 0
+    for index, char in enumerate(row):
+        if char != "|":
+            continue
+        if any(begin <= index < end for begin, end in spans):
+            continue
+        cells.append(row[start:index].strip())
+        start = index + 1
+    cells.append(row[start:].strip())
+    return cells
+
+
+def _render_markdown_table(block: str) -> str:
+    lines = [line for line in block.splitlines() if line.strip()]
+    rows: list[str] = []
+    for line in lines:
+        if re.fullmatch(
+            r"[ \t]*\|?[ \t]*:?-{2,}:?[ \t]*(?:\|[ \t]*:?-{2,}:?[ \t]*)+\|?[ \t]*", line
+        ):
+            continue
+        cells = _split_md_row(line)
+        rendered = "".join(f"<td>{_render_rich(cell)}</td>" for cell in cells)
+        rows.append(f"<tr>{rendered}</tr>")
+    return f'<table class="latex-table"><tbody>{"".join(rows)}</tbody></table>\n'
+
+
 def _render_text_commands(line: str, stash) -> str:
     text = _replace_command(
         line, "textbf", lambda inner: stash(f"<strong>{_render_rich(inner)}</strong>")
@@ -135,6 +176,9 @@ def _render_text_commands(line: str, stash) -> str:
     text = _replace_command(text, "textit", lambda inner: stash(f"<em>{_render_rich(inner)}</em>"))
     text = _replace_command(text, "emph", lambda inner: stash(f"<em>{_render_rich(inner)}</em>"))
     text = _replace_command(text, "text", lambda inner: stash(_render_rich(inner)))
+    text = _BOLD_RE.sub(
+        lambda match: stash(f"<strong>{_render_rich(match.group(1))}</strong>"), text
+    )
     text = text.replace("\\dotfill", stash('<span class="dotfill"></span>'))
     text = _LINE_BREAK_RE.sub("\n", text)
     text = text.replace("\\%", "%")
@@ -174,9 +218,10 @@ def _render_plain(segment: str) -> str:
 
 def _render_rich(raw: str) -> str:
     stash, placeholders, prefix = _placeholder_stash()
-    # Tabular environments may contain math spans, so extract them before
-    # splitting the remaining text into math and non-math segments.
+    # Tabular environments and markdown tables may contain math spans, so
+    # extract them before splitting the remaining text into math/non-math.
     text = _TABULAR_RE.sub(lambda match: stash(_render_tabular(match.group(1))), raw)
+    text = _MD_TABLE_RE.sub(lambda match: stash(_render_markdown_table(match.group(0))), text)
     parts: list[str] = []
     cursor = 0
     for start, end in _math_spans(text):

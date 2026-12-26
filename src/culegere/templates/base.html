@@ -81,23 +81,15 @@
     @keyframes chat-spin { to { transform: rotate(360deg); } }
     button:disabled { opacity: .6; cursor: wait; }
     .error { color: #a11; }
-    @page {
-      margin: 0 0 1.6cm 0;
-      @top-left { content: none; }
-      @top-center { content: none; }
-      @top-right { content: none; }
-      @bottom-left { content: none; }
-      @bottom-center {
-        content: counter(page) "/" counter(pages);
-        font-size: 9pt;
-        color: #333;
-        padding-bottom: .4cm;
-      }
-      @bottom-right { content: none; }
-    }
+    .sheet-pages { }
+    .sheet-page { position: relative; width: 210mm; height: 297mm; box-sizing: border-box; padding: 1.5cm 1.5cm 2cm; margin: 0 auto 1rem; background: #fff; box-shadow: 0 0 6px rgba(0, 0, 0, .2); overflow: hidden; }
+    .sheet-page-footer { position: absolute; left: 0; right: 0; bottom: .8cm; text-align: center; font-size: 9pt; color: #333; }
+    @page { size: A4; margin: 0; }
     @media print {
-      body { max-width: none; padding: 1.5cm; }
+      body { max-width: none; padding: 0; }
       header, .no-print, form.picker { display: none !important; }
+      .sheet-page { margin: 0; box-shadow: none; page-break-after: always; break-after: page; }
+      .sheet-page:last-child { page-break-after: auto; break-after: auto; }
       .sheet-exercise { border-bottom: none; padding: .5rem 0 3cm; }
       .chat-message { display: none !important; border: none; padding: 0; background: none; }
       .chat-message.current-sheet { display: block !important; }
@@ -124,6 +116,98 @@
   <script defer src="/static/katex/katex.min.js"></script>
   <script defer src="/static/katex/auto-render.min.js"></script>
   <script>
+    function paginateSheets() {
+      if (document.querySelector(".sheet-pages")) return;
+      var cards = document.querySelectorAll(".chat-message.current-sheet .chat-sheet-card");
+      var groups = [];
+      if (cards.length) {
+        cards.forEach(function (card) {
+          if (card.querySelector(".sheet-exercise")) groups.push(card);
+        });
+      } else {
+        var first = document.querySelector(".sheet-header, .sheet-exercise");
+        if (first) groups.push(first.parentElement);
+      }
+      groups.forEach(paginateGroup);
+    }
+
+    function createSheetPage(pages) {
+      var page = document.createElement("div");
+      page.className = "sheet-page";
+      var footer = document.createElement("div");
+      footer.className = "sheet-page-footer";
+      footer.setAttribute("aria-hidden", "true");
+      page.appendChild(footer);
+      pages.appendChild(page);
+      return page;
+    }
+
+    function paginateGroup(container) {
+      var nodes = Array.prototype.slice.call(container.children).filter(function (el) {
+        return el.classList.contains("sheet-header") || el.classList.contains("sheet-exercise");
+      });
+      if (!nodes.length) return;
+      var pages = document.createElement("div");
+      pages.className = "sheet-pages";
+      container.insertBefore(pages, nodes[0]);
+      Array.prototype.slice.call(container.children).forEach(function (el) {
+        if (el !== pages && el.classList.contains("no-print")) {
+          container.insertBefore(el, pages);
+        }
+      });
+      var page = createSheetPage(pages);
+      var hasContent = false;
+      nodes.forEach(function (node) {
+        var footer = page.querySelector(".sheet-page-footer");
+        page.insertBefore(node, footer);
+        if (node.classList.contains("sheet-header")) {
+          hasContent = true;
+          return;
+        }
+        var rect = node.getBoundingClientRect();
+        var style = window.getComputedStyle(node);
+        var paddingBottom = parseFloat(style.paddingBottom) || 0;
+        var statementBottom = rect.top + node.offsetHeight - paddingBottom;
+        var pageRect = page.getBoundingClientRect();
+        var pageStyle = window.getComputedStyle(page);
+        var contentBottom = pageRect.top + page.clientHeight - (parseFloat(pageStyle.paddingBottom) || 0);
+        if (statementBottom > contentBottom + 1 && hasContent) {
+          page = createSheetPage(pages);
+          page.insertBefore(node, page.querySelector(".sheet-page-footer"));
+        }
+        hasContent = true;
+      });
+      var allPages = pages.querySelectorAll(".sheet-page");
+      allPages.forEach(function (p, index) {
+        p.querySelector(".sheet-page-footer").textContent = (index + 1) + "/" + allPages.length;
+      });
+    }
+
+    function whenSheetReady(callback) {
+      var images = Array.prototype.slice.call(document.querySelectorAll(".sheet-exercise img"));
+      var pending = images.filter(function (img) { return !img.complete; });
+      var afterFonts = function () {
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(callback);
+        } else {
+          callback();
+        }
+      };
+      if (!pending.length) {
+        afterFonts();
+        return;
+      }
+      var remaining = pending.length;
+      pending.forEach(function (img) {
+        var done = function () {
+          remaining -= 1;
+          if (remaining === 0) afterFonts();
+        };
+        img.addEventListener("load", done);
+        img.addEventListener("error", done);
+      });
+    }
+
     window.addEventListener("DOMContentLoaded", function () {
       if (window.renderMathInElement) {
         renderMathInElement(document.body, {
@@ -137,6 +221,7 @@
           ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code"]
         });
       }
+      whenSheetReady(paginateSheets);
     });
   </script>
 </body>
