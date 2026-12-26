@@ -13,6 +13,7 @@ from __future__ import annotations
 import html
 import itertools
 import re
+import unicodedata
 
 from markupsafe import Markup
 
@@ -191,3 +192,32 @@ def render_transcription(text: str | None) -> Markup:
     if not text:
         return Markup("")
     return Markup(_render_rich(text))
+
+
+def _normalize_for_compare(text: str) -> str:
+    text = unicodedata.normalize("NFKC", text)
+    text = re.sub(r"\(\s*\d+\s*p\s*\)", "", text)
+    text = re.sub(r"\\[a-zA-Z]+", "", text)
+    text = re.sub(r"[^0-9A-Za-zăâîșțĂÂÎȘȚ]+", "", text)
+    return text.lower()
+
+
+def visible_choices(choices: list[str] | None, transcription: str | None) -> list[str]:
+    """Drop choices that are already written inside the transcription.
+
+    AI transcriptions often include the sub-points (a, b, c) verbatim, while
+    ``choices_json`` stores the same sub-points; rendering both duplicates them
+    on the sheet. If every choice is already present in the transcription,
+    return an empty list; otherwise keep the choices as they are.
+    """
+    if not choices:
+        return []
+    cleaned = [choice for choice in choices if isinstance(choice, str) and choice.strip()]
+    if not cleaned:
+        return []
+    if not transcription:
+        return cleaned
+    normalized = _normalize_for_compare(transcription)
+    if normalized and all(_normalize_for_compare(choice) in normalized for choice in cleaned):
+        return []
+    return cleaned

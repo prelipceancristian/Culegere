@@ -81,15 +81,21 @@
     @keyframes chat-spin { to { transform: rotate(360deg); } }
     button:disabled { opacity: .6; cursor: wait; }
     .error { color: #a11; }
-    @media print {
-      @page {
-        margin: 0 0 1.4cm 0;
-        @bottom-center {
-          content: counter(page) " / " counter(pages);
-          font-size: 9pt;
-          color: #333;
-        }
+    @page {
+      margin: 0 0 1.6cm 0;
+      @top-left { content: none; }
+      @top-center { content: none; }
+      @top-right { content: none; }
+      @bottom-left { content: none; }
+      @bottom-center {
+        content: counter(page) "/" counter(pages);
+        font-size: 9pt;
+        color: #333;
+        padding-bottom: .4cm;
       }
+      @bottom-right { content: none; }
+    }
+    @media print {
       body { max-width: none; padding: 1.5cm; }
       header, .no-print, form.picker { display: none !important; }
       .sheet-exercise { border-bottom: none; padding: .5rem 0 3cm; }

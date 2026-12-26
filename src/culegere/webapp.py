@@ -84,6 +84,7 @@ def create_app(
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
     templates.env.filters["format_generated_text"] = chat.format_generated_text
     templates.env.filters["render_transcription"] = transcription.render_transcription
+    templates.env.filters["visible_choices"] = transcription.visible_choices
     templates.env.filters["parse_choices"] = chat.parse_choices
     models = chat.get_chat_models() if chat_models is None else list(chat_models)
     if not models:

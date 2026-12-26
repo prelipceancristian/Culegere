@@ -1,4 +1,4 @@
-from culegere.transcription import render_transcription
+from culegere.transcription import render_transcription, visible_choices
 
 
 def test_text_commands_and_tabular_render_as_html():
@@ -38,3 +38,24 @@ def test_dotfill_and_line_breaks():
 def test_existing_math_spans_are_preserved():
     raw = "Calculează $\\frac{1}{2}+\\frac{1}{4}$."
     assert str(render_transcription(raw)) == raw
+
+
+def test_visible_choices_drops_choices_already_in_transcription():
+    transcription = (
+        "1. Scrieți fiecare dintre mulțimile $A$, $B$, $C$:\n"
+        "a. $A=\\{0,1,8,27,64,125\\}$;\n"
+        "b. $B=\\{6,12,18,24,30\\}$;\n"
+        "c. $C=\\{-30,-25,-20,-15\\}$."
+    )
+    choices = [
+        "a) $A=\\{0,1,8,27,64,125\\}$",
+        "b) $B=\\{6,12,18,24,30\\}$",
+        "c) $C=\\{-30,-25,-20,-15\\}$",
+    ]
+    assert visible_choices(choices, transcription) == []
+
+
+def test_visible_choices_keeps_real_answer_options():
+    transcription = "Rezultatul calculului $12^2$ este egal cu:"
+    choices = ["a) 144", "b) -144", "c) 81", "d) -63"]
+    assert visible_choices(choices, transcription) == choices

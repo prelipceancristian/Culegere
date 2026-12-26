@@ -182,7 +182,7 @@ def test_chat_sheet_shared_header_and_numbering(tmp_path):
     sheet_url = re.findall(r"/sheets/chat/[A-Za-z0-9_-]+", response.text)[0]
     sheet = client.get(sheet_url)
     assert sheet.status_code == 200
-    _assert_shared_header(sheet.text, "Fișă generată în chat", 2)
+    _assert_shared_header(sheet.text, "Fișă de lucru", 2)
     assert _numbers(sheet.text) == [1, 2]
 
 
@@ -209,7 +209,7 @@ def test_mcp_sheet_shared_header_and_continuous_numbering_including_generated(tm
     web = TestClient(create_app(bank))
     page = web.get(f"/sheets/mcp/{saved['sheet_id']}")
     assert page.status_code == 200
-    _assert_shared_header(page.text, "Fișă Culegere", 3)
+    _assert_shared_header(page.text, "Fișă de lucru", 3)
     # Bank and generated entries share one sequential 1..N numbering.
     assert _numbers(page.text) == [1, 2, 3]
 
@@ -218,17 +218,20 @@ def test_page_number_css_is_present_and_print_only(tmp_path):
     bank = _make_bank(tmp_path)
     client = TestClient(create_app(bank))
     html = client.get("/sheets/personalised/sheet?exercises=1").text
-    screen_css = html.split("@media print", 1)[0]
-    print_css = html.split("@media print", 1)[1]
+    page_css = re.search(r"@page\s*\{(.*?)\n    \}", html, re.DOTALL)
+    assert page_css is not None
+    page_block = page_css.group(1)
 
-    assert "@bottom-center" not in screen_css
-    assert re.search(r"@page\s*\{", print_css)
-    # The footer renders in the page-margin area, so `@page` must reserve a
-    # non-zero bottom margin (a bare `margin: 0` collapses the margin box).
-    assert re.search(r"@page\s*\{[^}]*margin:\s*0\s+0\s+\d", print_css)
-    assert "@bottom-center" in print_css
-    assert "counter(page)" in print_css
-    assert "counter(pages)" in print_css
+    # `@page` only applies to print; no screen rule renders a page number.
+    assert "@bottom-center" not in html.split("@page", 1)[0]
+    assert re.search(r"@page\s*\{[^}]*margin:\s*0\s+0\s+\d", html)
+    assert "@bottom-center" in page_block
+    assert 'content: counter(page) "/" counter(pages);' in page_block
+    assert "padding-bottom" in page_block
+    # Browser default headers/footers (date/time, URL, page number) are
+    # explicitly suppressed in the other margin boxes.
+    for box in ("@top-left", "@top-center", "@top-right", "@bottom-left", "@bottom-right"):
+        assert re.search(re.escape(box) + r"\s*\{\s*content:\s*none;\s*\}", page_block)
 
 
 def test_sheet_typography_css_is_present_and_scoped(tmp_path):

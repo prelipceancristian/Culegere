@@ -7,9 +7,10 @@
     <div class="sheet-statement-body">
       {% if exercise.generated %}
       <div class="transcription">{{ exercise.text_latex | render_transcription }}</div>
-      {% if exercise.choices %}
+      {% set choices = exercise.choices | visible_choices(exercise.text_latex) %}
+      {% if choices %}
       <ul class="choices">
-        {% for choice in exercise.choices %}<li>{{ choice | render_transcription }}</li>{% endfor %}
+        {% for choice in choices %}<li>{{ choice | render_transcription }}</li>{% endfor %}
       </ul>
       {% endif %}
       {% else %}
@@ -17,7 +18,7 @@
       {% set transcription = (exercise.transcription_latex or "") | trim %}
       {% if transcription %}
       <div class="transcription">{{ exercise.transcription_latex | render_transcription }}</div>
-      {% set choices = entry.choices if entry.choices is defined else (exercise.choices_json | parse_choices) %}
+      {% set choices = (entry.choices if entry.choices is defined else (exercise.choices_json | parse_choices)) | visible_choices(exercise.transcription_latex) %}
       {% if choices %}
       <ul class="choices">
         {% for choice in choices %}<li>{{ choice | render_transcription }}</li>{% endfor %}
