@@ -83,6 +83,7 @@ def create_app(
     mcp_sheets = SheetStore(bank_dir)
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
     templates.env.filters["format_generated_text"] = chat.format_generated_text
+    templates.env.filters["parse_choices"] = chat.parse_choices
     models = chat.get_chat_models() if chat_models is None else list(chat_models)
     if not models:
         raise ValueError("at least one chat model is required")
@@ -340,7 +341,11 @@ def create_app(
             exercise_number=number_id,
         )
         entries = [
-            {"exercise": exercise, "source": sources[exercise["source_id"]]}
+            {
+                "exercise": exercise,
+                "source": sources[exercise["source_id"]],
+                "choices": chat.parse_choices(exercise.get("choices_json")),
+            }
             for exercise in exercises
         ]
         return templates.TemplateResponse(
@@ -375,7 +380,11 @@ def create_app(
             )
             sources = {source["id"]: source for source in list_sources(VIEWER, bank_dir)}
             entries = [
-                {"exercise": exercise, "source": sources[exercise["source_id"]]}
+                {
+                    "exercise": exercise,
+                    "source": sources[exercise["source_id"]],
+                    "choices": chat.parse_choices(exercise.get("choices_json")),
+                }
                 for exercise in exercises
             ]
         return templates.TemplateResponse(
@@ -407,7 +416,13 @@ def create_app(
                 continue
             if exercise["hidden"]:
                 continue
-            entries.append({"exercise": exercise, "source": sources[exercise["source_id"]]})
+            entries.append(
+                {
+                    "exercise": exercise,
+                    "source": sources[exercise["source_id"]],
+                    "choices": chat.parse_choices(exercise.get("choices_json")),
+                }
+            )
         entries.sort(
             key=lambda entry: (
                 entry["exercise"]["source_id"],

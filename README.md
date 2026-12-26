@@ -130,7 +130,9 @@ internet access to render maths.
 
 In the web app open **Evaluare Națională**, choose a subject (I/II/III) and an exercise
 number (1–6). The sheet stacks that exercise from every source, with the source
-filename below each one. Use the **Tipărește** button or the browser's print
+filename below each one. Exercises with a transcription render their LaTeX text
+(and choices, when present) instead of the crop image; exercises without one
+keep their crop image. Use the **Tipărește** button or the browser's print
 function (with "Save as PDF") to export; hidden exercises and answers are not
 included.
 
@@ -140,8 +142,10 @@ In the web app open **Fișe personalizate** (`/sheets/personalised`). Tick one
 or more topics (grouped by grade and unit), press **Arată exercițiile**, untick
 any exercises you do not want, then **Creează fișa**. The result is a
 print-ready page: use **Tipărește** or the browser's print function ("Save as
-PDF") to export it. Hidden exercises are skipped; manual exercises show the
-source filename and section/part below each image (`matematica-8-2025.pdf ·
+PDF") to export it. Exercises with a transcription render their LaTeX text (and
+choices, when present) instead of the crop image; exercises without one keep
+their crop image. Hidden exercises are skipped; manual exercises show the
+source filename and section/part below each exercise (`matematica-8-2025.pdf ·
 1.1 Probleme propuse`). Saving sheets/history is not built yet.
 
 ## Chat sheets (natural language)
@@ -156,7 +160,9 @@ The assistant can also generate new exercises on the same theme as bank
 examples (or a topic), with a chosen count and optional instructions for how
 they should differ. Generated exercises are rendered from LaTeX (with optional
 choices), can be saved and printed in a sheet, and are never written to the
-bank.
+bank. Bank exercises with a transcription are also rendered from their LaTeX
+text (and choices, when present) on chat and MCP sheets, falling back to their
+crop images when no transcription exists.
 
 Chat uses a **separate OpenRouter key** so its usage can be monitored on its
 own:
