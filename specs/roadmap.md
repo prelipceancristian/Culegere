@@ -31,5 +31,6 @@ student trial was done. Step 5 (`specs/step-5.md`, natural-language chat) is
 complete on branch `chat-sheets`; it implements the built-in agent part of
 roadmap Step 8, with external MCP deferred. Step 7 (`specs/step-7.md`, external
 MCP server on branch `mcp-server`) is complete and covers the external-MCP half
-of roadmap Step 8; Step 8 is done. Live backlog status is on the board
-(projects/3).
+of roadmap Step 8; Step 8 is done. Feature `specs/step-8.md` (generate new
+exercises from examples, backlog #31) is implemented on branch
+`generate-exercises`. Live backlog status is on the board (projects/3).

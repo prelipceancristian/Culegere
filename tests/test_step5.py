@@ -550,6 +550,7 @@ def test_chat_home_has_model_selector_and_allowed_tools(tmp_path, monkeypatch):
         "select_exercises",
         "save_sheet",
         "export_sheet",
+        "generate_exercises",
     ]
     system_prompt = fake.calls[0]["messages"][0]["content"]
     assert "refuză politicos" in system_prompt

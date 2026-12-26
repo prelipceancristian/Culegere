@@ -152,14 +152,17 @@ def test_tool_surface_matches_chat_schemas(tmp_path):
         "select_exercises",
         "save_sheet",
         "export_sheet",
+        "add_generated_exercises",
     ]
-    definitions = {item["function"]["name"]: item["function"] for item in chat.tool_definitions()}
+    definitions = {
+        item["function"]["name"]: item["function"] for item in chat.mcp_tool_definitions()
+    }
     for tool in tools:
         definition = definitions[tool.name]
         assert tool.description == definition["description"]
         assert tool.input_schema == definition["parameters"]
     assert mcp.READER == core.Actor("teacher")
-    assert mcp.TOOL_NAMES == chat.TOOL_NAMES
+    assert mcp.TOOL_NAMES == chat.MCP_TOOL_NAMES
 
 
 def test_mcp_module_has_no_ai_or_bank_write_dependencies():
@@ -390,6 +393,7 @@ def test_stdio_transport_initialize_list_and_search(tmp_path):
                 "select_exercises",
                 "save_sheet",
                 "export_sheet",
+                "add_generated_exercises",
             ]
             result = await client.call_tool("search_exercises", {"topic_ids": ["T36"], "limit": 3})
             assert not result.is_error
@@ -454,6 +458,7 @@ def test_sse_transport_full_sequence(tmp_path):
                         "select_exercises",
                         "save_sheet",
                         "export_sheet",
+                        "add_generated_exercises",
                     ]
                     search = await session.call_tool(
                         "search_exercises", {"topic_ids": ["T36"], "limit": 5}
