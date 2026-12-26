@@ -346,6 +346,8 @@ def generation_prompt(
     topics: list[str] | None = None,
     count: int = 1,
     instructions: str | None = None,
+    item_type: str | None = None,
+    answer: object = None,
 ) -> str:
     blocks: list[str] = []
     for index, example in enumerate(examples or [], start=1):
@@ -362,29 +364,58 @@ def generation_prompt(
     examples_text = "\n\n".join(blocks) if blocks else "(no examples)"
     topic_line = f"Theme topics: {', '.join(topics)}\n" if topics else ""
     instructions_line = f"Variation instructions: {instructions}\n" if instructions else ""
+    type_line = f"Requested exercise type for every exercise: {item_type}.\n" if item_type else ""
+    answer_requested = answer is not None and answer is not False
+    if answer_requested:
+        if isinstance(answer, dict):
+            answer_line = (
+                "Use this requested correct answer for every exercise: "
+                + json.dumps(answer, ensure_ascii=False)
+                + "\n"
+            )
+        else:
+            answer_line = "Include the correct answer for every exercise.\n"
+    else:
+        answer_line = ""
+    item_type_field = f'\n      "item_type": "{item_type}",' if item_type else ""
+    answer_field = '\n      "answer": {...}' if answer_requested else ""
+    type_rule = (
+        f'Every exercise must include "item_type": "{item_type}".'
+        if item_type
+        else 'Include "item_type" only if a type is requested; otherwise omit it.'
+    )
+    answer_rule = (
+        '- Include "answer" matching item_type: "single_choice" uses '
+        '{"letter": "b"}, "multiple_choice" uses {"letters": ["a", "c"]}, '
+        '"true_false" uses {"value": true}, "written" uses {"text": "..."}.'
+        if answer_requested
+        else '- Do not invent answers; omit "answer".'
+    )
     return f"""You are creating new Romanian maths exercises for grades 5-8 for a worksheet.
 Create {count} new exercise(s) on the same theme and style, without copying the examples.
 
 {examples_text}
 
-{topic_line}{instructions_line}
+{topic_line}{instructions_line}{type_line}{answer_line}
 Return ONLY valid JSON with this shape:
 {{
   "exercises": [
     {{
       "text_latex": "full exercise statement with LaTeX formulas and Romanian diacritics",
-      "choices": ["a) ...", "b) ..."]
+      "choices": ["a) ...", "b) ..."]{item_type_field}{answer_field}
     }}
   ]
 }}
 Rules:
 - Return exactly {count} exercise(s).
 - Write in Romanian with correct diacritics. Use LaTeX math such as $x^2+1$ inside text_latex.
-- Do not include exercise numbers, points or solutions.
+- Do not include exercise numbers or points.
 - Put sub-points (a), b), ...) on separate lines using real newlines,
   not LaTeX line breaks outside math.
-- Include "choices" only when the examples or request call for answer choices; omit it otherwise.
-- Do not invent answers.
+- Include "choices" only when the examples, request or item_type call for answer choices;
+  omit it otherwise.
+- {type_rule}
+{answer_rule}
 """
 
 
@@ -481,7 +512,13 @@ def validate_typed_classification(payload: dict, valid_topic_ids: set[str]) -> l
     return _validate_topic_ids(payload.get("topic_ids"), valid_topic_ids)
 
 
-def validate_generation(payload: dict) -> list[dict]:
+def validate_generation(
+    payload: dict,
+    *,
+    requested_item_type: str | None = None,
+) -> list[dict]:
+    from culegere import core
+
     if not isinstance(payload, dict) or not isinstance(payload.get("exercises"), list):
         raise AIValidationError("generation response must contain an exercises list")
     exercises = payload["exercises"]
@@ -503,10 +540,33 @@ def validate_generation(payload: dict) -> list[dict]:
             isinstance(choice, str) and choice.strip() for choice in choices
         ):
             raise AIValidationError(f"generated exercise {index} has invalid choices")
-        result.append(
-            {
-                "text_latex": text.strip(),
-                "choices": [choice.strip() for choice in choices],
-            }
-        )
+        cleaned_choices = [choice.strip() for choice in choices]
+        raw_type = item.get("item_type")
+        try:
+            if raw_type is None:
+                item_type = core.validate_item_type(requested_item_type)
+            else:
+                item_type = core.validate_item_type(raw_type)
+        except ValueError as exc:
+            raise AIValidationError(f"generated exercise {index} has invalid item_type") from exc
+        if requested_item_type is not None and item_type != requested_item_type:
+            raise AIValidationError(
+                f"generated exercise {index} does not match requested item_type"
+            )
+        raw_answer = item.get("answer")
+        try:
+            answer = core.validate_answer(item_type, raw_answer, cleaned_choices)
+        except ValueError as exc:
+            raise AIValidationError(
+                f"generated exercise {index} has invalid answer: {exc}"
+            ) from exc
+        entry: dict = {
+            "text_latex": text.strip(),
+            "choices": cleaned_choices,
+        }
+        if item_type is not None:
+            entry["item_type"] = item_type
+        if answer is not None:
+            entry["answer"] = answer
+        result.append(entry)
     return result

@@ -51,5 +51,10 @@ print-oriented typeface while the app chrome keeps its system-ui stack. Feature 
 (MCP server notices when the local web app is stopped) is implemented: MCP
 `save_sheet` and `export_sheet` probe `{base_url}/` (2 s timeout) before writing
 or returning a URL and raise a clear Romanian error when the app is not running;
-the built-in chat and search/select tools are unchanged. Live backlog status is
-on the board (projects/3).
+the built-in chat and search/select tools are unchanged. Feature `specs/step-14.md`
+(exercise types and correct answers, schema v4) is implemented: exercises gain a
+nullable `item_type` and `answer_json`, typed import/edit/generation/MCP carry
+types and answers, the web app shows Romanian type badges and labels, and a
+separate printable answer key ("barem") is available for chat and MCP sheets
+without changing the exercise sheet. Live backlog status is on the board
+(projects/3).

@@ -131,6 +131,9 @@ def build_server(
     async def _export(_mcp_context: Context, **arguments: Any) -> dict:
         return _run(_mcp_context, "export_sheet", arguments)
 
+    async def _export_answer_key(_mcp_context: Context, **arguments: Any) -> dict:
+        return _run(_mcp_context, "export_answer_key", arguments)
+
     async def _add_generated(_mcp_context: Context, **arguments: Any) -> dict:
         return _run(_mcp_context, "add_generated_exercises", arguments)
 
@@ -139,6 +142,7 @@ def build_server(
         "select_exercises": _select,
         "save_sheet": _save,
         "export_sheet": _export,
+        "export_answer_key": _export_answer_key,
         "add_generated_exercises": _add_generated,
     }
     for definition in chat.mcp_tool_definitions():

@@ -27,8 +27,10 @@ from starlette.concurrency import run_in_threadpool
 
 from culegere import ai, chat, transcription
 from culegere.core import (
+    ITEM_TYPE_LABELS,
     Actor,
     NotFound,
+    answer_key_text,
     list_exercises,
     list_exercises_by_topics,
     list_sources,
@@ -86,6 +88,8 @@ def create_app(
     templates.env.filters["render_transcription"] = transcription.render_transcription
     templates.env.filters["visible_choices"] = transcription.visible_choices
     templates.env.filters["parse_choices"] = chat.parse_choices
+    templates.env.filters["answer_key_text"] = answer_key_text
+    templates.env.globals["ITEM_TYPE_LABELS"] = ITEM_TYPE_LABELS
     models = chat.get_chat_models() if chat_models is None else list(chat_models)
     if not models:
         raise ValueError("at least one chat model is required")
@@ -232,6 +236,16 @@ def create_app(
                 session.reset()
         return _redirect_home(token)
 
+    def _answer_key_response(request: Request, entries: list[dict], back_url: str):
+        return templates.TemplateResponse(
+            request,
+            "answer_key.html",
+            {
+                "entries": entries,
+                "back_url": back_url,
+            },
+        )
+
     @app.get("/sheets/chat/{sheet_id}")
     def chat_sheet_page(request: Request, sheet_id: str):
         session = _existing_session(request)
@@ -241,22 +255,44 @@ def create_app(
             snapshot = session.state.snapshots.get(sheet_id)
         if snapshot is None:
             raise HTTPException(status_code=404, detail="Fișa nu a fost găsită.")
+        if request.query_params.get("answer_key") == "true":
+            return _answer_key_response(request, snapshot.entries, f"/sheets/chat/{sheet_id}")
         return templates.TemplateResponse(
             request,
             "chat_sheet.html",
             {"entries": snapshot.entries},
         )
 
+    @app.get("/sheets/chat/{sheet_id}/barem")
+    def chat_answer_key_page(request: Request, sheet_id: str):
+        session = _existing_session(request)
+        if session is None:
+            raise HTTPException(status_code=404, detail="Fișa nu a fost găsită.")
+        with session.lock:
+            snapshot = session.state.snapshots.get(sheet_id)
+        if snapshot is None:
+            raise HTTPException(status_code=404, detail="Fișa nu a fost găsită.")
+        return _answer_key_response(request, snapshot.entries, f"/sheets/chat/{sheet_id}")
+
     @app.get("/sheets/mcp/{sheet_id}")
     def mcp_sheet_page(request: Request, sheet_id: str):
         entries = mcp_sheets.load(sheet_id)
         if entries is None:
             raise HTTPException(status_code=404, detail="Fișa nu a fost găsită.")
+        if request.query_params.get("answer_key") == "true":
+            return _answer_key_response(request, entries, f"/sheets/mcp/{sheet_id}")
         return templates.TemplateResponse(
             request,
             "mcp_sheet.html",
             {"entries": entries},
         )
+
+    @app.get("/sheets/mcp/{sheet_id}/barem")
+    def mcp_answer_key_page(request: Request, sheet_id: str):
+        entries = mcp_sheets.load(sheet_id)
+        if entries is None:
+            raise HTTPException(status_code=404, detail="Fișa nu a fost găsită.")
+        return _answer_key_response(request, entries, f"/sheets/mcp/{sheet_id}")
 
     @app.get("/sources")
     def sources_page(request: Request):

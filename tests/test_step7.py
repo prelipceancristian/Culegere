@@ -152,6 +152,7 @@ def test_tool_surface_matches_chat_schemas(tmp_path):
         "select_exercises",
         "save_sheet",
         "export_sheet",
+        "export_answer_key",
         "add_generated_exercises",
     ]
     definitions = {
@@ -393,6 +394,7 @@ def test_stdio_transport_initialize_list_and_search(tmp_path):
                 "select_exercises",
                 "save_sheet",
                 "export_sheet",
+                "export_answer_key",
                 "add_generated_exercises",
             ]
             result = await client.call_tool("search_exercises", {"topic_ids": ["T36"], "limit": 3})
@@ -458,6 +460,7 @@ def test_sse_transport_full_sequence(tmp_path, live_base_url):
                         "select_exercises",
                         "save_sheet",
                         "export_sheet",
+                        "export_answer_key",
                         "add_generated_exercises",
                     ]
                     search = await session.call_tool(

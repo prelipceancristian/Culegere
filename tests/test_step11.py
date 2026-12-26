@@ -258,4 +258,4 @@ def test_detail_page_keeps_all_images_and_transcription(tmp_path):
     assert "Calculează $\\frac{1}{2}+\\frac{1}{4}$." in text
 
     with Database(bank) as db:
-        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 3
+        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 4

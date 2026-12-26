@@ -15,7 +15,7 @@ from pathlib import Path
 DB_FILENAME = "culegere.sqlite3"
 ORIGINALS_DIR = "originals"
 IMAGES_DIR = "images"
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 TAXONOMY_PATH = Path(__file__).resolve().parents[2] / "specs" / "taxonomy.json"
 
 SCHEMA = """
@@ -43,6 +43,8 @@ CREATE TABLE exercises (
     answer_kind TEXT CHECK (answer_kind IN ('letter', 'image')),
     answer_letter TEXT,
     answer_image_file TEXT,
+    item_type TEXT,
+    answer_json TEXT,
     edited_by_user INTEGER NOT NULL DEFAULT 0 CHECK (edited_by_user IN (0, 1)),
     hidden INTEGER NOT NULL DEFAULT 0 CHECK (hidden IN (0, 1)),
     created_at TEXT NOT NULL,
@@ -113,6 +115,8 @@ EXERCISE_FIELDS = {
     "answer_kind",
     "answer_letter",
     "answer_image_file",
+    "item_type",
+    "answer_json",
     "section_label",
     "position",
     "edited_by_user",
@@ -162,6 +166,9 @@ class Database:
             )
         elif version == 2:
             self._migrate_v2_to_v3()
+            self._migrate_v3_to_v4()
+        elif version == 3:
+            self._migrate_v3_to_v4()
         elif version > SCHEMA_VERSION:
             self.close()
             raise UnsupportedSchema(f"database schema version {version} is newer than supported")
@@ -199,6 +206,12 @@ class Database:
                 self.conn.execute("PRAGMA user_version = 3")
         finally:
             self.conn.execute("PRAGMA foreign_keys = ON")
+
+    def _migrate_v3_to_v4(self) -> None:
+        with self.transaction():
+            self.conn.execute("ALTER TABLE exercises ADD COLUMN item_type TEXT")
+            self.conn.execute("ALTER TABLE exercises ADD COLUMN answer_json TEXT")
+            self.conn.execute("PRAGMA user_version = 4")
 
     def _seed_taxonomy(self) -> None:
         path = TAXONOMY_PATH
@@ -366,6 +379,8 @@ class Database:
         number_label: str | None = None,
         transcription_latex: str | None = None,
         choices_json: str | None = None,
+        item_type: str | None = None,
+        answer_json: str | None = None,
     ) -> int:
         if position is None and subject is not None and exercise_number is not None:
             position = (subject - 1) * 6 + exercise_number
@@ -375,9 +390,10 @@ class Database:
                 source_id, subject, exercise_number, position, section_label, number_label,
                 transcription_latex, choices_json,
                 answer_kind, answer_letter, answer_image_file,
+                item_type, answer_json,
                 created_at, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 source_id,
@@ -391,6 +407,8 @@ class Database:
                 answer_kind,
                 answer_letter,
                 answer_image_file,
+                item_type,
+                answer_json,
                 created_at,
                 updated_at,
             ),
