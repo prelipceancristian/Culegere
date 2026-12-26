@@ -223,6 +223,9 @@ def test_page_number_css_is_present_and_print_only(tmp_path):
 
     assert "@bottom-center" not in screen_css
     assert re.search(r"@page\s*\{", print_css)
+    # The footer renders in the page-margin area, so `@page` must reserve a
+    # non-zero bottom margin (a bare `margin: 0` collapses the margin box).
+    assert re.search(r"@page\s*\{[^}]*margin:\s*0\s+0\s+\d", print_css)
     assert "@bottom-center" in print_css
     assert "counter(page)" in print_css
     assert "counter(pages)" in print_css
