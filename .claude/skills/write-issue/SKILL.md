@@ -48,47 +48,63 @@ the user asks.
    picked up.
 3. Show the complete draft: title, label, board column, priority (PBI only) and
    body. Stop and ask: **"Does this look right? Approve it, or tell me what to
-   change."** Never call `gh issue create` before a clear approval.
-4. On approval, create the issue and put it on the board:
+   change."** Never call `issue_write` before a clear approval.
+4. On approval, create the issue and put it on the board with the **GitHub MCP
+   server** tools (do not call `gh`):
 
-   ```sh
-   gh issue create --repo prelipceancristian/Culegere \
-     --title "<title>" \
-     --label pbi \
-     --body "<body>"
+   ```js
+   issue_write({
+     method: "create",
+     owner: "prelipceancristian",
+     repo: "Culegere",
+     title: "<title>",
+     labels: ["pbi"], // ["idea"] for an idea
+     body: "<body>"
+   })
    ```
 
-   Use `--label idea` for an idea. Take the issue URL from the output, then add
-   it to project 3 and record its item id:
+   Take the issue number/URL from the result, then add it to project 3:
 
-   ```sh
-   gh project item-add 3 --owner prelipceancristian \
-     --url "<issue-url>" --format json
+   ```js
+   projects_write({
+     method: "add_project_item",
+     owner: "prelipceancristian",
+     project_number: 3,
+     item_type: "issue",
+     item_owner: "prelipceancristian",
+     item_repo: "Culegere",
+     issue_number: <issue-number>
+   })
    ```
 
    Set the board column (`Not started` for a PBI, `Icebox` for an idea) and,
    for a PBI, the priority:
 
-   ```sh
-   # status (Not started f75ad846, Icebox b211329e, ...)
-   gh project item-edit --id <item-id> \
-     --project-id PVT_kwHOAjkOMs4BxCaB \
-     --field-id PVTSSF_lAHOAjkOMs4BxCaBzhu8RM8 \
-     --single-select-option-id <status-option-id>
+   ```js
+   projects_write({
+     method: "update_project_item",
+     owner: "prelipceancristian",
+     project_number: 3,
+     issue_number: <issue-number>,
+     item_owner: "prelipceancristian",
+     item_repo: "Culegere",
+     updated_field: { name: "Status", value: "Not started" }
+   })
 
-   # priority (High cd68a100, Medium 96ee732e, Low 2f0aa621)
-   gh project item-edit --id <item-id> \
-     --project-id PVT_kwHOAjkOMs4BxCaB \
-     --field-id PVTSSF_lAHOAjkOMs4BxCaBzhu8RQs \
-     --single-select-option-id <priority-option-id>
+   projects_write({
+     method: "update_project_item",
+     owner: "prelipceancristian",
+     project_number: 3,
+     issue_number: <issue-number>,
+     item_owner: "prelipceancristian",
+     item_repo: "Culegere",
+     updated_field: { name: "Priority", value: "High" }
+   })
    ```
 
-   If any id above fails, re-read them:
-
-   ```sh
-   gh project list --owner prelipceancristian --format json          # project 3 id
-   gh project field-list 3 --owner prelipceancristian --format json  # field + option ids
-   ```
+   Use `Icebox` for an idea and omit the priority update for ideas. The `{ name,
+   value }` form accepts option names. If a field name fails, inspect field
+   definitions with `projects_list` and `method: "list_project_fields"`.
 
 5. Report the created issue URL, label, board column and priority. Then stop.
    Do not start a spec, branch or implementation unless the user asks.
@@ -96,5 +112,7 @@ the user asks.
 ## Refining an existing issue
 
 If the user asks to improve an existing issue, draft the revised title and/or
-body, show it, wait for approval, then update it with `gh issue edit <number>`
-if asked. Do not change its board column or priority unless asked.
+body, show it, wait for approval, then update it with `issue_write` (`method:
+"update"`, `owner: "prelipceancristian"`, `repo: "Culegere"`, `issue_number:
+<number>`, plus the revised `title` and/or `body`) if asked. Do not change its
+board column or priority unless asked.
