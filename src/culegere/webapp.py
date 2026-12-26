@@ -25,7 +25,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
 
-from culegere import ai, chat
+from culegere import ai, chat, transcription
 from culegere.core import (
     Actor,
     NotFound,
@@ -83,6 +83,7 @@ def create_app(
     mcp_sheets = SheetStore(bank_dir)
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
     templates.env.filters["format_generated_text"] = chat.format_generated_text
+    templates.env.filters["render_transcription"] = transcription.render_transcription
     templates.env.filters["parse_choices"] = chat.parse_choices
     models = chat.get_chat_models() if chat_models is None else list(chat_models)
     if not models:

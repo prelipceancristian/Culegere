@@ -22,7 +22,7 @@
 </div>
 {% if exercise.transcription_latex %}
 <h2>Transcriere</h2>
-<div class="transcription">{{ exercise.transcription_latex }}</div>
+<div class="transcription">{{ exercise.transcription_latex | render_transcription }}</div>
 {% endif %}
 <h2>Răspuns</h2>
 {% if exercise.answer_kind == "letter" %}

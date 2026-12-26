@@ -1,0 +1,40 @@
+from culegere.transcription import render_transcription
+
+
+def test_text_commands_and_tabular_render_as_html():
+    raw = (
+        "La joc \\textbf{\\textit{matematic.}}\n\n"
+        "\\begin{tabular}{|c|c|}\n\\hline\n"
+        "Mircea & $5\\sqrt{2}$ \\\\\n\\hline\n"
+        "Alina & $4\\sqrt{6}$ \\\\\n\\hline\n"
+        "\\end{tabular}"
+    )
+    html = str(render_transcription(raw))
+    assert "<strong><em>matematic.</em></strong>" in html
+    assert "\\textbf" not in html
+    assert "\\begin{tabular}" not in html
+    assert '<table class="latex-table">' in html
+    assert "<td>Mircea</td><td>$5\\sqrt{2}$</td>" in html
+    assert "<td>Alina</td><td>$4\\sqrt{6}$</td>" in html
+    assert "&amp;" not in html
+
+
+def test_bare_math_lines_are_wrapped_for_katex():
+    raw = "M_{a} = \\frac{a+b}{2}\n\nAl doilea număr este 11"
+    html = str(render_transcription(raw))
+    assert "$M_{a} = \\frac{a+b}{2}$" in html
+    assert "Al doilea număr este 11" in html
+
+
+def test_dotfill_and_line_breaks():
+    raw = "Aria este \\dotfill $\\text{cm}^2$\\\\ a) Scrie rezultatul."
+    html = str(render_transcription(raw))
+    assert '<span class="dotfill"></span>' in html
+    assert "\\dotfill" not in html
+    assert "a) Scrie rezultatul." in html
+    assert "\n" in html
+
+
+def test_existing_math_spans_are_preserved():
+    raw = "Calculează $\\frac{1}{2}+\\frac{1}{4}$."
+    assert str(render_transcription(raw)) == raw

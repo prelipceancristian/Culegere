@@ -29,21 +29,25 @@
     form.picker { display: flex; gap: 1rem; align-items: end; flex-wrap: wrap; margin: 1rem 0; }
     form.picker label { display: flex; flex-direction: column; gap: .25rem; }
     form.picker select, form.picker button { padding: .35rem .5rem; font-size: 1rem; }
-    .sheet-exercise { padding: 1rem 0; border-bottom: 1px solid #ddd; page-break-inside: avoid; break-inside: avoid; }
+    .sheet-exercise { padding: 1rem 0 3cm; border-bottom: 1px solid #ddd; }
+    .sheet-statement { display: flex; align-items: baseline; page-break-inside: avoid; break-inside: avoid; }
+    .sheet-statement-body { flex: 1; min-width: 0; }
     .sheet-exercise img { max-width: 100%; border: 1px solid #ddd; margin: .3rem 0; }
-    .workspace { min-height: 3cm; }
     ul.choices { margin: .3rem 0 .3rem 1.4rem; padding: 0; }
     ul.choices li { margin: .1rem 0; }
     .exercise-link { display: inline-block; }
-    .sheet-source { margin-top: .4rem; font-size: .9rem; color: #555; }
+    .sheet-source { margin-top: .3rem; font-size: .75rem; color: #666; }
     .exercise-links { margin-top: .2rem; font-size: .9rem; }
     .exercise-links a { color: #0b5394; }
     .sheet-header { margin-bottom: 1rem; }
     .sheet-title { font-family: Georgia, "Times New Roman", serif; font-size: 1.5rem; font-weight: 700; margin: .2rem 0 .3rem; border-bottom: 2px solid #333; padding-bottom: .4rem; }
     .sheet-subtitle { margin: 0 0 1rem; color: #666; font-size: .95rem; }
-    .sheet-number { font-weight: 700; margin-right: .4rem; }
+    .sheet-number { flex: none; font-weight: 700; margin-right: .4rem; }
     .sheet-exercise .transcription { font-family: Georgia, "Times New Roman", serif; font-size: 1.05rem; line-height: 1.6; }
     .sheet-exercise ul.choices { font-family: Georgia, "Times New Roman", serif; }
+    .latex-table { border-collapse: collapse; margin: .4rem 0; }
+    .latex-table td { border: 1px solid #333; padding: .25rem .5rem; }
+    .dotfill { display: inline-block; min-width: 4rem; border-bottom: 1px dotted #333; }
     fieldset.topics-grade { border: 1px solid #ddd; margin: .6rem 0; padding: .5rem .8rem; }
     .topic-unit { margin: .4rem 0; }
     .topic-option { display: inline-block; margin: .1rem .7rem .1rem 0; }
@@ -88,8 +92,7 @@
       }
       body { max-width: none; padding: 1.5cm; }
       header, .no-print, form.picker { display: none !important; }
-      .sheet-exercise { border-bottom: none; padding: .5rem 0 1.5rem; }
-      .workspace { min-height: 3cm; }
+      .sheet-exercise { border-bottom: none; padding: .5rem 0 3cm; }
       .chat-message { display: none !important; border: none; padding: 0; background: none; }
       .chat-message.current-sheet { display: block !important; }
       .chat-message.current-sheet .chat-meta,
