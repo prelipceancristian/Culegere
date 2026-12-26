@@ -38,6 +38,12 @@
     .sheet-source { margin-top: .4rem; font-size: .9rem; color: #555; }
     .exercise-links { margin-top: .2rem; font-size: .9rem; }
     .exercise-links a { color: #0b5394; }
+    .sheet-header { margin-bottom: 1rem; }
+    .sheet-title { font-family: Georgia, "Times New Roman", serif; font-size: 1.5rem; font-weight: 700; margin: .2rem 0 .3rem; border-bottom: 2px solid #333; padding-bottom: .4rem; }
+    .sheet-subtitle { margin: 0 0 1rem; color: #666; font-size: .95rem; }
+    .sheet-number { font-weight: 700; margin-right: .4rem; }
+    .sheet-exercise .transcription { font-family: Georgia, "Times New Roman", serif; font-size: 1.05rem; line-height: 1.6; }
+    .sheet-exercise ul.choices { font-family: Georgia, "Times New Roman", serif; }
     fieldset.topics-grade { border: 1px solid #ddd; margin: .6rem 0; padding: .5rem .8rem; }
     .topic-unit { margin: .4rem 0; }
     .topic-option { display: inline-block; margin: .1rem .7rem .1rem 0; }
@@ -72,7 +78,12 @@
     button:disabled { opacity: .6; cursor: wait; }
     .error { color: #a11; }
     @media print {
-      @page { margin: 0; }
+      @page {
+        margin: 0;
+        @bottom-center {
+          content: counter(page) " / " counter(pages);
+        }
+      }
       body { max-width: none; padding: 1.5cm; }
       header, .no-print, form.picker { display: none !important; }
       .sheet-exercise { border-bottom: none; padding: .5rem 0 1.5rem; }

@@ -2,6 +2,7 @@
 {% for entry in entries %}
 {% set exercise = entry.exercise %}
 <div class="sheet-exercise">
+  <span class="sheet-number">{{ loop.index }}.</span>
   {% if exercise.generated %}
   <div class="transcription">{{ exercise.text_latex | format_generated_text }}</div>
   {% if exercise.choices %}

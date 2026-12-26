@@ -128,6 +128,16 @@ This listens on `0.0.0.0` and prints a link such as
 `--host 0.0.0.0`.) The KaTeX assets are served locally; the page does not need
 internet access to render maths.
 
+## Sheet format
+
+All four worksheet types (Evaluare Națională, personalised, chat and MCP) share
+one print-ready layout. Each sheet opens with a common header (sheet name plus
+the exercise count) rendered from the shared `_sheet_header.html` partial, its
+exercises are numbered sequentially 1..N by the shared `_sheet_entries.html`
+partial, and a CSS-generated "page X / Y" footer sits at the bottom of every
+printed page. The sheet content uses a serif, print-oriented typeface while the
+rest of the app keeps the system-ui stack. Answers are never rendered on sheets.
+
 ## Evaluare Națională sheets
 
 In the web app open **Evaluare Națională**, choose a subject (I/II/III) and an exercise

@@ -1,0 +1,5 @@
+{% set count = entries | length %}
+<div class="sheet-header">
+  <h1 class="sheet-title">{{ sheet_title }}</h1>
+  <p class="sheet-subtitle">{{ count }} {% if count == 1 %}exercițiu{% else %}exerciții{% endif %}</p>
+</div>
