@@ -310,3 +310,56 @@ def test_streamable_http_accepts_key_end_to_end(tmp_path, live_base_url):
         stdout, stderr = _stop_server(process)
     assert KEY not in stdout
     assert KEY not in stderr
+
+
+def _modern_tool_call(url: str, request_id: int, tool: str, arguments: dict):
+    body = {
+        "jsonrpc": "2.0",
+        "id": request_id,
+        "method": "tools/call",
+        "params": {
+            "name": tool,
+            "arguments": arguments,
+            "_meta": {
+                "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+                "io.modelcontextprotocol/clientCapabilities": {},
+            },
+        },
+    }
+    headers = {
+        "Authorization": f"Bearer {KEY}",
+        "Content-Type": "application/json",
+        "Accept": "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2026-07-28",
+        "MCP-Method": "tools/call",
+        "MCP-Name": tool,
+    }
+    status, _, text = _http_response(url, "POST", json.dumps(body).encode("utf-8"), headers)
+    return status, json.loads(text)
+
+
+def _modern_tool_result(payload: dict) -> dict:
+    assert "error" not in payload, payload
+    result = payload["result"]
+    assert not result.get("isError"), result
+    return json.loads(result["content"][0]["text"])
+
+
+def test_streamable_http_modern_stateless_keeps_selection_state(tmp_path, live_base_url):
+    process, port, _ = _start_server(tmp_path, base_url=live_base_url)
+    try:
+        url = f"http://127.0.0.1:{port}/mcp"
+        status, selected_payload = _modern_tool_call(
+            url, 1, "select_exercises", {"action": "set", "exercise_ids": [2, 3]}
+        )
+        assert status == 200, selected_payload
+        selected = _modern_tool_result(selected_payload)
+        assert selected["exercise_ids"] == [2, 3]
+
+        status, saved_payload = _modern_tool_call(url, 2, "save_sheet", {})
+        assert status == 200, saved_payload
+        saved = _modern_tool_result(saved_payload)
+        assert saved["count"] == 2
+        assert saved["url"] == f"{live_base_url}/sheets/mcp/{saved['sheet_id']}"
+    finally:
+        _stop_server(process)
