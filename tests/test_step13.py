@@ -382,6 +382,32 @@ def test_webapp_reachable_requires_2xx_response():
     assert chat._webapp_reachable(_stopped_base_url()) is False
 
 
+def test_webapp_reachable_sends_non_default_user_agent():
+    seen_user_agents: list[str | None] = []
+
+    class _AgentHandler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:  # noqa: N802 - http.server API
+            seen_user_agents.append(self.headers.get("User-Agent"))
+            self.send_response(200)
+            self.end_headers()
+
+        def log_message(self, format: str, *args: object) -> None:
+            return
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _AgentHandler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        assert chat._webapp_reachable(f"http://127.0.0.1:{port}") is True
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+    assert seen_user_agents == ["Culegere/1.0"]
+
+
 def test_bank_unchanged_by_stopped_save(tmp_path):
     bank = _make_bank(tmp_path)
     before = core.list_exercises(core.ADMIN, bank, include_hidden=True)

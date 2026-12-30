@@ -70,7 +70,8 @@ class ToolError(Exception):
 def _webapp_reachable(base_url: str) -> bool:
     """Probe the local web app home page; only a 2xx response means it is running."""
     url = base_url.rstrip("/") + "/"
-    request = urllib.request.Request(url, method="GET")
+    # Cloudflare rejects the default Python-urllib User-Agent with a 403.
+    request = urllib.request.Request(url, method="GET", headers={"User-Agent": "Culegere/1.0"})
     try:
         with urllib.request.urlopen(request, timeout=2) as response:
             return 200 <= response.status < 300
