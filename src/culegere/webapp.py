@@ -21,7 +21,7 @@ import socket
 import threading
 import time
 from pathlib import Path
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import uvicorn
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -89,6 +89,21 @@ def _verify_session_cookie(cookie: str | None, secret: str) -> bool:
 
 class _LoginRequired(Exception):
     """Raised by the login dependency for unauthenticated page requests."""
+
+
+def _safe_next(raw: str | None) -> str:
+    """Return a local path to redirect to after login, or "/" when unsafe/missing."""
+    if not raw:
+        return "/"
+    candidate = raw.strip()
+    if not candidate.startswith("/") or candidate.startswith("//") or "\\" in candidate:
+        return "/"
+    if any(ord(ch) < 32 for ch in candidate):
+        return "/"
+    parts = urlsplit(candidate)
+    if parts.scheme or parts.netloc:
+        return "/"
+    return candidate
 
 
 def _get_source(sources: list[dict], source_id: int) -> dict:
@@ -160,11 +175,21 @@ def create_app(
 
     @app.exception_handler(_LoginRequired)
     def _login_required_handler(request: Request, exc: _LoginRequired) -> RedirectResponse:
-        return RedirectResponse("/login", status_code=303)
+        target = request.url.path
+        if request.url.query:
+            target = f"{target}?{request.url.query}"
+        if target == "/":
+            return RedirectResponse("/login", status_code=303)
+        return RedirectResponse(f"/login?{urlencode({'next': target})}", status_code=303)
 
     @app.get("/login")
     def login_page(request: Request):
-        return templates.TemplateResponse(request, "login.html", {"error": None, "username": ""})
+        next_url = _safe_next(request.query_params.get("next"))
+        return templates.TemplateResponse(
+            request,
+            "login.html",
+            {"error": None, "username": "", "next": next_url if next_url != "/" else ""},
+        )
 
     @app.post("/login")
     async def login_submit(request: Request):
@@ -172,8 +197,9 @@ def create_app(
         form = parse_qs(body, keep_blank_values=True)
         username = (form.get("username") or [""])[0].strip()
         password = (form.get("password") or [""])[0]
+        next_url = _safe_next((form.get("next") or [""])[0])
         if core.verify_admin(username, password, bank_dir):
-            response = RedirectResponse("/", status_code=303)
+            response = RedirectResponse(next_url, status_code=303)
             payload = str(int(time.time()) + SESSION_LIFETIME_SECONDS)
             response.set_cookie(
                 LOGIN_COOKIE,
@@ -186,7 +212,11 @@ def create_app(
         return templates.TemplateResponse(
             request,
             "login.html",
-            {"error": "Nume de utilizator sau parolă incorecte.", "username": username},
+            {
+                "error": "Nume de utilizator sau parolă incorecte.",
+                "username": username,
+                "next": next_url if next_url != "/" else "",
+            },
         )
 
     @app.get("/logout")
