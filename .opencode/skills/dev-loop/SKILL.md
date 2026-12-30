@@ -49,6 +49,24 @@ re-imported and the OpenRouter API key added again to test AI features.
    default of "never push unless asked" *for this loop only*.
 7. **Keep changes consistent with `AGENTS.md` and project rules.**
 
+## Models
+
+Subagent model roles are **hard-coded in custom agent files**, not in text, so a
+subagent cannot silently fall back to the wrong model:
+
+- **Spec writer** — the stronger model. Spawn with the `subagent` tool,
+  `agent: "spec-writer"` (`.opencode/agents/spec-writer.md` binds
+  `model: openrouter/~deepseek/deepseek-pro-latest`).
+- **Implementer** (and any other subagent) — the faster/cheaper model. Spawn
+  with `agent: "implementer"` (`.opencode/agents/implementer.md` binds
+  `model: openrouter/~deepseek/deepseek-flash-latest`).
+
+Do **not** pass the subagent `model` argument when spawning these agents; the
+model is fixed in the agent definition. If an agent ID is unavailable, pass the
+fallback model explicitly — `openrouter/~deepseek/deepseek-pro-latest` (spec
+writer) or `openrouter/~deepseek/deepseek-flash-latest` (implementer) — and
+never leave it unset, which would inherit the orchestrator's own model.
+
 ## The main checkout
 
 All work happens in the main checkout (the original project directory). It
@@ -130,9 +148,9 @@ Create, update or close issues with `issue_write` (`method: "create"` or
 ## Loop
 
 Run these steps in order. 🛑 marks the single gate. Spawn subagents with the
-`subagent` tool, `general` agent, using the prompt templates in "Delegation
-prompts". The orchestrator keeps doing steps 1–6 until there is nothing left to
-do or the user says stop.
+`subagent` tool, using the agents and prompt templates in "Delegation prompts"
+(see "Models" for the agent/model mapping). The orchestrator keeps doing steps
+1–6 until there is nothing left to do or the user says stop.
 
 ### 1. Read the board
 
@@ -177,8 +195,8 @@ If not blocked: proceed to step 3.
 Determine the next step number N: check `specs/` for the highest existing
 `step-N.md`, add 1.
 
-Spawn a **spec-writer subagent** (template below) with the absolute repo path,
-the PBI title, the issue body and the step number N. It reads
+Spawn a **spec-writer subagent** (`agent: "spec-writer"`, template below) with
+the absolute repo path, the PBI title, the issue body and the step number N. It reads
 `specs/overview.md`, `specs/decisions.md` and any existing spec the new step
 depends on, then writes `specs/step-N.md`. It returns a short summary.
 
@@ -211,7 +229,8 @@ Once approved:
 - Make sure the checkout is on `main` and clean (`git status`). If the working
   tree is dirty, ask the user what to do before switching branches.
 - Move the card to **In Progress**.
-- Spawn the **implementer subagent** (template below) with the absolute repo
+- Spawn the **implementer subagent** (`agent: "implementer"`, template below)
+  with the absolute repo
   path, the spec path, and a feature-branch name. It creates the branch,
   implements (`implement-step` skill where available), runs tests and lint,
   reviews against the acceptance criteria (`review-step` skill or the
@@ -234,11 +253,14 @@ work, hits a blocker with no other card to take, or the user says stop.
 
 ## Delegation prompts
 
-Use these templates to spawn subagents (the `subagent` tool, `general` agent).
-Subagents run in the main checkout (the current working directory). Wait for
-each subagent's final result before proceeding.
+Use these templates to spawn subagents with the `subagent` tool. Spawn the spec
+writer with `agent: "spec-writer"` and the implementer with `agent:
+"implementer"`; their models are bound in `.opencode/agents/*.md` (see
+"Models"), so do **not** pass a `model` argument. Subagents run in the main
+checkout (the current working directory). Wait for each subagent's final result
+before proceeding.
 
-### Spec writer
+### Spec writer (agent `spec-writer`)
 
     You are writing a spec in the "Culegere" project.
 
@@ -265,7 +287,7 @@ each subagent's final result before proceeding.
     questions, and any risks or tradeoffs. Do not move board cards, create
     branches, or write code.
 
-### Implementer
+### Implementer (agent `implementer`)
 
     You are implementing an approved spec in the "Culegere" project.
 
