@@ -73,5 +73,16 @@ Streamable HTTP transport requires `Authorization: Bearer <key>`, resolved from
 `hmac.compare_digest`) via ASGI middleware that returns 401 before the MCP app
 runs, fails closed when no key is configured, and adds `--generate-key` to print
 a fresh `secrets.token_urlsafe(32)` key; stdio, SSE and the built-in web chat
-stay ungated and the web app is unchanged. Live
-backlog status is on the board (projects/3).
+stay ungated and the web app is unchanged.
+
+Feature `specs/step-18.md` (UI overhaul, backlog #11) is in progress on branch
+`pbi-11-ui-overhaul` (draft PR #76): shared `/static/app.css` and design tokens,
+active navigation, styled controls, login integrated with the shared look,
+print output (steps 10 and 12) and schema unchanged. Backlog #65 (deploy behind
+a Cloudflare Tunnel with one-command updates) is done without a step spec: the
+web app and key-gated MCP Streamable HTTP server run behind the tunnel, and
+`sync.sh` does git pull + `uv sync` + restart. Work on the board without a step
+spec yet: OAuth 2.1 for ChatGPT/Gemini MCP connectors (#73, High), taxonomy
+update and re-enrichment (#77), MCP example reading (`get_exercise`, #61),
+in-bank exercise editing (#58), and Google Forms (#10, blocked on Google Cloud
+credentials). Live backlog status is on the board (projects/3).

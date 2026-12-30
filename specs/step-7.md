@@ -51,8 +51,8 @@ Out of scope / deferred:
 - An AI agent loop, model selection, cost caps, chat logging or any OpenRouter
   dependency inside the MCP server.
 - New tools beyond the four. Persistent sheet *history/browsing UI* stays
-  PBI-13; this step only adds the minimal serve-the-sheet route.
-- Login, users, invitations, usage limits (PBI-9). Student data stays out.
+  issue #12; this step only adds the minimal serve-the-sheet route.
+- Login, users, invitations, usage limits (Step 9). Student data stays out.
 - The external apps themselves: their configuration, system prompts, model
   behaviour and whether they call the tools correctly are outside our control;
   we only define and implement the tool contract.
@@ -277,5 +277,5 @@ image server) access through the one shared `--bank` directory:
 - Existing core reads + taxonomy, the `chat.py` handlers/schemas/validation, the
   `_sheet_entries.html` partial and print CSS, and the `/images/{path}` route.
 - No dependency on `cuelgere.ai` / an OpenRouter or chat key, on the built-in
-  chat's conversation flow, on PBI-13 history/browsing, or on login/limits
-  (PBI-9) under the proposed defaults.
+  chat's conversation flow, on issue #12 history/browsing, or on login/limits
+  (Step 9) under the proposed defaults.

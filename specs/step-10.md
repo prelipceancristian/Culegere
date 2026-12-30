@@ -68,7 +68,7 @@ Out of scope / deferred:
 - Changing the bank browse/exercise pages, enrichment, or CLI.
 - Answer keys on sheets (remains a deferred item; this step only *asserts* they
   are absent).
-- Persistent sheet history (PBI-13), login/limits (PBI-9), Google Forms.
+- Persistent sheet history (issue #12), login/limits (Step 9), Google Forms.
 
 ## Design
 
@@ -156,5 +156,5 @@ Out of scope / deferred:
   inserted in that same partial so all sheet types inherit it.
 - Existing `_sheet_entries.html` partial, `base.html` print CSS, and the sheet
   routes/tests for personalised, chat, MCP and EN sheets.
-- No dependency on the bank schema, on answers being present, on PBI-13
-  history, or on login/limits (PBI-9).
+- No dependency on the bank schema, on answers being present, on issue #12
+  history, or on login/limits (Step 9).

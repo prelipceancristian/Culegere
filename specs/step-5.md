@@ -30,8 +30,8 @@ deleting exercises in the bank.
 | Chat models | The user can choose from an allowlist of models in the chat UI. All share the separate chat key. The list is configurable via `CULEGERE_CHAT_MODELS` (comma-separated OpenRouter model IDs), so it can be narrowed or reduced to one model later without code changes. |
 | Model per message | The selected model applies to the next user message; the conversation and current sheet stay intact when switching models. Each assistant message records which model produced it. |
 | Cost control | **Deferred for this step.** No per-message budget cap, no chat logging in `ai_calls`, no schema v4 migration. Keep the existing schema v3 and existing import/enrichment cost control unchanged. |
-| Conversation persistence | **In memory only**, per browser session. No conversation or sheet tables; conversations and saved snapshots are lost on server restart. Persistent history stays with PBI-13/login later. |
-| `save` semantics | Freeze a standalone snapshot in the current chat session only; persistent sheet history/browsing stays PBI-13. |
+| Conversation persistence | **In memory only**, per browser session. No conversation or sheet tables; conversations and saved snapshots are lost on server restart. Persistent history stays with issue #12/login later. |
+| `save` semantics | Freeze a standalone snapshot in the current chat session only; persistent sheet history/browsing stays issue #12. |
 
 ## Scope
 
@@ -90,8 +90,8 @@ Out of scope / deferred:
 
 - External MCP server exposing the same tools later.
 - Persistent worksheet history/browsing saved sheets across sessions/restarts
-  (PBI-13). `save_sheet` is a snapshot for the current conversation only.
-- Login/users/sessions with accounts and usage limits (PBI-9); no ownership
+  (issue #12). `save_sheet` is a snapshot for the current conversation only.
+- Login/users/sessions with accounts and usage limits (Step 9); no ownership
   model beyond the anonymous browser session.
 - Cost caps, token/cost accounting, and `ai_calls` chat logging/schema changes
   for this step.
@@ -291,7 +291,7 @@ Out of scope / deferred:
 | Separate chat key names | `CULEGERE_CHAT_API_KEY` env or `secrets/chat_openrouter_api_key.txt`; no fallback to the existing key. |
 | Cost control | Deferred for this step: no chat cost cap, no `ai_calls` chat logging, schema stays v3. |
 | Conversation storage | Server-side in-memory per browser cookie; lost on server restart; no DB table for chats/sheets. |
-| What `save` means | Freeze a standalone snapshot in the current chat session only; persistent history stays PBI-13. |
+| What `save` means | Freeze a standalone snapshot in the current chat session only; persistent history stays issue #12. |
 | Built-in web chat vs external MCP now | Built-in web chat only; external MCP deferred. |
 | Search semantics | Topic IDs are OR; optional grade and format are AND filters; hidden excluded; results in bank order; tool limit 1–50 (default 20). |
 | Sheet order and printing | Bank order as existing personalised sheets; inline in conversation plus `/sheets/chat/{sheet_id}`; browser print only. |
@@ -303,5 +303,5 @@ Out of scope / deferred:
   for the manual check; tests use injected fakes).
 - Existing bank with exercises/topics for manual check; sample-dependent tests
   skip when `samples/` is absent.
-- No dependency on PBI-13 (worksheet history), PBI-9 (logins/limits), or an
+- No dependency on issue #12 (worksheet history), Step 9 (logins/limits), or an
   external MCP server under the proposed defaults.

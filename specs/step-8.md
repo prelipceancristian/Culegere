@@ -73,7 +73,7 @@ Out of scope / deferred:
 - Extending the bank schema for item types or answers.
 - Answer keys on sheets, difficulty/notes, and AI double-checking of generated
   answers (existing deferred items).
-- Persistent sheet history (PBI-13), login/limits (PBI-9), Google Forms.
+- Persistent sheet history (issue #12), login/limits (Step 9), Google Forms.
 
 ## Design
 
@@ -211,4 +211,4 @@ with a fake client and no network.
   handlers/validation and `SnapshotBackend` seam, the `_sheet_entries.html`
   partial and KaTeX auto-render, and the OpenRouter chat client + chat key.
 - No dependency on the bank schema, on `culegere.ai`'s enrichment key, on
-  PBI-13 history, or on login/limits (PBI-9).
+  issue #12 history, or on login/limits (Step 9).
