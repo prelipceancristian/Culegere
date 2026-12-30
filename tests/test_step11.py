@@ -4,7 +4,8 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from culegere.db import Database
+from culegere import core
+from culegere.db import SCHEMA_VERSION, Database
 from culegere.webapp import create_app
 
 NOW = "2026-12-26T00:00:00+00:00"
@@ -116,6 +117,7 @@ def _make_bank(tmp_path: Path) -> Path:
         (image_dir / f"ex-{exercise_id}.png").write_bytes(b"image")
     (image_dir / "ex-1-part2.png").write_bytes(b"image part two")
     (image_dir / "answer.png").write_bytes(b"answer")
+    core.create_admin("admin", "password", bank)
     return bank
 
 
@@ -151,9 +153,10 @@ def _parse(html: str) -> _AnchorNestingParser:
     return parser
 
 
-def test_source_page_renders_transcription_first_full_width_rows(tmp_path):
+def test_source_page_renders_transcription_first_full_width_rows(tmp_path, login):
     bank = _make_bank(tmp_path)
     client = TestClient(create_app(bank))
+    login(client)
     response = client.get("/sources/1")
     assert response.status_code == 200
     text = response.text
@@ -194,9 +197,10 @@ def test_source_page_renders_transcription_first_full_width_rows(tmp_path):
     assert re.search(r"\.exercise img,\s*\.match img\s*\{[^}]*max-width:\s*100%", text)
 
 
-def test_personalised_match_list_transcription_first_with_working_checkbox(tmp_path):
+def test_personalised_match_list_transcription_first_with_working_checkbox(tmp_path, login):
     bank = _make_bank(tmp_path)
     client = TestClient(create_app(bank))
+    login(client)
     response = client.get("/sheets/personalised", params={"topics": "T36"})
     assert response.status_code == 200
     text = response.text
@@ -246,9 +250,10 @@ def test_personalised_match_list_transcription_first_with_working_checkbox(tmp_p
     assert re.search(r"\.match\s*\{[^}]*display:\s*block", text)
 
 
-def test_detail_page_keeps_all_images_and_transcription(tmp_path):
+def test_detail_page_keeps_all_images_and_transcription(tmp_path, login):
     bank = _make_bank(tmp_path)
     client = TestClient(create_app(bank))
+    login(client)
     response = client.get("/sources/1/exercises/1")
     assert response.status_code == 200
     text = response.text
@@ -258,4 +263,4 @@ def test_detail_page_keeps_all_images_and_transcription(tmp_path):
     assert "Calculează $\\frac{1}{2}+\\frac{1}{4}$." in text
 
     with Database(bank) as db:
-        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION

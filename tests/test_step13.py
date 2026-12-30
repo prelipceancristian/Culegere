@@ -1,4 +1,5 @@
 import asyncio
+import http.client
 import json
 import os
 import socket
@@ -7,6 +8,7 @@ import sys
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -62,6 +64,7 @@ def _make_bank(tmp_path: Path) -> Path:
     images.mkdir(parents=True, exist_ok=True)
     for exercise_id in (1, 2):
         (images / f"ex-{exercise_id}.png").write_bytes(b"image")
+    core.create_admin("admin", "password", bank)
     return bank
 
 
@@ -141,6 +144,31 @@ def _assert_unreachable_error(error: str) -> None:
     assert "aplicația locală" in lowered
     assert "nu a fost salvată" in lowered
     assert "pornește aplicația" in lowered
+
+
+def _login_cookie(base_url: str, username: str, password: str) -> str:
+    data = urllib.parse.urlencode({"username": username, "password": password}).encode("utf-8")
+    parsed = urllib.parse.urlsplit(base_url)
+    connection = http.client.HTTPConnection(parsed.hostname, parsed.port)
+    connection.request(
+        "POST",
+        "/login",
+        body=data,
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+    )
+    response = connection.getresponse()
+    status = response.status
+    set_cookie = response.getheader("Set-Cookie")
+    connection.close()
+    assert status == 303 and set_cookie
+    return set_cookie.split(";")[0]
+
+
+def _get_with_cookie(url: str, cookie: str) -> tuple[int, str]:
+    request = urllib.request.Request(url, method="GET")
+    request.add_header("Cookie", cookie)
+    with urllib.request.urlopen(request, timeout=5) as response:
+        return response.status, response.read().decode("utf-8")
 
 
 def test_save_sheet_stopped_app_fails_clearly_and_fails_fast(tmp_path):
@@ -267,9 +295,11 @@ def test_running_webapp_save_and_export_return_printable_sheet(tmp_path):
         assert [entry["id"] for entry in exported["entries"]] == [1, 2]
         assert (bank / "mcp_sheets" / f"{sheet_id}.json").is_file()
 
-        with urllib.request.urlopen(saved["url"], timeout=5) as response:
-            assert response.status == 200
-            page = response.read().decode("utf-8")
+        # The sheet route is login-gated, so fetch it with a fresh session
+        # cookie obtained from the running app's /login endpoint.
+        cookie = _login_cookie(base_url, "admin", "password")
+        status, page = _get_with_cookie(saved["url"], cookie)
+        assert status == 200
         assert page.count('<div class="sheet-exercise">') == 2
         assert "Calculează $1+1$." in page
         assert "images/1/ex-2.png" in page

@@ -8,8 +8,10 @@ functions; they never use the database module directly.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import re
+import secrets
 import shutil
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -1300,3 +1302,70 @@ def delete_exercise(actor: Actor, bank_dir: Path, exercise_id: int) -> None:
         path = bank_dir / filename
         if path.is_file():
             path.unlink()
+
+
+# --- passwords and admin account ---------------------------------------------
+
+PBKDF2_ITERATIONS = 600_000
+
+# A well-formed stored hash used only for the missing-user path, so verifying an
+# unknown username costs the same PBKDF2 computation as a known one.
+_DUMMY_PASSWORD_HASH = f"pbkdf2_sha256${PBKDF2_ITERATIONS}${'00' * 16}${'00' * 32}"
+
+
+def hash_password(password: str) -> str:
+    """Return a self-describing PBKDF2-SHA256 hash string for ``password``."""
+    salt = secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, PBKDF2_ITERATIONS)
+    return f"pbkdf2_sha256${PBKDF2_ITERATIONS}${salt.hex()}${digest.hex()}"
+
+
+def verify_password(password: str, stored: str) -> bool:
+    """Compare ``password`` against a stored ``hash_password`` value in constant time."""
+    try:
+        algorithm, iterations_text, salt_hex, hash_hex = stored.split("$")
+        iterations = int(iterations_text)
+        salt = bytes.fromhex(salt_hex)
+        expected = bytes.fromhex(hash_hex)
+    except (ValueError, TypeError):
+        return False
+    if algorithm != "pbkdf2_sha256" or iterations <= 0:
+        return False
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
+    return hmac.compare_digest(digest, expected)
+
+
+def create_admin(username: str, password: str, bank_dir: Path) -> None:
+    """Create the single admin account (hashed password; never overwrites)."""
+    username = username.strip()
+    if not username:
+        raise ValueError("Numele de utilizator nu poate fi gol.")
+    if not password:
+        raise ValueError("Parola nu poate fi goală.")
+    password_hash = hash_password(password)
+    with Database(bank_dir) as db:
+        if db.get_user(username) is not None:
+            raise CulegereError(
+                f"Administratorul {username!r} există deja; nu am suprascris parola."
+            )
+        db.create_user(username, password_hash, "admin", _now())
+
+
+def verify_admin(username: str, password: str, bank_dir: Path) -> bool:
+    """Return True when ``username``/``password`` match the stored admin account."""
+    with Database(bank_dir) as db:
+        user = db.get_user(username)
+        if user is None:
+            # Hash against a dummy salt anyway so username probing is not
+            # trivially timing-different from a real verification.
+            verify_password(password, _DUMMY_PASSWORD_HASH)
+            return False
+        if user["role"] != "admin":
+            return False
+        return verify_password(password, user["password_hash"])
+
+
+def admin_exists(bank_dir: Path) -> bool:
+    """Return True when the bank already has an admin account."""
+    with Database(bank_dir) as db:
+        return db.admin_exists()

@@ -97,6 +97,20 @@ These override `initial_plan.md` where they differ.
 | --- | --- |
 | MCP Streamable HTTP | The MCP server gains a third transport, `streamable-http`, served by the SDK on one URL `http://host:port/mcp`. The CLI passes an explicit default port of 8100 (matching SSE; the SDK's 8000 default would collide with the web app) and a `--streamable-http-path` flag defaulting to `/mcp`. stdio and SSE, the six tools, and the built-in web chat are unchanged. |
 
+## Agreed (2026-12-30, login)
+
+Reverses the 2026-12-23 "Users scope" decision (which deferred a user table and
+login) for a single admin only; multi-user is still deferred.
+
+| Topic | Decision |
+| --- | --- |
+| Users scope | A single admin account lives in a new `users` table (schema v5, additive migration in `db.py`). Roles beyond that single admin (invited teachers), role-based permissions, per-teacher limits, invitations, password reset and account recovery stay deferred. |
+| Login everywhere | `/` (chat), `/chat`, `/chat/reset`, `/sheets/chat/{id}`(+`/barem`), `/sheets/mcp/{id}`(+`/barem`), `/sources*`, `/sheets/en`, `/sheets/personalised*` and `/images/{path}` all require a valid login session. There are **no signed URLs**: #45's signed-URL Part B is dropped project-wide, so a browser without a session cannot open an MCP-returned sheet or image link. |
+| Unauthenticated behaviour | HTML page routes return a 303 to `/login` (not 401/403), which keeps `chat._webapp_reachable` returning `True` unchanged (it follows redirects to a 200 login page). `/images/{path}` returns 404 so image looks cannot enumerate files. |
+| Session | A stateless signed cookie `culegere_session` (`HttpOnly`, `SameSite=lax`, `path=/`), value `payload.signature` where the signature is `HMAC-SHA256(secret, payload)` and `payload` is an expiry timestamp (7 days). The secret resolves from `CULEGERE_SESSION_SECRET`, else `secrets/session_secret.txt`, else a generated `secrets.token_urlsafe(32)`; sessions invalidate on restart. It is distinct from the per-browser chat cookie `culegere_chat`. |
+| Password handling | `hashlib.pbkdf2_hmac("sha256", ...)` with a random 16-byte per-user salt from `secrets.token_bytes(16)` and 600 000 iterations, stored as `pbkdf2_sha256$<iterations>$<salt_hex>$<hash_hex>`. Verification recomputes and compares with `hmac.compare_digest`, and hashes against a dummy salt for a missing user so username probing is not trivially timing-different. |
+| Admin bootstrap | `--create-admin` (default username `admin`, password from `CULEGERE_ADMIN_PASSWORD` or `getpass`) writes only the hash and errors on an existing username. `webapp.main()` fails closed — a Romanian message and a non-zero exit, binding no port — when the bank has no admin. |
+
 ## Proposed, not yet confirmed
 
 - Each sheet exercise offers admins "Edit in bank" and "Re-crop".

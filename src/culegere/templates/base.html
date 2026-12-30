@@ -113,6 +113,7 @@
       <a href="/sources">Surse</a>
       <a href="/sheets/en">Evaluare Națională</a>
       <a href="/sheets/personalised">Fișe personalizate</a>
+      {% if authenticated %}<a href="/logout">Deconectare</a>{% endif %}
     </nav>
   </header>
   {% block content %}{% endblock %}

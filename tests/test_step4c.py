@@ -55,7 +55,8 @@ def _make_bank(tmp_path: Path) -> Path:
         db.replace_exercise_topics(third, ["T56"])
         db.replace_exercise_topics(fourth, ["T01"])
         db.update_exercise_fields(second, {"hidden": 1, "updated_at": NOW})
-        return bank
+    core.create_admin("admin", "password", bank)
+    return bank
 
 
 def test_core_list_exercises_by_topics(tmp_path):
@@ -72,9 +73,10 @@ def test_core_list_exercises_by_topics(tmp_path):
         core.list_exercises_by_topics(ADMIN, bank, ["T99"])
 
 
-def test_picker_page_lists_all_topics(tmp_path):
+def test_picker_page_lists_all_topics(tmp_path, login):
     bank = _make_bank(tmp_path)
     client = TestClient(create_app(bank))
+    login(client)
     response = client.get("/sheets/personalised")
     assert response.status_code == 200
     text = response.text
@@ -89,9 +91,10 @@ def test_picker_page_lists_all_topics(tmp_path):
     assert client.get("/sources").text.count('href="/sheets/personalised"') == 1
 
 
-def test_picker_lists_deduplicated_matches_and_skips_hidden(tmp_path):
+def test_picker_lists_deduplicated_matches_and_skips_hidden(tmp_path, login):
     bank = _make_bank(tmp_path)
     client = TestClient(create_app(bank))
+    login(client)
     response = client.get("/sheets/personalised?topics=T56&topics=T10")
     assert response.status_code == 200
     text = response.text
@@ -113,9 +116,10 @@ def test_picker_lists_deduplicated_matches_and_skips_hidden(tmp_path):
     assert client.get("/sheets/personalised?topics=T99").status_code == 400
 
 
-def test_sheet_page_renders_chosen_exercises_in_bank_order(tmp_path):
+def test_sheet_page_renders_chosen_exercises_in_bank_order(tmp_path, login):
     bank = _make_bank(tmp_path)
     client = TestClient(create_app(bank))
+    login(client)
     response = client.get("/sheets/personalised/sheet?exercises=3&exercises=1")
     assert response.status_code == 200
     text = response.text
@@ -140,14 +144,16 @@ def test_sheet_page_renders_chosen_exercises_in_bank_order(tmp_path):
 
 
 @needs_sample
-def test_manual_personalised_flow_with_sample(tmp_path):
+def test_manual_personalised_flow_with_sample(tmp_path, login):
     bank = tmp_path / "bank"
     summary = core.import_manual(ADMIN, bank, SAMPLE, "1.1", scale=0.2, topic_ids=["T56"])
     exercises = core.list_exercises(ADMIN, bank, source_id=summary.source_id)
     assert len(exercises) == 13
     first = exercises[0]
     core.save_enrichment(ADMIN, bank, first["id"], "Transcriere $x^2$", [], ["T56", "T10"])
+    core.create_admin("admin", "password", bank)
     client = TestClient(create_app(bank))
+    login(client)
 
     match = client.get("/sheets/personalised?topics=T56&topics=T10")
     assert match.status_code == 200

@@ -15,7 +15,7 @@ from pathlib import Path
 DB_FILENAME = "culegere.sqlite3"
 ORIGINALS_DIR = "originals"
 IMAGES_DIR = "images"
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 TAXONOMY_PATH = Path(__file__).resolve().parents[2] / "specs" / "taxonomy.json"
 
 SCHEMA = """
@@ -107,6 +107,14 @@ CREATE TABLE ai_calls (
     status TEXT NOT NULL CHECK (status IN ('ok', 'error')),
     error TEXT
 );
+
+CREATE TABLE users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'admin' CHECK (role IN ('admin', 'teacher')),
+    created_at TEXT NOT NULL
+);
 """
 
 EXERCISE_FIELDS = {
@@ -167,8 +175,12 @@ class Database:
         elif version == 2:
             self._migrate_v2_to_v3()
             self._migrate_v3_to_v4()
+            self._migrate_v4_to_v5()
         elif version == 3:
             self._migrate_v3_to_v4()
+            self._migrate_v4_to_v5()
+        elif version == 4:
+            self._migrate_v4_to_v5()
         elif version > SCHEMA_VERSION:
             self.close()
             raise UnsupportedSchema(f"database schema version {version} is newer than supported")
@@ -212,6 +224,21 @@ class Database:
             self.conn.execute("ALTER TABLE exercises ADD COLUMN item_type TEXT")
             self.conn.execute("ALTER TABLE exercises ADD COLUMN answer_json TEXT")
             self.conn.execute("PRAGMA user_version = 4")
+
+    def _migrate_v4_to_v5(self) -> None:
+        with self.transaction():
+            self.conn.execute(
+                """
+                CREATE TABLE users (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    username TEXT NOT NULL UNIQUE,
+                    password_hash TEXT NOT NULL,
+                    role TEXT NOT NULL DEFAULT 'admin' CHECK (role IN ('admin', 'teacher')),
+                    created_at TEXT NOT NULL
+                )
+                """
+            )
+            self.conn.execute("PRAGMA user_version = 5")
 
     def _seed_taxonomy(self) -> None:
         path = TAXONOMY_PATH
@@ -574,6 +601,26 @@ class Database:
     def sum_ai_calls_cost(self) -> float:
         row = self.conn.execute("SELECT COALESCE(SUM(cost_usd), 0) FROM ai_calls").fetchone()
         return float(row[0])
+
+    # --- users ---------------------------------------------------------------
+
+    def create_user(self, username: str, password_hash: str, role: str, created_at: str) -> int:
+        cur = self.conn.execute(
+            """
+            INSERT INTO users (username, password_hash, role, created_at)
+            VALUES (?, ?, ?, ?)
+            """,
+            (username, password_hash, role, created_at),
+        )
+        return int(cur.lastrowid)
+
+    def get_user(self, username: str) -> dict | None:
+        row = self.conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
+        return dict(row) if row else None
+
+    def admin_exists(self) -> bool:
+        row = self.conn.execute("SELECT 1 FROM users WHERE role = 'admin' LIMIT 1").fetchone()
+        return row is not None
 
     # --- search --------------------------------------------------------------
 

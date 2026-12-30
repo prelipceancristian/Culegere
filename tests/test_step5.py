@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from culegere import ai, chat, core
 from culegere.core import ADMIN
-from culegere.db import Database
+from culegere.db import SCHEMA_VERSION, Database
 from culegere.webapp import create_app
 
 NOW = "2026-12-24T00:00:00+00:00"
@@ -96,6 +96,7 @@ def _make_bank(tmp_path: Path) -> Path:
         image_dir.mkdir(parents=True, exist_ok=True)
         for exercise_id in exercise_ids:
             (image_dir / f"ex-{exercise_id}.png").write_bytes(b"image")
+    core.create_admin("admin", "password", bank)
     return bank
 
 
@@ -499,11 +500,12 @@ def test_tool_rejects_unknown_and_malformed_calls(tmp_path):
 # --- web chat ---------------------------------------------------------------
 
 
-def test_chat_default_selector_lists_six_models(tmp_path, monkeypatch):
+def test_chat_default_selector_lists_six_models(tmp_path, monkeypatch, login):
     bank = _make_bank(tmp_path)
     monkeypatch.delenv("CULEGERE_CHAT_MODELS", raising=False)
     fake = FakeChatClient([])
     client = TestClient(create_app(bank, chat_client=fake))
+    login(client)
     response = client.get("/")
     assert response.status_code == 200
     assert response.text.count('<option value="') == 6
@@ -512,11 +514,12 @@ def test_chat_default_selector_lists_six_models(tmp_path, monkeypatch):
     assert "opus" not in response.text.lower()
 
 
-def test_chat_home_has_model_selector_and_allowed_tools(tmp_path, monkeypatch):
+def test_chat_home_has_model_selector_and_allowed_tools(tmp_path, monkeypatch, login):
     bank = _make_bank(tmp_path)
     monkeypatch.setenv("CULEGERE_CHAT_MODELS", DEFAULT_MODEL)
     fake = FakeChatClient([_text_response("Bună!")])
     client = TestClient(create_app(bank, chat_client=fake))
+    login(client)
     response = client.get("/")
     assert response.status_code == 200
     text = response.text
@@ -592,7 +595,7 @@ def test_render_message_content_supports_safe_markdown():
     assert "<a " not in bad_link
 
 
-def test_chat_renders_exercise_links_in_reply(tmp_path):
+def test_chat_renders_exercise_links_in_reply(tmp_path, login):
     bank = _make_bank(tmp_path)
     reply = (
         "Am găsit exerciții: "
@@ -601,6 +604,7 @@ def test_chat_renders_exercise_links_in_reply(tmp_path):
     )
     fake = FakeChatClient([_text_response(reply)])
     client = TestClient(create_app(bank, chat_client=fake))
+    login(client)
     client.post(
         "/chat",
         data={"message": "arată-mi exerciții", "model": DEFAULT_MODEL},
@@ -615,10 +619,11 @@ def test_chat_renders_exercise_links_in_reply(tmp_path):
     assert 'href="https://example.com/not-allowed"' not in text
 
 
-def test_chat_rejects_tampered_model(tmp_path):
+def test_chat_rejects_tampered_model(tmp_path, login):
     bank = _make_bank(tmp_path)
     fake = FakeChatClient([])
     client = TestClient(create_app(bank, chat_client=fake))
+    login(client)
     client.get("/")
     response = client.post("/chat", data={"message": "vreau o fișă", "model": "evil/model"})
     assert response.status_code == 400
@@ -626,11 +631,12 @@ def test_chat_rejects_tampered_model(tmp_path):
     assert fake.calls == []
 
 
-def test_chat_missing_separate_key_shows_message(tmp_path, monkeypatch):
+def test_chat_missing_separate_key_shows_message(tmp_path, monkeypatch, login):
     bank = _make_bank(tmp_path)
     monkeypatch.setattr(ai, "get_chat_api_key", lambda *args, **kwargs: None)
     monkeypatch.setenv("OPENROUTER_API_KEY", "shared-key-must-not-be-used")
     client = TestClient(create_app(bank))
+    login(client)
     page = client.get("/")
     assert page.status_code == 200
     response = client.post(
@@ -641,7 +647,7 @@ def test_chat_missing_separate_key_shows_message(tmp_path, monkeypatch):
     assert "shared-key-must-not-be-used" not in response.text
 
 
-def test_chat_uses_separate_key_for_openrouter(tmp_path, monkeypatch):
+def test_chat_uses_separate_key_for_openrouter(tmp_path, monkeypatch, login):
     bank = _make_bank(tmp_path)
     captured = {}
 
@@ -657,6 +663,7 @@ def test_chat_uses_separate_key_for_openrouter(tmp_path, monkeypatch):
     monkeypatch.setattr(ai, "get_chat_api_key", lambda: "chat-secret-key")
     monkeypatch.setattr(ai, "OpenRouterClient", CapturingClient)
     client = TestClient(create_app(bank))
+    login(client)
     client.get("/")
     response = client.post(
         "/chat",
@@ -673,7 +680,7 @@ def test_chat_uses_separate_key_for_openrouter(tmp_path, monkeypatch):
     assert "chat-secret-key" not in response.text
 
 
-def test_chat_creates_sheet_and_shows_print_page(tmp_path):
+def test_chat_creates_sheet_and_shows_print_page(tmp_path, login):
     bank = _make_bank(tmp_path)
     selected_ids = [2, 3, 6, 7, 8, 9, 10, 11, 12, 13]
     fake = FakeChatClient(
@@ -687,6 +694,7 @@ def test_chat_creates_sheet_and_shows_print_page(tmp_path):
     )
     before = _bank_snapshot(bank)
     client = TestClient(create_app(bank, chat_client=fake))
+    login(client)
     response = client.post(
         "/chat",
         data={
@@ -726,14 +734,14 @@ def test_chat_creates_sheet_and_shows_print_page(tmp_path):
     assert client.get("/sources/1/exercises/2").status_code == 200
     with Database(bank) as db:
         assert db.list_ai_calls() == []
-        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
     assert fake.calls[0]["model"] == DEFAULT_MODEL
     system_prompt = fake.calls[0]["messages"][0]["content"]
     assert "Mulțimi definite printr-o proprietate" in system_prompt
     assert "T36" in system_prompt
 
 
-def test_chat_follow_up_switches_model_and_keeps_snapshots(tmp_path):
+def test_chat_follow_up_switches_model_and_keeps_snapshots(tmp_path, login):
     bank = _make_bank(tmp_path)
     fake = FakeChatClient(
         [
@@ -750,6 +758,7 @@ def test_chat_follow_up_switches_model_and_keeps_snapshots(tmp_path):
     )
     app = create_app(bank, chat_client=fake)
     client = TestClient(app)
+    login(client)
     client.post(
         "/chat",
         data={"message": "două exerciții", "model": DEFAULT_MODEL},
@@ -789,6 +798,7 @@ def test_chat_follow_up_switches_model_and_keeps_snapshots(tmp_path):
     assert "images/2/ex-14.png" in new_sheet.text
 
     other_client = TestClient(app)
+    login(other_client)
     assert other_client.get(first_url).status_code == 404
     assert other_client.get(second_url).status_code == 404
 
@@ -798,7 +808,7 @@ def test_chat_follow_up_switches_model_and_keeps_snapshots(tmp_path):
     assert client.get(first_url).status_code == 404
 
 
-def test_chat_refusal_and_forbidden_tools_do_not_change_bank(tmp_path):
+def test_chat_refusal_and_forbidden_tools_do_not_change_bank(tmp_path, login):
     bank = _make_bank(tmp_path)
     before = _bank_snapshot(bank)
     fake = FakeChatClient(
@@ -813,6 +823,7 @@ def test_chat_refusal_and_forbidden_tools_do_not_change_bank(tmp_path):
         ]
     )
     client = TestClient(create_app(bank, chat_client=fake))
+    login(client)
     client.post(
         "/chat",
         data={"message": "rezolvă ecuația 2x+3=7", "model": DEFAULT_MODEL},
@@ -837,7 +848,7 @@ def test_chat_refusal_and_forbidden_tools_do_not_change_bank(tmp_path):
     assert _bank_snapshot(bank) == before
 
 
-def test_chat_provider_error_keeps_prior_state(tmp_path):
+def test_chat_provider_error_keeps_prior_state(tmp_path, login):
     bank = _make_bank(tmp_path)
     fake = FakeChatClient(
         [
@@ -846,6 +857,7 @@ def test_chat_provider_error_keeps_prior_state(tmp_path):
         ]
     )
     client = TestClient(create_app(bank, chat_client=fake))
+    login(client)
     response = client.post(
         "/chat",
         data={"message": "alege un exercițiu", "model": DEFAULT_MODEL},
@@ -858,7 +870,7 @@ def test_chat_provider_error_keeps_prior_state(tmp_path):
     assert page.text.count('<div class="sheet-exercise">') == 0
 
 
-def test_chat_snapshot_survives_hiding_exercise(tmp_path):
+def test_chat_snapshot_survives_hiding_exercise(tmp_path, login):
     bank = _make_bank(tmp_path)
     fake = FakeChatClient(
         [
@@ -869,6 +881,7 @@ def test_chat_snapshot_survives_hiding_exercise(tmp_path):
         ]
     )
     client = TestClient(create_app(bank, chat_client=fake))
+    login(client)
     client.post(
         "/chat",
         data={"message": "două exerciții", "model": DEFAULT_MODEL},
@@ -885,7 +898,7 @@ def test_chat_snapshot_survives_hiding_exercise(tmp_path):
     assert snapshot_page.text.count('<div class="sheet-exercise">') == 2
 
 
-def test_chat_reexporting_same_snapshot_prints_only_once(tmp_path):
+def test_chat_reexporting_same_snapshot_prints_only_once(tmp_path, login):
     bank = _make_bank(tmp_path)
 
     def reexport_existing_sheet(messages, tools, model):
@@ -905,6 +918,7 @@ def test_chat_reexporting_same_snapshot_prints_only_once(tmp_path):
         ]
     )
     client = TestClient(create_app(bank, chat_client=fake))
+    login(client)
     client.post(
         "/chat",
         data={"message": "o fișă", "model": DEFAULT_MODEL},
@@ -919,7 +933,7 @@ def test_chat_reexporting_same_snapshot_prints_only_once(tmp_path):
     assert page.text.count('class="chat-message assistant current-sheet"') == 1
 
 
-def test_other_requests_are_not_blocked_while_chat_is_running(tmp_path):
+def test_other_requests_are_not_blocked_while_chat_is_running(tmp_path, login):
     bank = _make_bank(tmp_path)
 
     class BlockingClient:
@@ -947,6 +961,7 @@ def test_other_requests_are_not_blocked_while_chat_is_running(tmp_path):
     fake_ai = BlockingClient()
     app = create_app(bank, chat_client=fake_ai)
     sender = TestClient(app)
+    login(sender)
     sender.post(
         "/chat",
         data={"message": "o fișă", "model": DEFAULT_MODEL},
@@ -958,6 +973,7 @@ def test_other_requests_are_not_blocked_while_chat_is_running(tmp_path):
     assert token
 
     reader = TestClient(app)
+    login(reader)
     reader.cookies.set("culegere_chat", token)
     assert reader.get(sheet_url).status_code == 200
 

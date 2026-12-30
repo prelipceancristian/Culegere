@@ -60,5 +60,11 @@ without changing the exercise sheet. Feature `specs/step-15.md` (MCP server over
 Streamable HTTP for standard chat app setup) is implemented: a third
 `streamable-http` transport serves the same six tools on a single URL
 `http://host:port/mcp` (default port 8100, `--streamable-http-path` defaulting
-to `/mcp`), while stdio and SSE keep working unchanged. Live backlog status is on the board
-(projects/3).
+to `/mcp`), while stdio and SSE keep working unchanged. Feature `specs/step-17.md`
+(login) is implemented: every bank, chat, image and sheet route (including
+`/sheets/mcp/{id}` and `/images/{path}`) requires a login, via a single admin in
+a `users` table (schema v5) created with `--create-admin` (fail-closed startup)
+and a stateless signed session cookie; page routes 303 to a public `/login`
+(200) so the MCP reachability probe keeps working, `/images/{path}` returns 404
+unauthenticated, and #45's signed-URL Part B is dropped project-wide. Live
+backlog status is on the board (projects/3).

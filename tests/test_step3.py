@@ -19,7 +19,7 @@ from culegere.core import (
     PlannedExercise,
     PlannedImage,
 )
-from culegere.db import Database, UnsupportedSchema
+from culegere.db import SCHEMA_VERSION, Database, UnsupportedSchema
 
 NOW = "2026-12-24T00:00:00+00:00"
 
@@ -53,7 +53,7 @@ def bank(tmp_path):
 
 def test_schema_v2_and_taxonomy_seed(bank):
     with Database(bank) as db:
-        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
         topics = db.list_taxonomy()
         assert len(topics) == 74
         assert len(db.conn.execute("SELECT * FROM units").fetchall()) == 21
@@ -528,7 +528,7 @@ def test_cli_import_typed_search_and_missing_key(bank, tmp_path, capsys, monkeyp
     assert "Eroare:" in capsys.readouterr().out
 
 
-def test_web_pages_for_typed_and_topics(bank, tmp_path):
+def test_web_pages_for_typed_and_topics(bank, tmp_path, login):
     from fastapi.testclient import TestClient
 
     from culegere.webapp import create_app
@@ -538,7 +538,9 @@ def test_web_pages_for_typed_and_topics(bank, tmp_path):
     core.add_typed_source(ADMIN, bank, path)
     exercise = core.list_exercises(ADMIN, bank)[0]
     core.save_enrichment(ADMIN, bank, exercise["id"], "Calculați $1+1$.", [], ["T01"])
+    core.create_admin("admin", "password", bank)
     client = TestClient(create_app(bank))
+    login(client)
     source_page = client.get("/sources/1")
     assert source_page.status_code == 200
     assert "Exerciții" in source_page.text
@@ -563,6 +565,7 @@ def test_lan_mode_sets_host_and_prints_link(tmp_path, monkeypatch, capsys):
         calls["host"] = host
         calls["port"] = port
 
+    core.create_admin("admin", "password", tmp_path / "bank")
     monkeypatch.setattr(webapp, "_lan_ip", lambda: "192.168.1.23")
     monkeypatch.setattr(webapp.uvicorn, "run", fake_run)
     webapp.main(["--bank", str(tmp_path / "bank"), "--lan", "--port", "8123"])
