@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from culegere import ai, cli, core, enrichment, manual
 from culegere.core import ADMIN, Actor, PermissionDenied
-from culegere.db import Database
+from culegere.db import SCHEMA_VERSION, Database
 from culegere.webapp import create_app
 
 SAMPLE = Path("samples/manuals/matematica-8-2025.pdf")
@@ -129,7 +129,7 @@ def _expected_1_1():
 
 def test_schema_v3_accepts_manual_and_number_label(tmp_path):
     with Database(tmp_path / "bank") as db:
-        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
         source_id = db.create_source(
             filename="manual.pdf",
             sha256="manual-sha",
@@ -201,7 +201,7 @@ def test_v2_bank_migrates_to_v3_preserving_data(tmp_path):
     connection.close()
 
     with Database(bank) as db:
-        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
         source = db.get_source(1)
         assert source is not None
         assert source["format"] == "typed"
@@ -488,7 +488,7 @@ def test_topic_flag_at_cli_and_invalid_topic_no_write(tmp_path, capsys):
 
 
 @needs_sample
-def test_search_list_and_web_for_manual_source(tmp_path, capsys):
+def test_search_list_and_web_for_manual_source(tmp_path, capsys, login):
     bank = tmp_path / "bank"
     summary = _import(bank, "1.1", topic_ids=["T56"])
     found = core.search_exercises(ADMIN, bank, topic_id="T56", source_format="manual")
@@ -534,7 +534,9 @@ def test_search_list_and_web_for_manual_source(tmp_path, capsys):
         [],
         ["T56", "T10"],
     )
+    core.create_admin("admin", "password", bank)
     client = TestClient(create_app(bank))
+    login(client)
     sources_page = client.get("/sources")
     assert sources_page.status_code == 200
     assert "matematica-8-2025.pdf" in sources_page.text

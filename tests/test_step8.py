@@ -10,7 +10,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from culegere import ai, chat, core, generation
 from culegere.core import ADMIN
-from culegere.db import Database
+from culegere.db import SCHEMA_VERSION, Database
 from culegere.mcp import build_server
 from culegere.webapp import create_app
 
@@ -78,6 +78,7 @@ def _make_bank(tmp_path: Path) -> Path:
     image_dir.mkdir(parents=True, exist_ok=True)
     for exercise_id in range(1, 5):
         (image_dir / f"ex-{exercise_id}.png").write_bytes(b"image")
+    core.create_admin("admin", "password", bank)
     return bank
 
 
@@ -201,7 +202,7 @@ def test_generation_reads_examples_and_never_writes_bank(tmp_path):
     assert _image_files(bank) == images_before
     with Database(bank) as db:
         assert db.list_ai_calls() == []
-        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
 
 
 def test_generation_validates_examples_topics_and_response(tmp_path):
@@ -457,7 +458,7 @@ def test_generation_calls_count_toward_tool_round_cap(tmp_path):
 # --- web chat and rendering -------------------------------------------------
 
 
-def test_chat_generation_flow_prints_generated_sheet(tmp_path):
+def test_chat_generation_flow_prints_generated_sheet(tmp_path, login):
     bank = _make_bank(tmp_path)
     before = _bank_snapshot(bank)
     images_before = _image_files(bank)
@@ -485,6 +486,7 @@ def test_chat_generation_flow_prints_generated_sheet(tmp_path):
         ]
     )
     client = TestClient(create_app(bank, chat_client=fake))
+    login(client)
     response = client.post(
         "/chat",
         data={
@@ -542,10 +544,10 @@ def test_chat_generation_flow_prints_generated_sheet(tmp_path):
     assert _image_files(bank) == images_before
     with Database(bank) as db:
         assert db.list_ai_calls() == []
-        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
 
 
-def test_generated_plain_text_breaks_render_without_breaking_math(tmp_path, live_base_url):
+def test_generated_plain_text_breaks_render_without_breaking_math(tmp_path, live_base_url, login):
     text = (
         "Maria are $\\frac{1}{4}$ din rest.\\\\ a) Câte pagini?\\\\ b) Altele? "
         "$\\begin{cases}1\\\\2\\end{cases}$"
@@ -564,6 +566,7 @@ def test_generated_plain_text_breaks_render_without_breaking_math(tmp_path, live
 
     saved = asyncio.run(_scenario())
     web = TestClient(create_app(bank))
+    login(web)
     page = web.get(f"/sheets/mcp/{saved['sheet_id']}")
     assert page.status_code == 200
     html = page.text
@@ -571,7 +574,7 @@ def test_generated_plain_text_breaks_render_without_breaking_math(tmp_path, live
     assert "$\\begin{cases}1\\\\2\\end{cases}$" in html
 
 
-def test_mcp_add_generated_exercises_renders_without_bank_write(tmp_path, live_base_url):
+def test_mcp_add_generated_exercises_renders_without_bank_write(tmp_path, live_base_url, login):
     bank = _make_bank(tmp_path)
     before = _bank_snapshot(bank)
     images_before = _image_files(bank)
@@ -618,6 +621,7 @@ def test_mcp_add_generated_exercises_renders_without_bank_write(tmp_path, live_b
     assert "source" not in stored[0]
 
     web = TestClient(create_app(bank))
+    login(web)
     page = web.get(f"/sheets/mcp/{saved['sheet_id']}")
     assert page.status_code == 200
     text = page.text

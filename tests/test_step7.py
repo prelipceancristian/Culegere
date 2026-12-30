@@ -107,6 +107,7 @@ def _make_bank(tmp_path: Path) -> Path:
         image_dir.mkdir(parents=True, exist_ok=True)
         for exercise_id in exercise_ids:
             (image_dir / f"ex-{exercise_id}.png").write_bytes(b"image")
+    core.create_admin("admin", "password", bank)
     return bank
 
 
@@ -309,7 +310,7 @@ def test_mcp_save_requires_nonempty_selection(tmp_path):
     assert "selectate" in error
 
 
-def test_mcp_sheet_store_web_route_and_snapshot(tmp_path, live_base_url):
+def test_mcp_sheet_store_web_route_and_snapshot(tmp_path, live_base_url, login):
     bank = _make_bank(tmp_path)
     server = build_server(bank, base_url=live_base_url)
 
@@ -338,6 +339,7 @@ def test_mcp_sheet_store_web_route_and_snapshot(tmp_path, live_base_url):
     assert stored[0]["source"]["filename"] == "a.pdf"
 
     web = TestClient(create_app(bank))
+    login(web)
     response = web.get(f"/sheets/mcp/{sheet_id}")
     assert response.status_code == 200
     text = response.text
@@ -426,7 +428,7 @@ def _wait_for_port(process: subprocess.Popen, port: int, timeout: float = 15.0) 
     raise AssertionError("MCP SSE server did not start")
 
 
-def test_sse_transport_full_sequence(tmp_path, live_base_url):
+def test_sse_transport_full_sequence(tmp_path, live_base_url, login):
     bank = _make_bank(tmp_path)
     port = _free_port()
     process = subprocess.Popen(
@@ -490,6 +492,7 @@ def test_sse_transport_full_sequence(tmp_path, live_base_url):
         assert exported["count"] == 2
         assert (bank / "mcp_sheets" / f"{saved['sheet_id']}.json").is_file()
         web = TestClient(create_app(bank))
+        login(web)
         page = web.get(f"/sheets/mcp/{saved['sheet_id']}")
         assert page.status_code == 200
         assert "images/1/ex-2.png" in page.text
@@ -521,7 +524,7 @@ def test_streamable_http_cli_defaults():
         parser.parse_args(["--transport", "bogus"])
 
 
-def test_streamable_http_transport_full_sequence(tmp_path, live_base_url):
+def test_streamable_http_transport_full_sequence(tmp_path, live_base_url, login):
     bank = _make_bank(tmp_path)
     port = _free_port()
     process = subprocess.Popen(
@@ -589,6 +592,7 @@ def test_streamable_http_transport_full_sequence(tmp_path, live_base_url):
         assert exported["count"] == 2
         assert (bank / "mcp_sheets" / f"{saved['sheet_id']}.json").is_file()
         web = TestClient(create_app(bank))
+        login(web)
         page = web.get(f"/sheets/mcp/{saved['sheet_id']}")
         assert page.status_code == 200
         assert "images/1/ex-2.png" in page.text

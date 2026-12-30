@@ -5,8 +5,8 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from culegere import ai
-from culegere.db import Database
+from culegere import ai, core
+from culegere.db import SCHEMA_VERSION, Database
 from culegere.mcp import build_server
 from culegere.webapp import create_app
 
@@ -132,6 +132,7 @@ def _make_bank(tmp_path: Path) -> Path:
         for exercise_id in exercise_ids:
             (image_dir / f"ex-{exercise_id}.png").write_bytes(b"image")
     (bank / "images" / "1" / "answer-key.png").write_bytes(b"answer")
+    core.create_admin("admin", "password", bank)
     return bank
 
 
@@ -193,16 +194,17 @@ def _assert_no_answers(html: str) -> None:
     assert "litera d" not in html
 
 
-def test_personalised_sheet_has_workspace_per_exercise_and_no_answers(tmp_path):
+def test_personalised_sheet_has_workspace_per_exercise_and_no_answers(tmp_path, login):
     bank = _make_bank(tmp_path)
     client = TestClient(create_app(bank))
+    login(client)
     response = client.get("/sheets/personalised/sheet?exercises=1&exercises=2")
     assert response.status_code == 200
     _assert_workspace_per_exercise(response.text, 2)
     _assert_no_answers(response.text)
 
 
-def test_chat_sheet_has_workspace_per_exercise_and_no_answers(tmp_path):
+def test_chat_sheet_has_workspace_per_exercise_and_no_answers(tmp_path, login):
     bank = _make_bank(tmp_path)
     fake = FakeChatClient(
         [
@@ -213,6 +215,7 @@ def test_chat_sheet_has_workspace_per_exercise_and_no_answers(tmp_path):
         ]
     )
     client = TestClient(create_app(bank, chat_client=fake))
+    login(client)
     response = client.post(
         "/chat",
         data={"message": "două exerciții", "model": DEFAULT_MODEL},
@@ -226,7 +229,7 @@ def test_chat_sheet_has_workspace_per_exercise_and_no_answers(tmp_path):
     _assert_no_answers(sheet.text)
 
 
-def test_mcp_sheet_has_workspace_per_exercise_including_generated(tmp_path, live_base_url):
+def test_mcp_sheet_has_workspace_per_exercise_including_generated(tmp_path, live_base_url, login):
     bank = _make_bank(tmp_path)
     server = build_server(bank, base_url=live_base_url)
 
@@ -247,6 +250,7 @@ def test_mcp_sheet_has_workspace_per_exercise_including_generated(tmp_path, live
 
     saved = asyncio.run(_create_sheet())
     web = TestClient(create_app(bank))
+    login(web)
     page = web.get(f"/sheets/mcp/{saved['sheet_id']}")
     assert page.status_code == 200
     _assert_workspace_per_exercise(page.text, 3)
@@ -254,18 +258,20 @@ def test_mcp_sheet_has_workspace_per_exercise_including_generated(tmp_path, live
     _assert_no_answers(page.text)
 
 
-def test_en_sheet_has_workspace_per_exercise_and_no_answers(tmp_path):
+def test_en_sheet_has_workspace_per_exercise_and_no_answers(tmp_path, login):
     bank = _make_bank(tmp_path)
     client = TestClient(create_app(bank))
+    login(client)
     response = client.get("/sheets/en", params={"subject": 1, "number": 1})
     assert response.status_code == 200
     _assert_workspace_per_exercise(response.text, 2)
     _assert_no_answers(response.text)
 
 
-def test_workspace_css_is_single_fixed_default_and_breakable(tmp_path):
+def test_workspace_css_is_single_fixed_default_and_breakable(tmp_path, login):
     bank = _make_bank(tmp_path)
     client = TestClient(create_app(bank))
+    login(client)
     html = client.get("/sheets/personalised/sheet?exercises=1").text
 
     # A single fixed default working space, in cm, shown on screen and in print.
@@ -285,9 +291,10 @@ def test_workspace_css_is_single_fixed_default_and_breakable(tmp_path):
     assert "avoid" not in exercise_rule.group(1)
 
 
-def test_workspace_only_on_sheets_and_no_schema_change(tmp_path):
+def test_workspace_only_on_sheets_and_no_schema_change(tmp_path, login):
     bank = _make_bank(tmp_path)
     client = TestClient(create_app(bank))
+    login(client)
     source_page = client.get("/sources/1")
     assert source_page.status_code == 200
     assert 'class="workspace"' not in source_page.text
@@ -296,4 +303,4 @@ def test_workspace_only_on_sheets_and_no_schema_change(tmp_path):
     assert 'class="workspace"' not in exercise_page.text
 
     with Database(bank) as db:
-        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION

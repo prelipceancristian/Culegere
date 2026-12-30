@@ -3,6 +3,25 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
+ADMIN_USERNAME = "admin"
+ADMIN_PASSWORD = "password"
+
+
+@pytest.fixture
+def login():
+    """Log a TestClient in as the default admin; returns the login response."""
+
+    def _login(client, username=ADMIN_USERNAME, password=ADMIN_PASSWORD):
+        response = client.post(
+            "/login",
+            data={"username": username, "password": password},
+            follow_redirects=False,
+        )
+        assert response.status_code == 303
+        return response
+
+    return _login
+
 
 class _OkHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802 - http.server API

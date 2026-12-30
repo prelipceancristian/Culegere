@@ -5,8 +5,8 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from culegere import ai
-from culegere.db import Database
+from culegere import ai, core
+from culegere.db import SCHEMA_VERSION, Database
 from culegere.mcp import build_server
 from culegere.webapp import create_app
 
@@ -127,6 +127,7 @@ def _make_bank(tmp_path: Path) -> Path:
         image_dir.mkdir(parents=True, exist_ok=True)
         for exercise_id in exercise_ids:
             (image_dir / f"ex-{exercise_id}.png").write_bytes(b"image")
+    core.create_admin("admin", "password", bank)
     return bank
 
 
@@ -172,9 +173,10 @@ def _result_json(result) -> dict:
     return json.loads(result.content[0].text)
 
 
-def test_personalised_sheet_renders_transcription_and_choices_instead_of_images(tmp_path):
+def test_personalised_sheet_renders_transcription_and_choices_instead_of_images(tmp_path, login):
     bank = _make_bank(tmp_path)
     client = TestClient(create_app(bank))
+    login(client)
     response = client.get(
         "/sheets/personalised/sheet?exercises=1&exercises=2&exercises=3&exercises=4"
     )
@@ -207,7 +209,7 @@ def test_personalised_sheet_renders_transcription_and_choices_instead_of_images(
     assert 'href="/sources/1/exercises/4"' in text
 
 
-def test_chat_sheet_renders_bank_transcription_and_choices(tmp_path):
+def test_chat_sheet_renders_bank_transcription_and_choices(tmp_path, login):
     bank = _make_bank(tmp_path)
     fake = FakeChatClient(
         [
@@ -218,6 +220,7 @@ def test_chat_sheet_renders_bank_transcription_and_choices(tmp_path):
         ]
     )
     client = TestClient(create_app(bank, chat_client=fake))
+    login(client)
     response = client.post(
         "/chat",
         data={"message": "două exerciții", "model": DEFAULT_MODEL},
@@ -239,7 +242,7 @@ def test_chat_sheet_renders_bank_transcription_and_choices(tmp_path):
     assert "Deschide exercițiul" in text
 
 
-def test_mcp_sheet_renders_bank_transcription_and_choices(tmp_path, live_base_url):
+def test_mcp_sheet_renders_bank_transcription_and_choices(tmp_path, live_base_url, login):
     bank = _make_bank(tmp_path)
     server = build_server(bank, base_url=live_base_url)
 
@@ -249,6 +252,7 @@ def test_mcp_sheet_renders_bank_transcription_and_choices(tmp_path, live_base_ur
 
     saved = asyncio.run(_create_sheet())
     web = TestClient(create_app(bank))
+    login(web)
     page = web.get(f"/sheets/mcp/{saved['sheet_id']}")
     assert page.status_code == 200
     text = page.text
@@ -274,9 +278,10 @@ def test_mcp_sheet_renders_bank_transcription_and_choices(tmp_path, live_base_ur
     assert "b) 3/4" in old_page.text
 
 
-def test_en_sheet_renders_transcription_choices_and_image_fallback(tmp_path):
+def test_en_sheet_renders_transcription_choices_and_image_fallback(tmp_path, login):
     bank = _make_bank(tmp_path)
     client = TestClient(create_app(bank))
+    login(client)
     response = client.get("/sheets/en", params={"subject": 1, "number": 1})
     assert response.status_code == 200
     text = response.text
@@ -299,7 +304,7 @@ def test_en_sheet_renders_transcription_choices_and_image_fallback(tmp_path):
     assert "Exercițiul 7" not in subject_two.text
 
 
-def test_generated_entries_unchanged(tmp_path, live_base_url):
+def test_generated_entries_unchanged(tmp_path, live_base_url, login):
     bank = _make_bank(tmp_path)
     server = build_server(bank, base_url=live_base_url)
 
@@ -319,6 +324,7 @@ def test_generated_entries_unchanged(tmp_path, live_base_url):
 
     saved = asyncio.run(_scenario())
     web = TestClient(create_app(bank))
+    login(web)
     text = web.get(f"/sheets/mcp/{saved['sheet_id']}").text
     assert "Calculează $8-3$." in text
     assert "a) 4" in text
@@ -328,9 +334,10 @@ def test_generated_entries_unchanged(tmp_path, live_base_url):
     assert "<img" not in text
 
 
-def test_bank_browse_and_exercise_pages(tmp_path):
+def test_bank_browse_and_exercise_pages(tmp_path, login):
     bank = _make_bank(tmp_path)
     client = TestClient(create_app(bank))
+    login(client)
     source_page = client.get("/sources/1")
     assert source_page.status_code == 200
     # Step 11: transcribed exercises render inline text instead of the crop.
@@ -346,4 +353,4 @@ def test_bank_browse_and_exercise_pages(tmp_path):
     assert "Calculează $\\frac{1}{2}+\\frac{1}{4}$." in exercise_page.text
 
     with Database(bank) as db:
-        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION

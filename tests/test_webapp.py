@@ -1,6 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from culegere import core
 from culegere.db import Database
 from culegere.webapp import create_app
 
@@ -72,34 +73,41 @@ def bank(tmp_path):
                 }
             ],
         )
+    core.create_admin("admin", "password", bank_dir)
     return bank_dir
 
 
-def test_sources_lists_sources(bank):
+def test_sources_lists_sources(bank, login):
     client = TestClient(create_app(bank))
+    login(client)
     response = client.get("/sources")
     assert response.status_code == 200
     assert "examen.pdf" in response.text
     assert "2 exerciții" in response.text
 
 
-def test_empty_bank_renders_message(tmp_path):
-    client = TestClient(create_app(tmp_path / "bank"))
+def test_empty_bank_renders_message(tmp_path, login):
+    bank_dir = tmp_path / "bank"
+    core.create_admin("admin", "password", bank_dir)
+    client = TestClient(create_app(bank_dir))
+    login(client)
     response = client.get("/sources")
     assert response.status_code == 200
     assert "Nicio sursă importată." in response.text
 
 
-def test_index_is_chat_home(bank):
+def test_index_is_chat_home(bank, login):
     client = TestClient(create_app(bank))
+    login(client)
     response = client.get("/")
     assert response.status_code == 200
     assert "Asistent Culegere" in response.text
     assert 'action="/chat"' in response.text
 
 
-def test_source_page_groups_by_subject(bank):
+def test_source_page_groups_by_subject(bank, login):
     client = TestClient(create_app(bank))
+    login(client)
     response = client.get("/sources/1")
     assert response.status_code == 200
     assert "Subiectul I" in response.text
@@ -108,8 +116,9 @@ def test_source_page_groups_by_subject(bank):
     assert "s3-ex-01-answer.png" in response.text
 
 
-def test_exercise_page_shows_image_and_answer(bank):
+def test_exercise_page_shows_image_and_answer(bank, login):
     client = TestClient(create_app(bank))
+    login(client)
     response = client.get("/sources/1/exercises/1")
     assert response.status_code == 200
     assert "Subiectul I, exercițiul 1" in response.text
@@ -117,8 +126,9 @@ def test_exercise_page_shows_image_and_answer(bank):
     assert "Litera a" in response.text
 
 
-def test_missing_source_and_exercise_return_404(bank):
+def test_missing_source_and_exercise_return_404(bank, login):
     client = TestClient(create_app(bank))
+    login(client)
     assert client.get("/sources/999").status_code == 404
     assert client.get("/sources/1/exercises/999").status_code == 404
     # Exercise belongs to source 1, not 999.
@@ -180,11 +190,13 @@ def sheet_bank(tmp_path):
         add(source_ids[0], 1, 2, "images/1/s1-ex-01.png")
         add(source_ids[1], 1, 1, "images/2/s1-ex-01.png")
         add(source_ids[1], 3, 1, "images/2/s3-ex-01.png", hidden=1)
+    core.create_admin("admin", "password", bank_dir)
     return bank_dir
 
 
-def test_en_sheet_form_renders(sheet_bank):
+def test_en_sheet_form_renders(sheet_bank, login):
     client = TestClient(create_app(sheet_bank))
+    login(client)
     response = client.get("/sheets/en")
     assert response.status_code == 200
     assert "Evaluare Națională" in response.text
@@ -193,8 +205,9 @@ def test_en_sheet_form_renders(sheet_bank):
     assert "Creează fișa" in response.text
 
 
-def test_en_sheet_collects_across_sources_in_order(sheet_bank):
+def test_en_sheet_collects_across_sources_in_order(sheet_bank, login):
     client = TestClient(create_app(sheet_bank))
+    login(client)
     response = client.get("/sheets/en", params={"subject": 1, "number": 1})
     assert response.status_code == 200
     text = response.text
@@ -207,23 +220,26 @@ def test_en_sheet_collects_across_sources_in_order(sheet_bank):
     assert text.count('class="sheet-exercise"') == 2
 
 
-def test_en_sheet_skips_hidden_and_handles_no_match(sheet_bank):
+def test_en_sheet_skips_hidden_and_handles_no_match(sheet_bank, login):
     client = TestClient(create_app(sheet_bank))
+    login(client)
     response = client.get("/sheets/en", params={"subject": 3, "number": 1})
     assert response.status_code == 200
     assert "Niciun exercițiu găsit" in response.text
     assert "/images/2/s3-ex-01.png" not in response.text
 
 
-def test_en_sheet_rejects_invalid_choice(sheet_bank):
+def test_en_sheet_rejects_invalid_choice(sheet_bank, login):
     client = TestClient(create_app(sheet_bank))
+    login(client)
     assert client.get("/sheets/en", params={"subject": 4, "number": 1}).status_code == 400
     assert client.get("/sheets/en", params={"subject": 1, "number": 9}).status_code == 400
     assert client.get("/sheets/en", params={"subject": "abc", "number": 1}).status_code == 400
 
 
-def test_images_served_and_traversal_blocked(bank):
+def test_images_served_and_traversal_blocked(bank, login):
     client = TestClient(create_app(bank))
+    login(client)
     response = client.get("/images/1/s1-ex-01.png")
     assert response.status_code == 200
     assert response.content == b"image one"

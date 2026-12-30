@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from culegere import ai, chat, core, db, generation
 from culegere.core import ADMIN
-from culegere.db import Database
+from culegere.db import SCHEMA_VERSION, Database
 from culegere.mcp import build_server
 from culegere.webapp import create_app
 
@@ -131,7 +131,7 @@ def test_fresh_bank_opens_at_schema_v4_with_new_nullable_columns(tmp_path):
         "written",
     }
     with Database(tmp_path / "bank") as database:
-        assert database.conn.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert database.conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
         columns = {
             row["name"]: row for row in database.conn.execute("PRAGMA table_info(exercises)")
         }
@@ -146,8 +146,19 @@ def test_fresh_bank_opens_at_schema_v4_with_new_nullable_columns(tmp_path):
 def test_v3_bank_migrates_to_v4_preserving_rows_and_flags(tmp_path):
     bank = tmp_path / "bank"
     bank.mkdir()
-    v3_schema = db.SCHEMA.replace("    item_type TEXT,\n", "").replace(
-        "    answer_json TEXT,\n", ""
+    v3_schema = (
+        db.SCHEMA.replace("    item_type TEXT,\n", "")
+        .replace("    answer_json TEXT,\n", "")
+        .replace(
+            "\nCREATE TABLE users (\n"
+            "    id INTEGER PRIMARY KEY AUTOINCREMENT,\n"
+            "    username TEXT NOT NULL UNIQUE,\n"
+            "    password_hash TEXT NOT NULL,\n"
+            "    role TEXT NOT NULL DEFAULT 'admin' CHECK (role IN ('admin', 'teacher')),\n"
+            "    created_at TEXT NOT NULL\n"
+            ");\n",
+            "",
+        )
     )
     connection = sqlite3.connect(bank / "culegere.sqlite3")
     connection.executescript(v3_schema)
@@ -172,7 +183,7 @@ def test_v3_bank_migrates_to_v4_preserving_rows_and_flags(tmp_path):
     connection.close()
 
     with Database(bank) as database:
-        assert database.conn.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert database.conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
         exercise = database.get_exercise(1)
         assert exercise is not None
         assert exercise["answer_kind"] == "letter"
@@ -616,7 +627,7 @@ def test_add_generated_exercises_accepts_and_validates_type_and_answer(tmp_path)
 # --- web app display --------------------------------------------------------
 
 
-def test_webapp_shows_type_badge_and_source_meta(tmp_path):
+def test_webapp_shows_type_badge_and_source_meta(tmp_path, login):
     bank = tmp_path / "bank"
     path = tmp_path / "typed.json"
     path.write_text(
@@ -642,7 +653,9 @@ def test_webapp_shows_type_badge_and_source_meta(tmp_path):
         encoding="utf-8",
     )
     core.add_typed_source(ADMIN, bank, path)
+    core.create_admin("admin", "password", bank)
     client = TestClient(create_app(bank))
+    login(client)
     source_page = client.get("/sources/1")
     assert source_page.status_code == 200
     for label in [
@@ -707,10 +720,11 @@ def _answer_key_bank(tmp_path: Path) -> Path:
         encoding="utf-8",
     )
     core.add_typed_source(ADMIN, bank, path)
+    core.create_admin("admin", "password", bank)
     return bank
 
 
-def test_answer_key_for_saved_mcp_sheet_lists_answers_in_order(tmp_path, live_base_url):
+def test_answer_key_for_saved_mcp_sheet_lists_answers_in_order(tmp_path, live_base_url, login):
     bank = _answer_key_bank(tmp_path)
     server = build_server(bank, base_url=live_base_url)
 
@@ -730,6 +744,7 @@ def test_answer_key_for_saved_mcp_sheet_lists_answers_in_order(tmp_path, live_ba
     assert barem["url"] == f"{live_base_url}/sheets/mcp/{saved['sheet_id']}/barem"
 
     web = TestClient(create_app(bank))
+    login(web)
     sheet_page = web.get(f"/sheets/mcp/{saved['sheet_id']}")
     assert sheet_page.status_code == 200
     assert "Răspuns corect" not in sheet_page.text

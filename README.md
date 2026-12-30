@@ -105,17 +105,36 @@ uv run python -m culegere.cli import-manual samples/manuals/matematica-8-2025.pd
 uv run python -m culegere.cli search --bank bank --format manual --topic T56
 ```
 
-## Browse the bank (read-only demo)
+## Login and browse the bank
+
+The web app requires a login with an admin account before it serves any bank,
+sheet, exercise or image content. Create the admin once; the password is hashed
+(PBKDF2-SHA256 with a per-user salt) and never stored or shown in the clear:
+
+```
+uv run python -m culegere.webapp --bank bank --create-admin
+```
+
+The username defaults to `admin` (override with `--admin-user NAME`). The
+password is read from `CULEGERE_ADMIN_PASSWORD`, or typed interactively with
+`getpass` (hidden) when that is unset. Re-running `--create-admin` for an
+existing username is an error. Starting the app against a bank with no admin
+fails closed: it prints a Romanian message telling you to run `--create-admin`
+and exits without binding a port.
+
+Now start the app and sign in:
 
 ```
 uv run python -m culegere.webapp --bank bank
 ```
 
-Then open http://127.0.0.1:8000. Pick a source to see its exercises grouped by
-subject in a full-width feed, one exercise per row: exercises with a
-transcription render it inline with KaTeX, and the rest show their first crop
-scaled to the row width. Answers, topic badges and the link to the full exercise
-page stay in each row. No login, no editing.
+Then open http://127.0.0.1:8000 and log in ("Autentificare"). Every page is
+behind the login, unauthenticated page requests redirect to `/login`, image
+requests return 404, and **Deconectare** (logout) clears the session cookie. Pick
+a source to see its exercises grouped by subject in a full-width feed, one
+exercise per row: exercises with a transcription render it inline with KaTeX,
+and the rest show their first crop scaled to the row width. Answers, topic
+badges and the link to the full exercise page stay in each row.
 
 To share the app with someone on the same local network:
 

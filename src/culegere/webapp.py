@@ -12,20 +12,25 @@ Run:
 from __future__ import annotations
 
 import argparse
+import getpass
+import hashlib
+import hmac
+import os
 import secrets
 import socket
 import threading
+import time
 from pathlib import Path
 from urllib.parse import parse_qs
 
 import uvicorn
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
 
-from culegere import ai, chat, transcription
+from culegere import ai, chat, core, transcription
 from culegere.core import (
     ITEM_TYPE_LABELS,
     Actor,
@@ -44,6 +49,46 @@ VIEWER = Actor("teacher")
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 STATIC_DIR = Path(__file__).parent / "static"
 SESSION_COOKIE = "culegere_chat"
+LOGIN_COOKIE = "culegere_session"
+SESSION_LIFETIME_SECONDS = 7 * 24 * 60 * 60
+SESSION_SECRET_ENV = "CULEGERE_SESSION_SECRET"
+SESSION_SECRET_FILENAME = "session_secret.txt"
+
+
+def _resolve_session_secret(secrets_dir: Path = Path("secrets")) -> str:
+    """Resolve the session-signing secret: env var, then ``secrets/``, else generate."""
+    value = os.environ.get(SESSION_SECRET_ENV)
+    if value and value.strip():
+        return value.strip()
+    path = Path(secrets_dir) / SESSION_SECRET_FILENAME
+    if path.is_file():
+        value = path.read_text(encoding="utf-8").strip()
+        if value:
+            return value
+    return secrets.token_urlsafe(32)
+
+
+def _session_signature(payload: str, secret: str) -> str:
+    return hmac.new(secret.encode("utf-8"), payload.encode("ascii"), hashlib.sha256).hexdigest()
+
+
+def _verify_session_cookie(cookie: str | None, secret: str) -> bool:
+    """Return True when the signed session cookie is valid and not expired."""
+    if not cookie or "." not in cookie:
+        return False
+    payload, signature = cookie.rsplit(".", 1)
+    expected = _session_signature(payload, secret)
+    if not hmac.compare_digest(signature, expected):
+        return False
+    try:
+        expiry = int(payload)
+    except ValueError:
+        return False
+    return expiry > int(time.time())
+
+
+class _LoginRequired(Exception):
+    """Raised by the login dependency for unauthenticated page requests."""
 
 
 def _get_source(sources: list[dict], source_id: int) -> dict:
@@ -83,7 +128,17 @@ def create_app(
     bank_dir = Path(bank_dir)
     images_root = (bank_dir / "images").resolve()
     mcp_sheets = SheetStore(bank_dir)
-    templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+    session_secret = _resolve_session_secret()
+
+    def _authenticated(request: Request) -> bool:
+        return _verify_session_cookie(request.cookies.get(LOGIN_COOKIE), session_secret)
+
+    def _template_context(request: Request) -> dict:
+        return {"authenticated": _authenticated(request)}
+
+    templates = Jinja2Templates(
+        directory=str(TEMPLATES_DIR), context_processors=[_template_context]
+    )
     templates.env.filters["format_generated_text"] = chat.format_generated_text
     templates.env.filters["render_transcription"] = transcription.render_transcription
     templates.env.filters["visible_choices"] = transcription.visible_choices
@@ -98,6 +153,48 @@ def create_app(
 
     app = FastAPI(title="Culegere")
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+    def _require_login(request: Request) -> None:
+        if not _authenticated(request):
+            raise _LoginRequired()
+
+    @app.exception_handler(_LoginRequired)
+    def _login_required_handler(request: Request, exc: _LoginRequired) -> RedirectResponse:
+        return RedirectResponse("/login", status_code=303)
+
+    @app.get("/login")
+    def login_page(request: Request):
+        return templates.TemplateResponse(request, "login.html", {"error": None, "username": ""})
+
+    @app.post("/login")
+    async def login_submit(request: Request):
+        body = (await request.body()).decode("utf-8")
+        form = parse_qs(body, keep_blank_values=True)
+        username = (form.get("username") or [""])[0].strip()
+        password = (form.get("password") or [""])[0]
+        if core.verify_admin(username, password, bank_dir):
+            response = RedirectResponse("/", status_code=303)
+            payload = str(int(time.time()) + SESSION_LIFETIME_SECONDS)
+            response.set_cookie(
+                LOGIN_COOKIE,
+                f"{payload}.{_session_signature(payload, session_secret)}",
+                httponly=True,
+                samesite="lax",
+                path="/",
+            )
+            return response
+        return templates.TemplateResponse(
+            request,
+            "login.html",
+            {"error": "Nume de utilizator sau parolă incorecte.", "username": username},
+        )
+
+    @app.get("/logout")
+    @app.post("/logout")
+    def logout():
+        response = RedirectResponse("/login", status_code=303)
+        response.delete_cookie(LOGIN_COOKIE, path="/", httponly=True, samesite="lax")
+        return response
 
     def _get_or_create_session(request: Request) -> tuple[str, chat.ChatSession]:
         token = request.cookies.get(SESSION_COOKIE)
@@ -189,12 +286,12 @@ def create_app(
         )
         return _set_session_cookie(response, token)
 
-    @app.get("/")
+    @app.get("/", dependencies=[Depends(_require_login)])
     def chat_home(request: Request):
         token, session = _get_or_create_session(request)
         return _render_chat(request, token, session)
 
-    @app.post("/chat")
+    @app.post("/chat", dependencies=[Depends(_require_login)])
     async def chat_send(request: Request):
         raw_body = (await request.body()).decode("utf-8")
         form = parse_qs(raw_body, keep_blank_values=True)
@@ -228,7 +325,7 @@ def create_app(
         await run_in_threadpool(_process_message)
         return _redirect_home(token)
 
-    @app.post("/chat/reset")
+    @app.post("/chat/reset", dependencies=[Depends(_require_login)])
     def chat_reset(request: Request):
         token, session = _get_or_create_session(request)
         with session.turn_lock:
@@ -246,7 +343,7 @@ def create_app(
             },
         )
 
-    @app.get("/sheets/chat/{sheet_id}")
+    @app.get("/sheets/chat/{sheet_id}", dependencies=[Depends(_require_login)])
     def chat_sheet_page(request: Request, sheet_id: str):
         session = _existing_session(request)
         if session is None:
@@ -263,7 +360,7 @@ def create_app(
             {"entries": snapshot.entries},
         )
 
-    @app.get("/sheets/chat/{sheet_id}/barem")
+    @app.get("/sheets/chat/{sheet_id}/barem", dependencies=[Depends(_require_login)])
     def chat_answer_key_page(request: Request, sheet_id: str):
         session = _existing_session(request)
         if session is None:
@@ -274,7 +371,7 @@ def create_app(
             raise HTTPException(status_code=404, detail="Fișa nu a fost găsită.")
         return _answer_key_response(request, snapshot.entries, f"/sheets/chat/{sheet_id}")
 
-    @app.get("/sheets/mcp/{sheet_id}")
+    @app.get("/sheets/mcp/{sheet_id}", dependencies=[Depends(_require_login)])
     def mcp_sheet_page(request: Request, sheet_id: str):
         entries = mcp_sheets.load(sheet_id)
         if entries is None:
@@ -287,19 +384,19 @@ def create_app(
             {"entries": entries},
         )
 
-    @app.get("/sheets/mcp/{sheet_id}/barem")
+    @app.get("/sheets/mcp/{sheet_id}/barem", dependencies=[Depends(_require_login)])
     def mcp_answer_key_page(request: Request, sheet_id: str):
         entries = mcp_sheets.load(sheet_id)
         if entries is None:
             raise HTTPException(status_code=404, detail="Fișa nu a fost găsită.")
         return _answer_key_response(request, entries, f"/sheets/mcp/{sheet_id}")
 
-    @app.get("/sources")
+    @app.get("/sources", dependencies=[Depends(_require_login)])
     def sources_page(request: Request):
         sources = list_sources(VIEWER, bank_dir)
         return templates.TemplateResponse(request, "sources.html", {"sources": sources})
 
-    @app.get("/sources/{source_id}")
+    @app.get("/sources/{source_id}", dependencies=[Depends(_require_login)])
     def source_page(request: Request, source_id: int):
         sources = list_sources(VIEWER, bank_dir)
         source = _get_source(sources, source_id)
@@ -321,7 +418,7 @@ def create_app(
             {"source": source, "groups": groups},
         )
 
-    @app.get("/sources/{source_id}/exercises/{exercise_id}")
+    @app.get("/sources/{source_id}/exercises/{exercise_id}", dependencies=[Depends(_require_login)])
     def exercise_page(request: Request, source_id: int, exercise_id: int):
         sources = list_sources(VIEWER, bank_dir)
         source = _get_source(sources, source_id)
@@ -343,7 +440,7 @@ def create_app(
             },
         )
 
-    @app.get("/sheets/en")
+    @app.get("/sheets/en", dependencies=[Depends(_require_login)])
     def en_sheet_page(
         request: Request,
         subject: str | None = None,
@@ -399,7 +496,7 @@ def create_app(
             },
         )
 
-    @app.get("/sheets/personalised")
+    @app.get("/sheets/personalised", dependencies=[Depends(_require_login)])
     def personalised_page(request: Request):
         taxonomy = list_taxonomy(VIEWER, bank_dir)
         groups = _topic_groups(taxonomy)
@@ -435,7 +532,7 @@ def create_app(
             },
         )
 
-    @app.get("/sheets/personalised/sheet")
+    @app.get("/sheets/personalised/sheet", dependencies=[Depends(_require_login)])
     def personalised_sheet(request: Request):
         ids: list[int] = []
         for value in request.query_params.getlist("exercises"):
@@ -475,7 +572,9 @@ def create_app(
         )
 
     @app.get("/images/{image_path:path}")
-    def image_file(image_path: str) -> FileResponse:
+    def image_file(request: Request, image_path: str) -> FileResponse:
+        if not _authenticated(request):
+            raise HTTPException(status_code=404, detail="Imaginea nu a fost găsită.")
         candidate = (images_root / image_path).resolve()
         if not candidate.is_relative_to(images_root) or not candidate.is_file():
             raise HTTPException(status_code=404, detail="Imaginea nu a fost găsită.")
@@ -493,6 +592,18 @@ def _lan_ip() -> str | None:
         return None
 
 
+def _create_admin_cli(args: argparse.Namespace) -> None:
+    password = os.environ.get("CULEGERE_ADMIN_PASSWORD")
+    if not password:
+        password = getpass.getpass("Parola administratorului: ")
+    try:
+        core.create_admin(args.admin_user, password, args.bank)
+    except (core.CulegereError, ValueError) as exc:
+        print(f"Eroare: {exc}", flush=True)
+        raise SystemExit(1) from None
+    print(f"Administratorul {args.admin_user!r} a fost creat.", flush=True)
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         prog="culegere-web", description="Culegere: aplicație web (bancă și fișe)"
@@ -505,7 +616,27 @@ def main(argv: list[str] | None = None) -> None:
         action="store_true",
         help="ascultă pe rețeaua locală și afișează un link partajabil",
     )
+    parser.add_argument(
+        "--create-admin",
+        action="store_true",
+        help="creează contul de administrator, apoi iese",
+    )
+    parser.add_argument(
+        "--admin-user",
+        default="admin",
+        help="numele contului de administrator (implicit „admin”)",
+    )
     args = parser.parse_args(argv)
+    if args.create_admin:
+        _create_admin_cli(args)
+        return
+    if not core.admin_exists(args.bank):
+        print(
+            "Banca nu are niciun cont de administrator. Creează unul cu: "
+            "`uv run python -m culegere.webapp --bank bank --create-admin`.",
+            flush=True,
+        )
+        raise SystemExit(1)
     if args.lan:
         args.host = "0.0.0.0"
         ip = _lan_ip()

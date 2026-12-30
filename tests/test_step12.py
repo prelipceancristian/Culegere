@@ -5,7 +5,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from culegere import ai
+from culegere import ai, core
 from culegere.db import Database
 from culegere.mcp import build_server
 from culegere.webapp import create_app
@@ -80,6 +80,7 @@ def _make_bank(tmp_path: Path) -> Path:
         add(source_a, 2)
         add(source_b, 1, subject=1, exercise_number=1, transcription="Subiectul I: $2+3=?$")
         add(source_c, 1, subject=1, exercise_number=1)
+    core.create_admin("admin", "password", bank)
     return bank
 
 
@@ -144,25 +145,27 @@ def _assert_shared_header(html: str, title: str, count: int) -> None:
     assert actual_subtitle == f"{count} exerciții"
 
 
-def test_personalised_sheet_shared_header_and_numbering(tmp_path):
+def test_personalised_sheet_shared_header_and_numbering(tmp_path, login):
     bank = _make_bank(tmp_path)
     client = TestClient(create_app(bank))
+    login(client)
     response = client.get("/sheets/personalised/sheet", params={"exercises": ["1", "2"]})
     assert response.status_code == 200
     _assert_shared_header(response.text, "Fișă de lucru", 2)
     assert _numbers(response.text) == [1, 2]
 
 
-def test_en_sheet_shared_header_and_numbering(tmp_path):
+def test_en_sheet_shared_header_and_numbering(tmp_path, login):
     bank = _make_bank(tmp_path)
     client = TestClient(create_app(bank))
+    login(client)
     response = client.get("/sheets/en", params={"subject": 1, "number": 1})
     assert response.status_code == 200
     _assert_shared_header(response.text, "Evaluare Națională — Subiectul I, exercițiul 1", 2)
     assert _numbers(response.text) == [1, 2]
 
 
-def test_chat_sheet_shared_header_and_numbering(tmp_path):
+def test_chat_sheet_shared_header_and_numbering(tmp_path, login):
     bank = _make_bank(tmp_path)
     fake = FakeChatClient(
         [
@@ -173,6 +176,7 @@ def test_chat_sheet_shared_header_and_numbering(tmp_path):
         ]
     )
     client = TestClient(create_app(bank, chat_client=fake))
+    login(client)
     response = client.post(
         "/chat",
         data={"message": "două exerciții", "model": DEFAULT_MODEL},
@@ -187,7 +191,7 @@ def test_chat_sheet_shared_header_and_numbering(tmp_path):
 
 
 def test_mcp_sheet_shared_header_and_continuous_numbering_including_generated(
-    tmp_path, live_base_url
+    tmp_path, live_base_url, login
 ):
     bank = _make_bank(tmp_path)
     server = build_server(bank, base_url=live_base_url)
@@ -209,6 +213,7 @@ def test_mcp_sheet_shared_header_and_continuous_numbering_including_generated(
 
     saved = asyncio.run(_create_sheet())
     web = TestClient(create_app(bank))
+    login(web)
     page = web.get(f"/sheets/mcp/{saved['sheet_id']}")
     assert page.status_code == 200
     _assert_shared_header(page.text, "Fișă de lucru", 3)
@@ -216,9 +221,10 @@ def test_mcp_sheet_shared_header_and_continuous_numbering_including_generated(
     assert _numbers(page.text) == [1, 2, 3]
 
 
-def test_page_number_css_is_present_and_print_only(tmp_path):
+def test_page_number_css_is_present_and_print_only(tmp_path, login):
     bank = _make_bank(tmp_path)
     client = TestClient(create_app(bank))
+    login(client)
     html = client.get("/sheets/personalised/sheet?exercises=1").text
 
     # Zero page margins suppress browser default headers/footers (date/time,
@@ -231,9 +237,10 @@ def test_page_number_css_is_present_and_print_only(tmp_path):
     assert "bottom: .8cm" in html
 
 
-def test_sheet_typography_css_is_present_and_scoped(tmp_path):
+def test_sheet_typography_css_is_present_and_scoped(tmp_path, login):
     bank = _make_bank(tmp_path)
     client = TestClient(create_app(bank))
+    login(client)
     html = client.get("/sheets/personalised/sheet?exercises=1").text
 
     assert re.search(r"\.sheet-title\s*\{[^}]*Georgia", html)
@@ -255,9 +262,10 @@ def test_sheet_typography_css_is_present_and_scoped(tmp_path):
     assert re.search(r"body\s*\{[^}]*font-family:\s*system-ui", html)
 
 
-def test_step10_layout_guarantees_still_hold(tmp_path):
+def test_step10_layout_guarantees_still_hold(tmp_path, login):
     bank = _make_bank(tmp_path)
     client = TestClient(create_app(bank))
+    login(client)
     html = client.get("/sheets/personalised/sheet?exercises=1").text
 
     statement_rule = re.search(r"\.sheet-statement\s*\{([^}]*)\}", html)
