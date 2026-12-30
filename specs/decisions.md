@@ -111,6 +111,12 @@ login) for a single admin only; multi-user is still deferred.
 | Password handling | `hashlib.pbkdf2_hmac("sha256", ...)` with a random 16-byte per-user salt from `secrets.token_bytes(16)` and 600 000 iterations, stored as `pbkdf2_sha256$<iterations>$<salt_hex>$<hash_hex>`. Verification recomputes and compares with `hmac.compare_digest`, and hashes against a dummy salt for a missing user so username probing is not trivially timing-different. |
 | Admin bootstrap | `--create-admin` (default username `admin`, password from `CULEGERE_ADMIN_PASSWORD` or `getpass`) writes only the hash and errors on an existing username. `webapp.main()` fails closed — a Romanian message and a non-zero exit, binding no port — when the bank has no admin. |
 
+## Agreed (2026-12-30, MCP connector key)
+
+| Topic | Decision |
+| --- | --- |
+| MCP connector key | The MCP **Streamable HTTP** transport is gated by one shared static API key sent as `Authorization: Bearer <key>`, checked by ASGI middleware wrapping `server.streamable_http_app(...)` before the MCP app runs (no OAuth, no `MCPServer(middleware=...)`). Unauthenticated requests (POST or SSE GET, any path) get 401 with `{"error": "Acces respins."}` and create no MCP session. Key resolution mirrors the chat key: `CULEGERE_MCP_API_KEY`, else `secrets/mcp_api_key.txt`, else fail closed with a Romanian `SystemExit`; comparisons use `hmac.compare_digest`. `--generate-key` prints a fresh `secrets.token_urlsafe(32)` and never writes or serves it. stdio, SSE, the six tools, the built-in web chat and the login-gated web app are unchanged. |
+
 ## Proposed, not yet confirmed
 
 - Each sheet exercise offers admins "Edit in bank" and "Re-crop".

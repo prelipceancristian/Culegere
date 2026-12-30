@@ -66,5 +66,12 @@ to `/mcp`), while stdio and SSE keep working unchanged. Feature `specs/step-17.m
 a `users` table (schema v5) created with `--create-admin` (fail-closed startup)
 and a stateless signed session cookie; page routes 303 to a public `/login`
 (200) so the MCP reachability probe keeps working, `/images/{path}` returns 404
-unauthenticated, and #45's signed-URL Part B is dropped project-wide. Live
+unauthenticated, and #45's signed-URL Part B is dropped project-wide. Feature `specs/step-16.md`
+(gate the MCP server connector with a shared API key) is implemented: the
+Streamable HTTP transport requires `Authorization: Bearer <key>`, resolved from
+`CULEGERE_MCP_API_KEY` or `secrets/mcp_api_key.txt` (compared with
+`hmac.compare_digest`) via ASGI middleware that returns 401 before the MCP app
+runs, fails closed when no key is configured, and adds `--generate-key` to print
+a fresh `secrets.token_urlsafe(32)` key; stdio, SSE and the built-in web chat
+stay ungated and the web app is unchanged. Live
 backlog status is on the board (projects/3).
