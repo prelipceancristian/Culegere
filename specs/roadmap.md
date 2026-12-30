@@ -56,5 +56,9 @@ the built-in chat and search/select tools are unchanged. Feature `specs/step-14.
 nullable `item_type` and `answer_json`, typed import/edit/generation/MCP carry
 types and answers, the web app shows Romanian type badges and labels, and a
 separate printable answer key ("barem") is available for chat and MCP sheets
-without changing the exercise sheet. Live backlog status is on the board
+without changing the exercise sheet. Feature `specs/step-15.md` (MCP server over
+Streamable HTTP for standard chat app setup) is implemented: a third
+`streamable-http` transport serves the same six tools on a single URL
+`http://host:port/mcp` (default port 8100, `--streamable-http-path` defaulting
+to `/mcp`), while stdio and SSE keep working unchanged. Live backlog status is on the board
 (projects/3).

@@ -236,6 +236,19 @@ uv run python -m culegere.mcp --transport sse --host 0.0.0.0 --port 8100 \
   --bank bank --base-url http://127.0.0.1:8000
 ```
 
+For modern chat app connectors that add a server **by URL**, use the Streamable
+HTTP transport and point the connector at the single URL
+`http://127.0.0.1:8100/mcp`:
+
+```
+uv run python -m culegere.mcp --transport streamable-http --host 0.0.0.0 \
+  --port 8100 --bank bank --base-url http://127.0.0.1:8000
+```
+
+The path defaults to `/mcp`; override it with `--streamable-http-path` (for
+example `.../mcp-alt`). The host and port are shared with the SSE transport and
+default to `127.0.0.1` and `8100`.
+
 Suggested Claude Desktop configuration (replace the paths with your checkout):
 
 ```json

@@ -91,6 +91,12 @@ These override `initial_plan.md` where they differ.
 | MCP reachability | MCP `save_sheet` checks `{base_url}/` over HTTP (`urllib.request`, 2 s timeout, any 2xx = running) after the empty-selection check and before writing a snapshot; `export_sheet` checks after the snapshot is found and "not found" is reported. An unreachable app raises the Romanian `ToolError` saying the sheet was not saved and to start the web app. `search_exercises`/`select_exercises` and the built-in chat's in-memory backend are unchanged (no probe, no new route, no schema change). |
 | Exercise types | Schema v4 adds nullable `item_type` and `answer_json` to `exercises` (no CHECK; `EXERCISE_TYPES` = `single_choice`, `multiple_choice`, `true_false`, `written` validated in code). Answer JSON shapes are `{"letter": "b"}`, `{"letters": ["a", "c"]}`, `{"value": true}` and `{"text": "..."}`; typed import, core edits, generation (`item_type`/`answer`), built-in chat and MCP `add_generated_exercises` validate them. The web app shows the Romanian type badge/label; answer keys are a separate printable `barem` page and `export_answer_key` tool/route, never rendered on the exercise sheet. Existing exam `answer_*` fields stay untouched and are not merged into `answer_json`. |
 
+## Agreed (2026-12-30)
+
+| Topic | Decision |
+| --- | --- |
+| MCP Streamable HTTP | The MCP server gains a third transport, `streamable-http`, served by the SDK on one URL `http://host:port/mcp`. The CLI passes an explicit default port of 8100 (matching SSE; the SDK's 8000 default would collide with the web app) and a `--streamable-http-path` flag defaulting to `/mcp`. stdio and SSE, the six tools, and the built-in web chat are unchanged. |
+
 ## Proposed, not yet confirmed
 
 - Each sheet exercise offers admins "Edit in bank" and "Re-crop".

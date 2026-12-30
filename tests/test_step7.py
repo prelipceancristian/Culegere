@@ -5,6 +5,8 @@ import socket
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 import pytest
@@ -12,6 +14,7 @@ from fastapi.testclient import TestClient
 from mcp import Client, ClientSession
 from mcp.client.sse import sse_client
 from mcp.client.stdio import StdioServerParameters
+from mcp.client.streamable_http import streamable_http_client
 from mcp.server.mcpserver.exceptions import ToolError
 
 from culegere import chat, core, mcp
@@ -490,6 +493,158 @@ def test_sse_transport_full_sequence(tmp_path, live_base_url):
         page = web.get(f"/sheets/mcp/{saved['sheet_id']}")
         assert page.status_code == 200
         assert "images/1/ex-2.png" in page.text
+    finally:
+        process.terminate()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=5)
+
+
+def test_streamable_http_cli_defaults():
+    parser = mcp._build_parser()
+    assert mcp.DEFAULT_HTTP_PORT == 8100
+    assert mcp.DEFAULT_STREAMABLE_HTTP_PATH == "/mcp"
+
+    defaults = parser.parse_args(["--transport", "streamable-http", "--bank", "x"])
+    assert defaults.port == 8100
+    assert defaults.streamable_http_path == "/mcp"
+
+    overridden = parser.parse_args(
+        ["--streamable-http-path", "/mcp-alt", "--port", "9999", "--bank", "x"]
+    )
+    assert overridden.streamable_http_path == "/mcp-alt"
+    assert overridden.port == 9999
+
+    with pytest.raises(SystemExit):
+        parser.parse_args(["--transport", "bogus"])
+
+
+def test_streamable_http_transport_full_sequence(tmp_path, live_base_url):
+    bank = _make_bank(tmp_path)
+    port = _free_port()
+    process = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "culegere.mcp",
+            "--transport",
+            "streamable-http",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+            "--bank",
+            str(bank),
+            "--base-url",
+            live_base_url,
+        ],
+        env=_subprocess_env(),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    try:
+        _wait_for_port(process, port)
+
+        async def _scenario():
+            async with streamable_http_client(f"http://127.0.0.1:{port}/mcp") as (read, write):
+                async with ClientSession(read, write) as session:
+                    init = await session.initialize()
+                    assert init.server_info.name == "culegere"
+                    tools = await session.list_tools()
+                    assert [tool.name for tool in tools.tools] == [
+                        "search_exercises",
+                        "select_exercises",
+                        "save_sheet",
+                        "export_sheet",
+                        "export_answer_key",
+                        "add_generated_exercises",
+                    ]
+                    search = await session.call_tool(
+                        "search_exercises", {"topic_ids": ["T36"], "limit": 5}
+                    )
+                    assert not search.is_error
+                    search_payload = _result_json(search)
+                    assert search_payload["total"] == 11
+                    assert search_payload["exercises"][0]["url"].startswith(
+                        f"{live_base_url}/sources/"
+                    )
+                    selected = await session.call_tool(
+                        "select_exercises", {"action": "set", "exercise_ids": [2, 3]}
+                    )
+                    assert not selected.is_error
+                    saved = await session.call_tool("save_sheet", {})
+                    assert not saved.is_error
+                    saved_payload = _result_json(saved)
+                    exported = await session.call_tool(
+                        "export_sheet", {"sheet_id": saved_payload["sheet_id"]}
+                    )
+                    assert not exported.is_error
+                    return saved_payload, _result_json(exported)
+
+        saved, exported = asyncio.run(_scenario())
+        assert saved["url"] == f"{live_base_url}/sheets/mcp/{saved['sheet_id']}"
+        assert exported["url"] == saved["url"]
+        assert exported["count"] == 2
+        assert (bank / "mcp_sheets" / f"{saved['sheet_id']}.json").is_file()
+        web = TestClient(create_app(bank))
+        page = web.get(f"/sheets/mcp/{saved['sheet_id']}")
+        assert page.status_code == 200
+        assert "images/1/ex-2.png" in page.text
+        assert "Tipărește" in page.text
+    finally:
+        process.terminate()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=5)
+
+
+def test_streamable_http_custom_path(tmp_path):
+    bank = _make_bank(tmp_path)
+    port = _free_port()
+    process = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "culegere.mcp",
+            "--transport",
+            "streamable-http",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+            "--streamable-http-path",
+            "/mcp-alt",
+            "--bank",
+            str(bank),
+            "--base-url",
+            BASE_URL,
+        ],
+        env=_subprocess_env(),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    try:
+        _wait_for_port(process, port)
+
+        async def _initialize_at(path):
+            async with streamable_http_client(f"http://127.0.0.1:{port}{path}") as (read, write):
+                async with ClientSession(read, write) as session:
+                    init = await session.initialize()
+                    return init.server_info.name
+
+        assert asyncio.run(_initialize_at("/mcp-alt")) == "culegere"
+
+        request = urllib.request.Request(f"http://127.0.0.1:{port}/mcp", method="GET")
+        try:
+            with urllib.request.urlopen(request, timeout=5) as response:
+                status = response.status
+        except urllib.error.HTTPError as exc:
+            status = exc.code
+        assert status == 404
     finally:
         process.terminate()
         try:
