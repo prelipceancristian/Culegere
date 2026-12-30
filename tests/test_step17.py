@@ -1,6 +1,7 @@
 import inspect
 import time
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
@@ -159,7 +160,14 @@ def _denied(client, path, method="get", data=None):
     else:
         response = client.get(path, follow_redirects=False)
     assert response.status_code == 303
-    assert response.headers.get("location") == "/login"
+    location = response.headers.get("location")
+    assert location is not None
+    if path == "/":
+        assert location == "/login"
+    else:
+        parsed = urlsplit(location)
+        assert parsed.path == "/login"
+        assert parse_qs(parsed.query).get("next") == [path]
     return response
 
 
@@ -224,6 +232,78 @@ def test_login_succeeds_sets_cookie_and_unlocks_bank(tmp_path):
     assert exercise.status_code == 200
     assert "Calculați $1+1$" in exercise.text
     assert "/images/1/s1-ex-01.png" in exercise.text
+
+
+def test_login_redirects_back_to_the_requested_page(tmp_path):
+    bank = _make_bank(tmp_path)
+    client = TestClient(create_app(bank))
+    response = client.get("/sheets/mcp/sheet-abc", follow_redirects=False)
+    assert response.status_code == 303
+    location = response.headers.get("location")
+    assert location == "/login?next=%2Fsheets%2Fmcp%2Fsheet-abc"
+
+    page = client.get(location)
+    assert page.status_code == 200
+    assert 'name="next" value="/sheets/mcp/sheet-abc"' in page.text
+
+    login_response = client.post(
+        "/login",
+        data={
+            "username": ADMIN_USER,
+            "password": ADMIN_PASSWORD,
+            "next": "/sheets/mcp/sheet-abc",
+        },
+        follow_redirects=False,
+    )
+    assert login_response.status_code == 303
+    assert login_response.headers.get("location") == "/sheets/mcp/sheet-abc"
+    set_cookie = login_response.headers.get("set-cookie")
+    assert set_cookie and "culegere_session=" in set_cookie
+
+    sheet = client.get("/sheets/mcp/sheet-abc")
+    assert sheet.status_code == 200
+    assert "Calculați $1+1$" in sheet.text
+
+
+def test_login_next_rejects_external_and_protocol_relative_targets(tmp_path):
+    bank = _make_bank(tmp_path)
+    client = TestClient(create_app(bank))
+    bad_targets = [
+        "https://evil.example/",
+        "//evil.example/",
+        "/\\evil.example",
+        "javascript:alert(1)",
+    ]
+    for bad in bad_targets:
+        response = client.post(
+            "/login",
+            data={"username": ADMIN_USER, "password": ADMIN_PASSWORD, "next": bad},
+            follow_redirects=False,
+        )
+        assert response.status_code == 303
+        assert response.headers.get("location") == "/"
+
+    page = client.get("/login?next=//evil.example/")
+    assert page.status_code == 200
+    assert 'name="next"' not in page.text
+
+
+def test_failed_login_preserves_the_next_target(tmp_path):
+    bank = _make_bank(tmp_path)
+    client = TestClient(create_app(bank))
+    response = client.post(
+        "/login",
+        data={
+            "username": ADMIN_USER,
+            "password": "greșit",
+            "next": "/sheets/mcp/sheet-abc",
+        },
+        follow_redirects=False,
+    )
+    assert response.status_code == 200
+    assert "Nume de utilizator sau parolă incorecte." in response.text
+    assert 'name="next" value="/sheets/mcp/sheet-abc"' in response.text
+    assert response.headers.get("set-cookie") is None
 
 
 def test_login_failure_rerenders_form_without_cookie(tmp_path):

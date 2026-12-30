@@ -19,6 +19,7 @@
     <h1>Autentificare</h1>
     {% if error %}<p class="error">{{ error }}</p>{% endif %}
     <form method="post" action="/login">
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
       <label for="username">Nume utilizator</label>
       <input id="username" name="username" type="text" autocomplete="username" value="{{ username }}" required>
       <label for="password">Parolă</label>
