@@ -1,24 +1,49 @@
+{% set show_links = sheet_show_links if sheet_show_links is defined else true %}
 {% for entry in entries %}
 {% set exercise = entry.exercise %}
 <div class="sheet-exercise">
-  {% if exercise.generated %}
-  <div class="transcription">{{ exercise.text_latex | format_generated_text }}</div>
-  {% if exercise.choices %}
-  <ul class="choices">
-    {% for choice in exercise.choices %}<li>{{ choice }}</li>{% endfor %}
-  </ul>
-  {% endif %}
-  {% else %}
-  {% set exercise_url = "/sources/" ~ exercise.source_id ~ "/exercises/" ~ exercise.id %}
-  <div>
-    {% for image in exercise.images %}
-    <a class="exercise-link" href="{{ exercise_url }}" target="_blank" rel="noopener noreferrer" title="Deschide exercițiul">
-      <img src="/{{ image.filename }}" alt="Exercițiul {{ exercise.number_label if exercise.number_label is not none else exercise.position }}, partea {{ image.part }}">
-    </a>
-    {% endfor %}
+  <div class="sheet-statement">
+    <span class="sheet-number">{{ loop.index }}.</span>
+    <div class="sheet-statement-body">
+      {% if exercise.generated %}
+      <div class="transcription">{{ exercise.text_latex | render_transcription }}</div>
+      {% set choices = exercise.choices | visible_choices(exercise.text_latex) %}
+      {% if choices %}
+      <ul class="choices">
+        {% for choice in choices %}<li>{{ choice | render_transcription }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+      {% else %}
+      {% set exercise_url = "/sources/" ~ exercise.source_id ~ "/exercises/" ~ exercise.id %}
+      {% set transcription = (exercise.transcription_latex or "") | trim %}
+      {% if transcription %}
+      <div class="transcription">{{ exercise.transcription_latex | render_transcription }}</div>
+      {% set choices = (entry.choices if entry.choices is defined else (exercise.choices_json | parse_choices)) | visible_choices(exercise.transcription_latex) %}
+      {% if choices %}
+      <ul class="choices">
+        {% for choice in choices %}<li>{{ choice | render_transcription }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+      {% else %}
+      {% set alt_number = sheet_alt_number if sheet_alt_number is defined else (exercise.number_label if exercise.number_label is not none else exercise.position) %}
+      <div>
+        {% for image in exercise.images %}
+        {% if show_links %}
+        <a class="exercise-link" href="{{ exercise_url }}" target="_blank" rel="noopener noreferrer" title="Deschide exercițiul">
+          <img src="/{{ image.filename }}" alt="Exercițiul {{ alt_number }}, partea {{ image.part }}">
+        </a>
+        {% else %}
+        <img src="/{{ image.filename }}" alt="Exercițiul {{ alt_number }}, partea {{ image.part }}">
+        {% endif %}
+        {% endfor %}
+      </div>
+      {% endif %}
+      <div class="sheet-source">Sursa: {{ entry.source.filename }}{% if entry.source.format == "manual" and exercise.section_label %} · {{ exercise.section_label }}{% endif %}</div>
+      {% if show_links %}
+      <div class="exercise-links no-print"><a href="{{ exercise_url }}" target="_blank" rel="noopener noreferrer">Deschide exercițiul</a></div>
+      {% endif %}
+      {% endif %}
+    </div>
   </div>
-  <div class="sheet-source">Sursa: {{ entry.source.filename }}{% if entry.source.format == "manual" and exercise.section_label %} · {{ exercise.section_label }}{% endif %}</div>
-  <div class="exercise-links no-print"><a href="{{ exercise_url }}" target="_blank" rel="noopener noreferrer">Deschide exercițiul</a></div>
-  {% endif %}
 </div>
 {% endfor %}

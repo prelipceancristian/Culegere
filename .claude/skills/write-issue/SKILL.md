@@ -22,6 +22,9 @@ the user asks.
   column `Icebox`, no priority.
 - One issue per PBI or idea. The body holds the description; the board column
   is the status.
+- **Do not hard-wrap the body.** Put each paragraph and each checklist bullet on
+  a single unwrapped line. Every newline in an issue body shows up as a line
+  break on GitHub, so wrapping prose at ~80 columns breaks sentences mid-line.
 
 ## Flow
 

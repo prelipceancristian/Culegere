@@ -10,6 +10,7 @@
 {% endif %}
 {% if exercise.hidden %}<span class="badge">ascuns</span>{% endif %}
 {% if exercise.edited_by_user %}<span class="badge">editat</span>{% endif %}
+{% if exercise.item_type and exercise.item_type in ITEM_TYPE_LABELS %}<span class="badge type">{{ ITEM_TYPE_LABELS[exercise.item_type] }}</span>{% endif %}
 {% if exercise.topics %}
 <div class="topics">
   {% for topic in exercise.topics %}<span class="badge topic">{{ topic.name }}</span>{% endfor %}
@@ -22,7 +23,7 @@
 </div>
 {% if exercise.transcription_latex %}
 <h2>Transcriere</h2>
-<div class="transcription">{{ exercise.transcription_latex }}</div>
+<div class="transcription">{{ exercise.transcription_latex | render_transcription }}</div>
 {% endif %}
 <h2>Răspuns</h2>
 {% if exercise.answer_kind == "letter" %}

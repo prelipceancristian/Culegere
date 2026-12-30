@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import shutil
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -22,12 +23,21 @@ from culegere.db import ORIGINALS_DIR, Database
 from culegere.splitter import SplitExercise, SplitResult, split_pdf
 
 ROLES = ("admin", "teacher")
+EXERCISE_TYPES = {"single_choice", "multiple_choice", "true_false", "written"}
+ITEM_TYPE_LABELS = {
+    "single_choice": "alegere unică",
+    "multiple_choice": "alegere multiplă",
+    "true_false": "adevărat/fals",
+    "written": "rezolvare scrisă",
+}
 EDITABLE_FIELDS = {
     "transcription_latex",
     "choices_json",
     "answer_kind",
     "answer_letter",
     "answer_image_file",
+    "item_type",
+    "answer_json",
 }
 
 
@@ -70,6 +80,161 @@ class Actor:
 
 ADMIN = Actor("admin")
 
+_CHOICE_LETTER_RE = re.compile(r"^([a-z])\)")
+_SINGLE_LETTER_RE = re.compile(r"^[a-z]$")
+
+
+def validate_item_type(value: object) -> str | None:
+    """Validate an exercise type code; None means untyped."""
+    if value is None:
+        return None
+    if not isinstance(value, str) or value not in EXERCISE_TYPES:
+        raise ValueError(f"unknown exercise type: {value!r}")
+    return value
+
+
+def parse_choice_letters(choices_json: object) -> list[str]:
+    """Return the leading a)/b)/... letters parsed from choices."""
+    choices = choices_json
+    if choices is None:
+        return []
+    if isinstance(choices, str):
+        if not choices.strip():
+            return []
+        try:
+            choices = json.loads(choices)
+        except (TypeError, ValueError):
+            return []
+    if not isinstance(choices, list):
+        return []
+    letters: list[str] = []
+    for choice in choices:
+        if not isinstance(choice, str):
+            continue
+        match = _CHOICE_LETTER_RE.match(choice)
+        if match and match.group(1) not in letters:
+            letters.append(match.group(1))
+    return letters
+
+
+def _normalize_letter(value: object, field: str) -> str:
+    if not isinstance(value, str):
+        raise ValueError(f"{field} must be a single lowercase letter")
+    letter = value.strip().lower()
+    if not _SINGLE_LETTER_RE.match(letter):
+        raise ValueError(f"{field} must be a single lowercase letter")
+    return letter
+
+
+def validate_answer(
+    item_type: str | None,
+    answer: object,
+    choices_json: object = None,
+    *,
+    choices: object = None,
+) -> dict | None:
+    """Validate and normalize an answer object for the given exercise type."""
+    if item_type is None:
+        if answer is None:
+            return None
+        raise ValueError("answer requires an exercise type")
+    validated_type = validate_item_type(item_type)
+    if answer is None:
+        return None
+    if not isinstance(answer, dict):
+        raise ValueError(f"answer for {validated_type} must be an object")
+    choice_source = choices if choices is not None else choices_json
+    valid_letters = parse_choice_letters(choice_source) if choice_source is not None else None
+
+    def check_letter(letter: str) -> None:
+        if valid_letters is not None and letter not in valid_letters:
+            raise ValueError(f"answer letter {letter!r} does not match any choice")
+
+    if validated_type == "single_choice":
+        if "letter" not in answer:
+            raise ValueError("single_choice answer requires 'letter'")
+        letter = _normalize_letter(answer.get("letter"), "letter")
+        check_letter(letter)
+        return {"letter": letter}
+    if validated_type == "multiple_choice":
+        if "letters" not in answer:
+            raise ValueError("multiple_choice answer requires 'letters'")
+        raw_letters = answer.get("letters")
+        if not isinstance(raw_letters, list) or not raw_letters:
+            raise ValueError("multiple_choice answer requires a non-empty 'letters' list")
+        letters: list[str] = []
+        for raw_letter in raw_letters:
+            letter = _normalize_letter(raw_letter, "letters")
+            if letter not in letters:
+                letters.append(letter)
+        for letter in letters:
+            check_letter(letter)
+        return {"letters": letters}
+    if validated_type == "true_false":
+        if "value" not in answer:
+            raise ValueError("true_false answer requires 'value'")
+        value = answer.get("value")
+        if not isinstance(value, bool):
+            raise ValueError("true_false answer 'value' must be a boolean")
+        return {"value": value}
+    if "text" not in answer:
+        raise ValueError("written answer requires 'text'")
+    text = answer.get("text")
+    if not isinstance(text, str):
+        raise ValueError("written answer 'text' must be a string")
+    cleaned = text.strip()
+    if not cleaned:
+        return None
+    return {"text": cleaned}
+
+
+def parse_answer_json(value: object) -> object:
+    """Leniently parse a stored answer_json value; corrupt values become None."""
+    if value is None:
+        return None
+    if isinstance(value, str):
+        if not value.strip():
+            return None
+        try:
+            return json.loads(value)
+        except (TypeError, ValueError):
+            return None
+    return value
+
+
+def answer_key_text(exercise: dict) -> str:
+    """Return the printable answer-key text for one exercise/entry."""
+    item_type = exercise.get("item_type")
+    if exercise.get("generated"):
+        raw_answer = exercise.get("answer")
+        raw_choices = (
+            exercise.get("choices")
+            if exercise.get("choices") is not None
+            else exercise.get("choices_json")
+        )
+    else:
+        raw_answer = exercise.get("answer_json")
+        raw_choices = (
+            exercise.get("choices_json")
+            if exercise.get("choices_json") is not None
+            else exercise.get("choices")
+        )
+    answer = parse_answer_json(raw_answer)
+    try:
+        normalized = validate_answer(item_type, answer, raw_choices)
+    except ValueError:
+        return "—"
+    if normalized is None:
+        return "—"
+    if item_type == "single_choice":
+        return f"Răspuns corect: {normalized['letter']})"
+    if item_type == "multiple_choice":
+        letters = ", ".join(f"{letter})" for letter in normalized["letters"])
+        return f"Răspuns corect: {letters}"
+    if item_type == "true_false":
+        return "Răspuns corect: " + ("Adevărat" if normalized["value"] else "Fals")
+    return f"Răspuns corect: {normalized['text']}"
+
 
 @dataclass
 class ImportSummary:
@@ -110,6 +275,8 @@ class PlannedExercise:
     images: list[PlannedImage] = field(default_factory=list)
     transcription_latex: str | None = None
     choices_json: str | None = None
+    item_type: str | None = None
+    answer_json: str | None = None
 
 
 @dataclass
@@ -401,11 +568,29 @@ def validate_typed_json(path: Path) -> list[dict]:
         section_label = item.get("section_label")
         if section_label is not None and not isinstance(section_label, str):
             raise InvalidTypedFile(f"Exercițiul {index} are section_label invalid.")
+        try:
+            item_type = validate_item_type(item.get("item_type"))
+        except ValueError as exc:
+            raise InvalidTypedFile(f"Exercițiul {index} are item_type invalid: {exc}") from exc
+        raw_answer = item.get("answer")
+        if raw_answer is not None:
+            try:
+                answer = validate_answer(
+                    item_type,
+                    raw_answer,
+                    choices if choices is not None else [],
+                )
+            except ValueError as exc:
+                raise InvalidTypedFile(f"Exercițiul {index} are answer invalid: {exc}") from exc
+        else:
+            answer = None
         cleaned.append(
             {
                 "text_latex": text.strip(),
                 "choices": choices,
                 "section_label": section_label,
+                "item_type": item_type,
+                "answer": answer,
             }
         )
     return cleaned
@@ -426,6 +611,12 @@ def plan_typed(actor: Actor, json_path: Path) -> ImportPlan:
                 choices_json=(
                     json.dumps(item["choices"], ensure_ascii=False)
                     if item["choices"] is not None
+                    else None
+                ),
+                item_type=item["item_type"],
+                answer_json=(
+                    json.dumps(item["answer"], ensure_ascii=False)
+                    if item["answer"] is not None
                     else None
                 ),
             )
@@ -458,6 +649,19 @@ def _validate_plan(plan: ImportPlan) -> None:
     for exercise in plan.exercises:
         if exercise.position < 1:
             raise ValueError("exercise position must be positive")
+        item_type = validate_item_type(exercise.item_type)
+        if exercise.answer_json is None:
+            plan_answer = None
+        else:
+            try:
+                plan_answer = json.loads(exercise.answer_json)
+            except (TypeError, json.JSONDecodeError) as exc:
+                raise ValueError("plan contains an invalid answer_json") from exc
+        validate_answer(
+            item_type,
+            plan_answer,
+            exercise.choices_json if exercise.choices_json is not None else [],
+        )
         for image in exercise.images:
             if (
                 image.bbox_x < 0
@@ -540,6 +744,8 @@ def commit_plan(actor: Actor, bank_dir: Path, plan: ImportPlan) -> ImportSummary
                         answer_kind=planned.answer_kind,
                         answer_letter=planned.answer_letter,
                         answer_image_file=planned.answer_image_file,
+                        item_type=planned.item_type,
+                        answer_json=planned.answer_json,
                         created_at=now,
                         updated_at=now,
                     )
@@ -1024,9 +1230,35 @@ def edit_exercise(actor: Actor, bank_dir: Path, exercise_id: int, changes: dict)
     if unknown:
         raise ValueError(f"unknown exercise fields: {sorted(unknown)}")
     with Database(bank_dir) as db:
-        if db.get_exercise(exercise_id) is None:
+        existing = db.get_exercise(exercise_id)
+        if existing is None:
             raise NotFound(f"Exercițiul nu a fost găsit: {exercise_id}")
         fields = dict(changes)
+        if {"item_type", "answer_json", "choices_json"} & set(fields):
+            effective_type = validate_item_type(fields.get("item_type", existing["item_type"]))
+            effective_choices = fields.get("choices_json", existing["choices_json"])
+            choices_value = effective_choices if effective_choices is not None else []
+            raw_answer = (
+                fields["answer_json"] if "answer_json" in fields else existing["answer_json"]
+            )
+            if raw_answer is None:
+                answer = None
+            elif isinstance(raw_answer, dict):
+                answer = raw_answer
+            elif isinstance(raw_answer, str):
+                try:
+                    answer = json.loads(raw_answer)
+                except json.JSONDecodeError as exc:
+                    raise ValueError("answer_json must be valid JSON") from exc
+            else:
+                raise ValueError("answer_json must be a JSON object or JSON string")
+            if answer is not None and not isinstance(answer, dict):
+                raise ValueError("answer_json must be a JSON object")
+            normalized = validate_answer(effective_type, answer, choices_value)
+            fields["item_type"] = effective_type
+            fields["answer_json"] = (
+                json.dumps(normalized, ensure_ascii=False) if normalized is not None else None
+            )
         fields["edited_by_user"] = 1
         fields["updated_at"] = _now()
         with db.transaction():

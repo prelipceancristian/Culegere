@@ -129,7 +129,7 @@ def _expected_1_1():
 
 def test_schema_v3_accepts_manual_and_number_label(tmp_path):
     with Database(tmp_path / "bank") as db:
-        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 3
+        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 4
         source_id = db.create_source(
             filename="manual.pdf",
             sha256="manual-sha",
@@ -201,7 +201,7 @@ def test_v2_bank_migrates_to_v3_preserving_data(tmp_path):
     connection.close()
 
     with Database(bank) as db:
-        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 3
+        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 4
         source = db.get_source(1)
         assert source is not None
         assert source["format"] == "typed"

@@ -33,4 +33,28 @@ roadmap Step 8, with external MCP deferred. Step 7 (`specs/step-7.md`, external
 MCP server on branch `mcp-server`) is complete and covers the external-MCP half
 of roadmap Step 8; Step 8 is done. Feature `specs/step-8.md` (generate new
 exercises from examples, backlog #31) is implemented on branch
-`generate-exercises`. Live backlog status is on the board (projects/3).
+`generate-exercises`. Feature `specs/step-9.md` (use transcribed text in
+worksheets, backlog #32) is implemented on branch `transcribed-text-sheets`;
+it is a rendering-only feature and does not change roadmap row 9 ("Usage
+limits, invitations, hosting"). Feature `specs/step-10.md` (worksheet layout and
+working space) is implemented: every sheet exercise is followed by a fixed
+3 cm blank working area, exercise statements stay whole across page breaks
+without creating empty pages, and no answer key is rendered. Feature `specs/step-11.md` (readable exercise browsing) is
+implemented on branch `readable-exercise-browsing`: the source exercise list
+and personalised match list are full-width feeds rendering transcriptions
+inline (KaTeX) with a row-width crop image fallback. Feature `specs/step-12.md`
+(polished, consistent worksheet format) is implemented: all four sheet types
+render a shared header (`_sheet_header.html`) with the sheet name and exercise
+count, exercises are numbered 1..N in `_sheet_entries.html`, the print CSS adds
+a `@page` "page X / Y" footer, and the sheet content area gets a serif
+print-oriented typeface while the app chrome keeps its system-ui stack. Feature `specs/step-13.md`
+(MCP server notices when the local web app is stopped) is implemented: MCP
+`save_sheet` and `export_sheet` probe `{base_url}/` (2 s timeout) before writing
+or returning a URL and raise a clear Romanian error when the app is not running;
+the built-in chat and search/select tools are unchanged. Feature `specs/step-14.md`
+(exercise types and correct answers, schema v4) is implemented: exercises gain a
+nullable `item_type` and `answer_json`, typed import/edit/generation/MCP carry
+types and answers, the web app shows Romanian type badges and labels, and a
+separate printable answer key ("barem") is available for chat and MCP sheets
+without changing the exercise sheet. Live backlog status is on the board
+(projects/3).

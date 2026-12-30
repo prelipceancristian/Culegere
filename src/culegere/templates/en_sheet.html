@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Evaluare Națională — Subiectul {{ roman[subject] }}, exercițiul {{ number }}{% endblock %}
 {% block content %}
-<h1>Evaluare Națională — Subiectul {{ roman[subject] }}, exercițiul {{ number }}</h1>
+{% set sheet_title = "Evaluare Națională — Subiectul " ~ roman[subject] ~ ", exercițiul " ~ number %}
+{% include "_sheet_header.html" %}
 <form class="picker no-print" method="get" action="/sheets/en">
   <label>
     Subiectul
@@ -25,16 +26,9 @@
 
 <h2 class="no-print">Subiectul {{ roman[subject] }}, exercițiul {{ number }}</h2>
 {% if entries %}
-  {% for entry in entries %}
-  <div class="sheet-exercise">
-    <div>
-      {% for image in entry.exercise.images %}
-      <img src="/{{ image.filename }}" alt="Exercițiul {{ number }}, partea {{ image.part }}">
-      {% endfor %}
-    </div>
-    <div class="sheet-source">Sursa: {{ entry.source.filename }}</div>
-  </div>
-  {% endfor %}
+  {% set sheet_show_links = false %}
+  {% set sheet_alt_number = number %}
+  {% include "_sheet_entries.html" %}
 {% else %}
 <p>Niciun exercițiu găsit pentru această alegere.</p>
 {% endif %}

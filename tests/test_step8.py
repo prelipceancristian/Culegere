@@ -201,7 +201,7 @@ def test_generation_reads_examples_and_never_writes_bank(tmp_path):
     assert _image_files(bank) == images_before
     with Database(bank) as db:
         assert db.list_ai_calls() == []
-        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 3
+        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 4
 
 
 def test_generation_validates_examples_topics_and_response(tmp_path):
@@ -398,6 +398,7 @@ def test_chat_and_mcp_tool_surfaces(tmp_path):
         "select_exercises",
         "save_sheet",
         "export_sheet",
+        "export_answer_key",
         "generate_exercises",
     ]
     mcp_names = [item["function"]["name"] for item in chat.mcp_tool_definitions()]
@@ -406,6 +407,7 @@ def test_chat_and_mcp_tool_surfaces(tmp_path):
         "select_exercises",
         "save_sheet",
         "export_sheet",
+        "export_answer_key",
         "add_generated_exercises",
     ]
     assert "generate_exercises" not in mcp_names
@@ -526,6 +528,7 @@ def test_chat_generation_flow_prints_generated_sheet(tmp_path):
         "select_exercises",
         "save_sheet",
         "export_sheet",
+        "export_answer_key",
         "generate_exercises",
     ]
     system_prompt = fake.calls[0]["messages"][0]["content"]
@@ -539,10 +542,10 @@ def test_chat_generation_flow_prints_generated_sheet(tmp_path):
     assert _image_files(bank) == images_before
     with Database(bank) as db:
         assert db.list_ai_calls() == []
-        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 3
+        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 4
 
 
-def test_generated_plain_text_breaks_render_without_breaking_math(tmp_path):
+def test_generated_plain_text_breaks_render_without_breaking_math(tmp_path, live_base_url):
     text = (
         "Maria are $\\frac{1}{4}$ din rest.\\\\ a) Câte pagini?\\\\ b) Altele? "
         "$\\begin{cases}1\\\\2\\end{cases}$"
@@ -553,7 +556,7 @@ def test_generated_plain_text_breaks_render_without_breaking_math(tmp_path):
     assert "\\\\ a)" not in formatted
 
     bank = _make_bank(tmp_path)
-    server = build_server(bank, base_url=BASE_URL)
+    server = build_server(bank, base_url=live_base_url)
 
     async def _scenario():
         await server.call_tool("add_generated_exercises", {"exercises": [{"text_latex": text}]})
@@ -568,11 +571,11 @@ def test_generated_plain_text_breaks_render_without_breaking_math(tmp_path):
     assert "$\\begin{cases}1\\\\2\\end{cases}$" in html
 
 
-def test_mcp_add_generated_exercises_renders_without_bank_write(tmp_path):
+def test_mcp_add_generated_exercises_renders_without_bank_write(tmp_path, live_base_url):
     bank = _make_bank(tmp_path)
     before = _bank_snapshot(bank)
     images_before = _image_files(bank)
-    server = build_server(bank, base_url=BASE_URL)
+    server = build_server(bank, base_url=live_base_url)
 
     async def _scenario():
         with pytest.raises(ToolError):

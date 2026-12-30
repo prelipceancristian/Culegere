@@ -152,6 +152,7 @@ def test_tool_surface_matches_chat_schemas(tmp_path):
         "select_exercises",
         "save_sheet",
         "export_sheet",
+        "export_answer_key",
         "add_generated_exercises",
     ]
     definitions = {
@@ -305,9 +306,9 @@ def test_mcp_save_requires_nonempty_selection(tmp_path):
     assert "selectate" in error
 
 
-def test_mcp_sheet_store_web_route_and_snapshot(tmp_path):
+def test_mcp_sheet_store_web_route_and_snapshot(tmp_path, live_base_url):
     bank = _make_bank(tmp_path)
-    server = build_server(bank, base_url=BASE_URL)
+    server = build_server(bank, base_url=live_base_url)
 
     async def _create_sheet():
         await server.call_tool("select_exercises", {"action": "set", "exercise_ids": [2, 3]})
@@ -320,12 +321,12 @@ def test_mcp_sheet_store_web_route_and_snapshot(tmp_path):
     saved, exported = asyncio.run(_create_sheet())
     sheet_id = saved["sheet_id"]
     assert saved["count"] == 2
-    assert saved["url"] == f"{BASE_URL}/sheets/mcp/{sheet_id}"
+    assert saved["url"] == f"{live_base_url}/sheets/mcp/{sheet_id}"
     assert exported["sheet_id"] == sheet_id
     assert exported["count"] == 2
     assert exported["url"] == saved["url"]
     assert [entry["id"] for entry in exported["entries"]] == [2, 3]
-    assert exported["entries"][0]["url"] == f"{BASE_URL}/sources/1/exercises/2"
+    assert exported["entries"][0]["url"] == f"{live_base_url}/sources/1/exercises/2"
 
     sheet_file = bank / "mcp_sheets" / f"{sheet_id}.json"
     assert sheet_file.is_file()
@@ -393,6 +394,7 @@ def test_stdio_transport_initialize_list_and_search(tmp_path):
                 "select_exercises",
                 "save_sheet",
                 "export_sheet",
+                "export_answer_key",
                 "add_generated_exercises",
             ]
             result = await client.call_tool("search_exercises", {"topic_ids": ["T36"], "limit": 3})
@@ -421,7 +423,7 @@ def _wait_for_port(process: subprocess.Popen, port: int, timeout: float = 15.0) 
     raise AssertionError("MCP SSE server did not start")
 
 
-def test_sse_transport_full_sequence(tmp_path):
+def test_sse_transport_full_sequence(tmp_path, live_base_url):
     bank = _make_bank(tmp_path)
     port = _free_port()
     process = subprocess.Popen(
@@ -438,7 +440,7 @@ def test_sse_transport_full_sequence(tmp_path):
             "--bank",
             str(bank),
             "--base-url",
-            BASE_URL,
+            live_base_url,
         ],
         env=_subprocess_env(),
         stdout=subprocess.PIPE,
@@ -458,6 +460,7 @@ def test_sse_transport_full_sequence(tmp_path):
                         "select_exercises",
                         "save_sheet",
                         "export_sheet",
+                        "export_answer_key",
                         "add_generated_exercises",
                     ]
                     search = await session.call_tool(
@@ -479,7 +482,7 @@ def test_sse_transport_full_sequence(tmp_path):
                     return saved_payload, _result_json(exported)
 
         saved, exported = asyncio.run(_scenario())
-        assert saved["url"] == f"{BASE_URL}/sheets/mcp/{saved['sheet_id']}"
+        assert saved["url"] == f"{live_base_url}/sheets/mcp/{saved['sheet_id']}"
         assert exported["url"] == saved["url"]
         assert exported["count"] == 2
         assert (bank / "mcp_sheets" / f"{saved['sheet_id']}.json").is_file()

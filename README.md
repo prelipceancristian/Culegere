@@ -112,8 +112,10 @@ uv run python -m culegere.webapp --bank bank
 ```
 
 Then open http://127.0.0.1:8000. Pick a source to see its exercises grouped by
-subject, with crops, answers, topic badges and KaTeX-rendered transcriptions.
-No login, no editing.
+subject in a full-width feed, one exercise per row: exercises with a
+transcription render it inline with KaTeX, and the rest show their first crop
+scaled to the row width. Answers, topic badges and the link to the full exercise
+page stay in each row. No login, no editing.
 
 To share the app with someone on the same local network:
 
@@ -126,11 +128,26 @@ This listens on `0.0.0.0` and prints a link such as
 `--host 0.0.0.0`.) The KaTeX assets are served locally; the page does not need
 internet access to render maths.
 
+## Sheet format
+
+All four worksheet types (Evaluare Națională, personalised, chat and MCP) share
+one print-ready layout. Each sheet opens with a common header (sheet name plus
+the exercise count) rendered from the shared `_sheet_header.html` partial, its
+exercises are numbered sequentially 1..N by the shared `_sheet_entries.html`
+partial, and a CSS-generated "page X / Y" footer sits at the bottom of every
+printed page. The sheet content uses a serif, print-oriented typeface while the
+rest of the app keeps the system-ui stack. Answers are never rendered on sheets.
+
 ## Evaluare Națională sheets
 
 In the web app open **Evaluare Națională**, choose a subject (I/II/III) and an exercise
 number (1–6). The sheet stacks that exercise from every source, with the source
-filename below each one. Use the **Tipărește** button or the browser's print
+filename below each one. Exercises with a transcription render their LaTeX text
+(and choices, when present) instead of the crop image; exercises without one
+keep their crop image. Every exercise is followed by a blank working area
+(3 cm by default) for the student's written solution; each exercise statement
+is kept whole across page breaks while the working space can flow, so no empty
+pages are created. Use the **Tipărește** button or the browser's print
 function (with "Save as PDF") to export; hidden exercises and answers are not
 included.
 
@@ -138,10 +155,16 @@ included.
 
 In the web app open **Fișe personalizate** (`/sheets/personalised`). Tick one
 or more topics (grouped by grade and unit), press **Arată exercițiile**, untick
-any exercises you do not want, then **Creează fișa**. The result is a
+any exercises you do not want, then **Creează fișa**. The match list is a
+full-width feed too: each row shows the transcription inline when present or
+the first crop scaled to the row width otherwise, with the checkbox, label,
+source filename and topic badges preserved. The result is a
 print-ready page: use **Tipărește** or the browser's print function ("Save as
-PDF") to export it. Hidden exercises are skipped; manual exercises show the
-source filename and section/part below each image (`matematica-8-2025.pdf ·
+PDF") to export it. Exercises with a transcription render their LaTeX text (and
+choices, when present) instead of the crop image; exercises without one keep
+their crop image. Each exercise is followed by the same blank working area as
+on the other sheets. Hidden exercises are skipped; manual exercises show the
+source filename and section/part below each exercise (`matematica-8-2025.pdf ·
 1.1 Probleme propuse`). Saving sheets/history is not built yet.
 
 ## Chat sheets (natural language)
@@ -156,7 +179,9 @@ The assistant can also generate new exercises on the same theme as bank
 examples (or a topic), with a chosen count and optional instructions for how
 they should differ. Generated exercises are rendered from LaTeX (with optional
 choices), can be saved and printed in a sheet, and are never written to the
-bank.
+bank. Bank exercises with a transcription are also rendered from their LaTeX
+text (and choices, when present) on chat and MCP sheets, falling back to their
+crop images when no transcription exists.
 
 Chat uses a **separate OpenRouter key** so its usage can be monitored on its
 own:

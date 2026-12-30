@@ -40,6 +40,8 @@ def generate_exercises(
     topic_ids: list[str] | None = None,
     count: int = 1,
     instructions: str | None = None,
+    item_type: str | None = None,
+    answer: object = None,
     client: object,
     model: str | None = None,
 ) -> list[dict]:
@@ -51,6 +53,9 @@ def generate_exercises(
         if not isinstance(instructions, str):
             raise ValueError("instructions trebuie să fie un text.")
         instructions = instructions.strip() or None
+    cleaned_item_type = core.validate_item_type(item_type)
+    if answer is not None and not isinstance(answer, bool):
+        answer = core.validate_answer(cleaned_item_type, answer)
     cleaned_examples: list[int] = []
     for exercise_id in example_ids or []:
         if not isinstance(exercise_id, int) or isinstance(exercise_id, bool):
@@ -90,12 +95,30 @@ def generate_exercises(
         topics=topic_names,
         count=count,
         instructions=instructions,
+        item_type=cleaned_item_type,
+        answer=answer,
     )
     result = client.chat([{"role": "user", "content": prompt}], tools=None, model=model)
     payload = ai.parse_json(result.content)
-    generated = ai.validate_generation(payload)
+    generated = ai.validate_generation(payload, requested_item_type=cleaned_item_type)
     if len(generated) != count:
         raise ai.AIValidationError(
             f"generation returned {len(generated)} exercises instead of {count}"
         )
+    if isinstance(answer, dict):
+        for item in generated:
+            if "answer" not in item:
+                normalized = core.validate_answer(
+                    item.get("item_type"),
+                    answer,
+                    item.get("choices") or [],
+                )
+                if normalized is not None:
+                    item["answer"] = normalized
+    elif answer is True:
+        for index, item in enumerate(generated, start=1):
+            if "answer" not in item:
+                raise ai.AIValidationError(
+                    f"generated exercise {index} is missing the requested answer"
+                )
     return generated

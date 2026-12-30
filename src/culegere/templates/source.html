@@ -9,25 +9,26 @@
   <h2>{% if group.roman %}Subiectul {{ group.roman }}{% else %}Exerciții{% endif %}</h2>
   {% for exercise in group.exercises %}
   {% set number = exercise.number_label if exercise.number_label is not none else (exercise.exercise_number if exercise.exercise_number is not none else exercise.position) %}
+  {% set transcription = (exercise.transcription_latex or "") | trim %}
   <div class="exercise">
-    {% if exercise.images %}
-    <a href="/sources/{{ source.id }}/exercises/{{ exercise.id }}">
+    <a class="exercise-row" href="/sources/{{ source.id }}/exercises/{{ exercise.id }}">
+      <div class="meta">
+        <span class="exercise-label">{% if group.roman %}Exercițiul {{ number }}{% else %}{% if exercise.section_label %}{{ exercise.section_label }}, {% endif %}Exercițiul {{ number }}{% endif %}</span>
+        {% if exercise.hidden %}<span class="badge">ascuns</span>{% endif %}
+        {% if exercise.edited_by_user %}<span class="badge">editat</span>{% endif %}
+        {% if exercise.item_type and exercise.item_type in ITEM_TYPE_LABELS %}
+        <span class="badge type">{{ ITEM_TYPE_LABELS[exercise.item_type] }}</span>
+        {% endif %}
+        {% for topic in exercise.topics %}
+        <span class="badge topic">{{ topic.name }}</span>
+        {% endfor %}
+      </div>
+      {% if transcription %}
+      <div class="transcription">{{ exercise.transcription_latex | render_transcription }}</div>
+      {% elif exercise.images %}
       <img src="/{{ exercise.images[0].filename }}" alt="Exercițiul {{ number }}">
-    </a>
-    {% endif %}
-    <div class="meta">
-      <a href="/sources/{{ source.id }}/exercises/{{ exercise.id }}">
-        {% if group.roman %}Exercițiul {{ number }}{% else %}{% if exercise.section_label %}{{ exercise.section_label }}, {% endif %}Exercițiul {{ number }}{% endif %}
-      </a>
-      {% if exercise.hidden %}<span class="badge">ascuns</span>{% endif %}
-      {% if exercise.edited_by_user %}<span class="badge">editat</span>{% endif %}
-      {% for topic in exercise.topics %}
-      <span class="badge topic">{{ topic.name }}</span>
-      {% endfor %}
-      {% if not exercise.images and exercise.transcription_latex %}
-      <div class="transcription">{{ exercise.transcription_latex }}</div>
       {% endif %}
-      <div>
+      <div class="answer-summary">
         Răspuns:
         {% if exercise.answer_kind == "letter" %}
           litera {{ exercise.answer_letter }}
@@ -37,7 +38,7 @@
           —
         {% endif %}
       </div>
-    </div>
+    </a>
   </div>
   {% endfor %}
   {% endfor %}
