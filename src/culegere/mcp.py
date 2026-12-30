@@ -75,6 +75,30 @@ def _state_for(
     lock: threading.Lock,
 ) -> chat.SessionState:
     try:
+        request = context.request_context.request
+    except (AttributeError, ValueError):
+        request = None
+    headers = getattr(request, "headers", None)
+    if headers:
+        session_id = headers.get("mcp-session-id")
+        if session_id:
+            key: Any = session_id
+        elif headers.get("mcp-protocol-version"):
+            # The modern (2026-07-28) stateless Streamable HTTP path builds a
+            # fresh Connection per request and has no session id, so one shared
+            # key keeps the selection state across consecutive tool calls of
+            # this single-user server.
+            key = "streamable-http"
+        else:
+            key = None
+        if key is not None:
+            with lock:
+                state = states.get(key)
+                if state is None:
+                    state = chat.SessionState()
+                    states[key] = state
+                return state
+    try:
         # The SDK builds a fresh ServerSession per request; its Connection is
         # stable for the lifetime of the stdio process or SSE connection.
         connection = getattr(context.request_context.session, "_connection", None)
