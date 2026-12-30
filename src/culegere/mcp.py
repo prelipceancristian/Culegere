@@ -3,7 +3,9 @@
 This is a plain tool host, not an agent: it answers MCP initialize, tools/list
 and tools/call, validates arguments in code, and executes the same four
 read-only sheet handlers as the built-in web chat. It has no model client, no
-agent loop and no API key, and it never exposes bank-editing operations.
+agent loop and no model API key, and it never exposes bank-editing operations.
+The Streamable HTTP transport requires a separate shared connector key
+(`CULEGERE_MCP_API_KEY` or `secrets/mcp_api_key.txt`).
 
 Run (stdio, e.g. from Claude Desktop):
     uv run python -m culegere.mcp --bank bank --base-url http://127.0.0.1:8000
@@ -12,21 +14,30 @@ Run (HTTP/SSE):
     uv run python -m culegere.mcp --transport sse --host 0.0.0.0 --port 8100 \
         --bank bank --base-url http://127.0.0.1:8000
 
-Run (Streamable HTTP, add by URL from a chat app connector):
-    uv run python -m culegere.mcp --transport streamable-http --host 0.0.0.0 \
-        --port 8100 --bank bank --base-url http://127.0.0.1:8000
+Generate a connector key (printed once, never written automatically):
+    uv run python -m culegere.mcp --generate-key
 
-    Point the connector at the single URL http://127.0.0.1:8100/mcp
+Run (Streamable HTTP, add by URL from a chat app connector):
+    CULEGERE_MCP_API_KEY=<key> uv run python -m culegere.mcp \
+        --transport streamable-http --host 0.0.0.0 --port 8100 \
+        --bank bank --base-url http://127.0.0.1:8000
+
+    Point the connector at the single URL http://127.0.0.1:8100/mcp and send
+    the shared key as `Authorization: Bearer <key>`.
 """
 
 from __future__ import annotations
 
 import argparse
+import hmac
+import json
 import os
+import secrets
 import threading
 from pathlib import Path
 from typing import Any
 
+import uvicorn
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.mcpserver.tools import Tool
@@ -177,6 +188,49 @@ def _default_base_url(raw: str | None) -> str:
     return DEFAULT_BASE_URL
 
 
+def get_mcp_api_key(secrets_dir: Path = Path("secrets")) -> str | None:
+    """Shared connector key: env var first, then ``secrets/mcp_api_key.txt``."""
+    key = os.environ.get("CULEGERE_MCP_API_KEY")
+    if key and key.strip():
+        return key.strip()
+    key_file = Path(secrets_dir) / "mcp_api_key.txt"
+    if key_file.exists():
+        value = key_file.read_text(encoding="utf-8").strip()
+        return value or None
+    return None
+
+
+async def _send_401(send: Any) -> None:
+    body = json.dumps({"error": "Acces respins."}, ensure_ascii=False).encode("utf-8")
+    await send(
+        {
+            "type": "http.response.start",
+            "status": 401,
+            "headers": [
+                (b"content-type", b"application/json; charset=utf-8"),
+                (b"content-length", str(len(body)).encode("ascii")),
+            ],
+        }
+    )
+    await send({"type": "http.response.body", "body": body})
+
+
+def _api_key_middleware(app: Any, key: str) -> Any:
+    """ASGI wrapper that requires ``Authorization: Bearer <key>`` for HTTP."""
+    expected = f"Bearer {key}"
+
+    async def wrapped(scope: dict[str, Any], receive: Any, send: Any) -> None:
+        if scope["type"] == "http":
+            headers = dict(scope["headers"])
+            auth = headers.get(b"authorization", b"").decode("latin-1")
+            if not hmac.compare_digest(auth.strip(), expected):
+                await _send_401(send)
+                return
+        await app(scope, receive, send)
+
+    return wrapped
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="culegere-mcp",
@@ -221,11 +275,19 @@ def _build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_MAX_SHEET_AGE_DAYS,
         help="șterge fișele MCP mai vechi de atâtea zile la salvare (0 dezactivează)",
     )
+    parser.add_argument(
+        "--generate-key",
+        action="store_true",
+        help="afișează o cheie de acces MCP nouă și iese",
+    )
     return parser
 
 
 def main(argv: list[str] | None = None) -> None:
     args = _build_parser().parse_args(argv)
+    if args.generate_key:
+        print(secrets.token_urlsafe(32))
+        return
     server = build_server(
         args.bank,
         base_url=_default_base_url(args.base_url),
@@ -234,12 +296,17 @@ def main(argv: list[str] | None = None) -> None:
     if args.transport == "sse":
         server.run(transport="sse", host=args.host, port=args.port)
     elif args.transport == "streamable-http":
-        server.run(
-            transport="streamable-http",
-            host=args.host,
-            port=args.port,
-            streamable_http_path=args.streamable_http_path,
+        key = get_mcp_api_key()
+        if not key:
+            raise SystemExit(
+                "Cheia de acces MCP lipsește. Setează CULEGERE_MCP_API_KEY sau "
+                "creează secrets/mcp_api_key.txt (generează una cu "
+                "`uv run python -m culegere.mcp --generate-key`)."
+            )
+        app = server.streamable_http_app(
+            streamable_http_path=args.streamable_http_path, host=args.host
         )
+        uvicorn.run(_api_key_middleware(app, key), host=args.host, port=args.port)
     else:
         server.run(transport="stdio")
 

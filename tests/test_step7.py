@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 import json
 import os
 import socket
@@ -9,6 +10,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+import httpx2
 import pytest
 from fastapi.testclient import TestClient
 from mcp import Client, ClientSession
@@ -27,6 +29,7 @@ from culegere.webapp import create_app
 NOW = "2026-12-24T00:00:00+00:00"
 REPO_ROOT = Path(__file__).resolve().parents[1]
 BASE_URL = "http://127.0.0.1:8000"
+MCP_TEST_API_KEY = "test-mcp-api-key"
 
 
 def _make_bank(tmp_path: Path) -> Path:
@@ -129,12 +132,26 @@ def _result_json(result) -> dict:
     return json.loads(result.content[0].text)
 
 
-def _subprocess_env() -> dict[str, str]:
+def _subprocess_env(mcp_api_key: str | None = None) -> dict[str, str]:
     env = dict(os.environ)
     env["PYTHONPATH"] = str(REPO_ROOT / "src")
     env.pop("CULEGERE_CHAT_API_KEY", None)
     env.pop("OPENROUTER_API_KEY", None)
+    env.pop("CULEGERE_MCP_API_KEY", None)
+    if mcp_api_key is not None:
+        env["CULEGERE_MCP_API_KEY"] = mcp_api_key
     return env
+
+
+def _auth_headers() -> dict[str, str]:
+    return {"Authorization": f"Bearer {MCP_TEST_API_KEY}"}
+
+
+@contextlib.asynccontextmanager
+async def _authorized_streamable_http(url: str):
+    async with httpx2.AsyncClient(headers=_auth_headers()) as http_client:
+        async with streamable_http_client(url, http_client=http_client) as streams:
+            yield streams
 
 
 def _free_port() -> int:
@@ -543,7 +560,7 @@ def test_streamable_http_transport_full_sequence(tmp_path, live_base_url, login)
             "--base-url",
             live_base_url,
         ],
-        env=_subprocess_env(),
+        env=_subprocess_env(MCP_TEST_API_KEY),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     )
@@ -551,7 +568,7 @@ def test_streamable_http_transport_full_sequence(tmp_path, live_base_url, login)
         _wait_for_port(process, port)
 
         async def _scenario():
-            async with streamable_http_client(f"http://127.0.0.1:{port}/mcp") as (read, write):
+            async with _authorized_streamable_http(f"http://127.0.0.1:{port}/mcp") as (read, write):
                 async with ClientSession(read, write) as session:
                     init = await session.initialize()
                     assert init.server_info.name == "culegere"
@@ -627,7 +644,7 @@ def test_streamable_http_custom_path(tmp_path):
             "--base-url",
             BASE_URL,
         ],
-        env=_subprocess_env(),
+        env=_subprocess_env(MCP_TEST_API_KEY),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     )
@@ -635,14 +652,19 @@ def test_streamable_http_custom_path(tmp_path):
         _wait_for_port(process, port)
 
         async def _initialize_at(path):
-            async with streamable_http_client(f"http://127.0.0.1:{port}{path}") as (read, write):
+            async with _authorized_streamable_http(f"http://127.0.0.1:{port}{path}") as (
+                read,
+                write,
+            ):
                 async with ClientSession(read, write) as session:
                     init = await session.initialize()
                     return init.server_info.name
 
         assert asyncio.run(_initialize_at("/mcp-alt")) == "culegere"
 
-        request = urllib.request.Request(f"http://127.0.0.1:{port}/mcp", method="GET")
+        request = urllib.request.Request(
+            f"http://127.0.0.1:{port}/mcp", method="GET", headers=_auth_headers()
+        )
         try:
             with urllib.request.urlopen(request, timeout=5) as response:
                 status = response.status
