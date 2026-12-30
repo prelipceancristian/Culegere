@@ -78,7 +78,7 @@ Out of scope / deferred:
 - Changing the bank browse, exercise detail, sources index, chat page or forms.
 - Answer keys on sheets (unchanged; still never rendered).
 - The legacy `experiments/step0/export.py` worksheet path.
-- Persistent sheet history (PBI-13), login/limits (PBI-9), Google Forms.
+- Persistent sheet history (issue #12), login/limits (Step 9), Google Forms.
 
 ## Design
 
@@ -189,5 +189,5 @@ Out of scope / deferred:
   shared partial, which the numbering and typography wrap without changing.
 - Existing `base.html` CSS, the four sheet templates, and the sheet routes/tests
   for personalised, chat, MCP and EN sheets.
-- No dependency on the bank schema, on answers being present, on PBI-13
-  history, or on login/limits (PBI-9).
+- No dependency on the bank schema, on answers being present, on issue #12
+  history, or on login/limits (Step 9).

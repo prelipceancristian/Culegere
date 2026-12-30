@@ -62,7 +62,7 @@ Out of scope / deferred:
 - Showing the crop image alongside a transcription.
 - Answer keys, item-type enums, and difficulty/notes on sheets (existing
   deferred items).
-- Google Forms, persistent sheet history (PBI-13), login/limits (PBI-9).
+- Google Forms, persistent sheet history (issue #12), login/limits (Step 9).
 
 ## Design
 

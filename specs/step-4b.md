@@ -22,7 +22,7 @@ Decisions already agreed:
 - Problems come from `Probleme propuse` and `Autoevaluare` only.
 - Boxed side elements (tables with a background box) become an extra image
   part of the problem that references them; free-standing figures and scanned
-  manuals are deferred (PBI-7).
+  manuals are deferred (not yet a board card).
 
 ## Scope
 
@@ -47,7 +47,7 @@ Included:
 Out of scope:
 
 - Personalised sheets (Step 4c).
-- Figures without a background box and scanned manuals (PBI-7).
+- Figures without a background box and scanned manuals (not yet a board card).
 - Manual solutions/answers; answer keys on manual problems.
 - Manual tag-editing UI, search UI, sheet saving (later PBIs).
 - Changes to exam imports (`current`, `ai_pdf`, `typed`) beyond the shared

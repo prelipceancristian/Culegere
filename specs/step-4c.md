@@ -36,7 +36,7 @@ Included:
 
 Out of scope / deferred:
 
-- Saving sheets / worksheet history (PBI-13), reopening old sheets.
+- Saving sheets / worksheet history (issue #12), reopening old sheets.
 - PDF file export (browser print only), answer keys, AI-generated exercises,
   difficulty, notes.
 - Editing/hiding/re-cropping exercises from the sheet view; login/users.
@@ -122,7 +122,7 @@ Out of scope / deferred:
 | Flow: two-step (pick topics → tick/untick exercises → sheet) or one-step (pick topics → sheet with all matches)? | Two-step; all matches preselected. |
 | Sheet order | Bank order (source import order, then position), not the order checkboxes were ticked. |
 | Source label on sheet for manual exercises | `matematica-8-2025.pdf · 1.1 Probleme propuse`; exams just the filename. |
-| Saving / history | Deferred to PBI-13; sheet is printed directly from the browser. |
+| Saving / history | Deferred to issue #12; sheet is printed directly from the browser. |
 | Grade filter on the picker | No separate filter; topics are grouped under grade headings. |
 
 ## Dependencies

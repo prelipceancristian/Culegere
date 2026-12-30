@@ -66,8 +66,10 @@ partial source is added. Import and duplicate handling never merge exercises.
 Duplicate detection is deferred for now.
 
 Taxonomy topics come from `specs/taxonomy.json`; each topic has a stable ID
-(`T01`–`T74`). This version uses schema version 3; banks created at version 2
-are migrated in place, while a version 1 bank must be deleted and re-imported.
+(`T01`–`T74`). This version uses schema version 5; banks created at version 2,
+3 or 4 are migrated in place, while a version 1 bank must be deleted and
+re-imported. Optional exercise types (`single_choice`, `multiple_choice`,
+`true_false`, `written`) and answers live in `item_type` and `answer_json`.
 
 ## Manuals (grade 8)
 
@@ -155,7 +157,10 @@ the exercise count) rendered from the shared `_sheet_header.html` partial, its
 exercises are numbered sequentially 1..N by the shared `_sheet_entries.html`
 partial, and a CSS-generated "page X / Y" footer sits at the bottom of every
 printed page. The sheet content uses a serif, print-oriented typeface while the
-rest of the app keeps the system-ui stack. Answers are never rendered on sheets.
+rest of the app keeps the system-ui stack. Answers are never rendered on sheets;
+where answers exist, a separate printable answer key ("barem") is available at
+`/sheets/chat/{id}/barem` and `/sheets/mcp/{id}/barem` (and through the MCP
+`export_answer_key` tool).
 
 ## Evaluare Națională sheets
 
@@ -191,8 +196,9 @@ source filename and section/part below each exercise (`matematica-8-2025.pdf ·
 The home page (`/`) is a Romanian chat that builds worksheets from the bank.
 For example, ask for "10 exerciții cu fracții și ecuații pentru clasa a VII-a",
 then reply to add, remove or swap exercises. The AI can only call read-only
-tools to search, select, save and export exercises; it cannot edit or delete
-anything in the bank, and unrelated requests are refused.
+tools to search, select, save and export exercises, generate new ones and export
+a separate answer key; it cannot edit or delete anything in the bank, and
+unrelated requests are refused.
 
 The assistant can also generate new exercises on the same theme as bank
 examples (or a topic), with a chosen count and optional instructions for how
@@ -230,11 +236,13 @@ version.
 
 ## MCP server (external chat apps)
 
-The four read-only sheet tools plus `add_generated_exercises` are exposed as an
-MCP tool server, so a teacher can build a sheet from Claude Desktop, ChatGPT,
-Gemini or another MCP host. It is a plain tool server: no model client, no agent
-loop, no API key and no bank-editing tools. The web app must be running at
-`--base-url` to serve the saved sheets and images.
+Six sheet tools are exposed as an MCP tool server, so a teacher can build a
+sheet from Claude Desktop, ChatGPT, Gemini or another MCP host:
+`search_exercises`, `select_exercises`, `save_sheet`, `export_sheet`,
+`export_answer_key` and `add_generated_exercises`. It is a plain tool server:
+no model client, no agent loop, no AI provider key and no bank-editing tools.
+The web app must be running at `--base-url` to serve the saved sheets, answer
+keys and images; its pages are behind the admin login.
 
 To add new exercises over MCP, the host's model writes them (using bank examples
 it reads through the tools) and passes them to `add_generated_exercises`. The
@@ -268,6 +276,12 @@ The path defaults to `/mcp`; override it with `--streamable-http-path` (for
 example `.../mcp-alt`). The host and port are shared with the SSE transport and
 default to `127.0.0.1` and `8100`.
 
+The Streamable HTTP transport is gated by one shared static API key sent as
+`Authorization: Bearer <key>`. The key is read from `CULEGERE_MCP_API_KEY` or
+`secrets/mcp_api_key.txt` (startup fails closed without one); generate a fresh
+key with `uv run python -m culegere.mcp --generate-key`. Unauthenticated
+requests get 401. SSE and stdio stay ungated.
+
 Suggested Claude Desktop configuration (replace the paths with your checkout):
 
 ```json
@@ -287,7 +301,8 @@ Suggested Claude Desktop configuration (replace the paths with your checkout):
 
 Saved MCP sheets are stored as standalone JSON snapshots in
 `bank/mcp_sheets/{sheet_id}.json` and served by the web app at
-`/sheets/mcp/{sheet_id}` without a session cookie. `--base-url` (or
+`/sheets/mcp/{sheet_id}` (and its answer key at `/sheets/mcp/{sheet_id}/barem`),
+both behind the admin login like every other web route. `--base-url` (or
 `CULEGERE_MCP_BASE_URL`) sets the URL prefix, default
 `http://127.0.0.1:8000`; `--max-sheet-age-days` (default 30, 0 disables) prunes
 old snapshots on save.

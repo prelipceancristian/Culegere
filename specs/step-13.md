@@ -74,7 +74,7 @@ Out of scope / deferred:
   `/sheets/mcp/{id}` route, or the sheet templates.
 - Retrying, backoff, or caching of the probe result per call (each save/export
   probes once; the web app starts/stops rarely and the probe is cheap).
-- Persistent sheet history (PBI-13), login/limits (PBI-9), Google Forms.
+- Persistent sheet history (issue #12), login/limits (Step 9), Google Forms.
 
 ## Design
 
@@ -187,5 +187,5 @@ Out of scope / deferred:
   `_run` glue.
 - `urllib.request` / `urllib.error` from the standard library (already used by
   `ai.py`) — no new runtime dependency, no new web route, no schema change.
-- No dependency on the built-in chat's conversation flow, on PBI-13
-  history/browsing, or on login/limits (PBI-9).
+- No dependency on the built-in chat's conversation flow, on issue #12
+  history/browsing, or on login/limits (Step 9).

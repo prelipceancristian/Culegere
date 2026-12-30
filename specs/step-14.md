@@ -281,4 +281,4 @@ this step — only `answer_json` is used, keeping the typed feature self-contain
   path (`validate_typed_json` → `plan_typed` → `commit_plan`), the
   `_sheet_entries.html` partial, and the exercise/source templates.
 - No dependency on Google Forms, on `culegere.ai` enrichment for type/answer
-  inference, on PBI-13 sheet history, or on login/limits (PBI-9).
+  inference, on issue #12 sheet history, or on login/limits (Step 9).
