@@ -11,6 +11,12 @@ Run (stdio, e.g. from Claude Desktop):
 Run (HTTP/SSE):
     uv run python -m culegere.mcp --transport sse --host 0.0.0.0 --port 8100 \
         --bank bank --base-url http://127.0.0.1:8000
+
+Run (Streamable HTTP, add by URL from a chat app connector):
+    uv run python -m culegere.mcp --transport streamable-http --host 0.0.0.0 \
+        --port 8100 --bank bank --base-url http://127.0.0.1:8000
+
+    Point the connector at the single URL http://127.0.0.1:8100/mcp
 """
 
 from __future__ import annotations
@@ -33,7 +39,8 @@ from culegere.sheetstore import SheetStore
 
 READER = Actor("teacher")
 DEFAULT_BASE_URL = "http://127.0.0.1:8000"
-DEFAULT_SSE_PORT = 8100
+DEFAULT_HTTP_PORT = 8100
+DEFAULT_STREAMABLE_HTTP_PATH = "/mcp"
 DEFAULT_MAX_SHEET_AGE_DAYS = 30
 TOOL_NAMES = chat.MCP_TOOL_NAMES
 
@@ -170,27 +177,32 @@ def _default_base_url(raw: str | None) -> str:
     return DEFAULT_BASE_URL
 
 
-def main(argv: list[str] | None = None) -> None:
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="culegere-mcp",
         description="Culegere: server MCP read-only pentru fișe din bancă",
     )
     parser.add_argument(
         "--transport",
-        choices=("stdio", "sse"),
+        choices=("stdio", "sse", "streamable-http"),
         default="stdio",
         help="transportul MCP (implicit: stdio)",
     )
     parser.add_argument(
         "--host",
         default="127.0.0.1",
-        help="adresa de ascultare pentru SSE",
+        help="adresa de ascultare pentru SSE / streamable HTTP",
     )
     parser.add_argument(
         "--port",
         type=int,
-        default=DEFAULT_SSE_PORT,
-        help="portul pentru SSE",
+        default=DEFAULT_HTTP_PORT,
+        help="portul pentru SSE / streamable HTTP",
+    )
+    parser.add_argument(
+        "--streamable-http-path",
+        default=DEFAULT_STREAMABLE_HTTP_PATH,
+        help="calea URL pentru transportul streamable HTTP (implicit: /mcp)",
     )
     parser.add_argument(
         "--bank",
@@ -209,7 +221,11 @@ def main(argv: list[str] | None = None) -> None:
         default=DEFAULT_MAX_SHEET_AGE_DAYS,
         help="șterge fișele MCP mai vechi de atâtea zile la salvare (0 dezactivează)",
     )
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = _build_parser().parse_args(argv)
     server = build_server(
         args.bank,
         base_url=_default_base_url(args.base_url),
@@ -217,6 +233,13 @@ def main(argv: list[str] | None = None) -> None:
     )
     if args.transport == "sse":
         server.run(transport="sse", host=args.host, port=args.port)
+    elif args.transport == "streamable-http":
+        server.run(
+            transport="streamable-http",
+            host=args.host,
+            port=args.port,
+            streamable_http_path=args.streamable_http_path,
+        )
     else:
         server.run(transport="stdio")
 
