@@ -22,6 +22,8 @@ from culegere.core import (
 from culegere.db import SCHEMA_VERSION, Database, UnsupportedSchema
 
 NOW = "2026-12-24T00:00:00+00:00"
+G5_A = "A1.1.a.1"
+G5_B = "A1.1.a.2"
 
 
 class FakeClient:
@@ -51,19 +53,32 @@ def bank(tmp_path):
 # --- schema and taxonomy ----------------------------------------------------
 
 
-def test_schema_v2_and_taxonomy_seed(bank):
+def test_fresh_bank_schema_v7_without_taxonomy_tables(bank):
     with Database(bank) as db:
-        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
-        topics = db.list_taxonomy()
-        assert len(topics) == 74
-        assert len(db.conn.execute("SELECT * FROM units").fetchall()) == 21
-        assert topics[0]["id"] == "T01"
-        assert topics[-1]["id"] == "T74"
-        unghiuri = [t for t in topics if t["name"] == "Unghiuri"]
-        assert len(unghiuri) == 2
-        assert len({t["id"] for t in unghiuri}) == 2
+        assert SCHEMA_VERSION == 7
+        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 7
+        tables = {
+            row[0] for row in db.conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+        }
+        assert "units" not in tables
+        assert "topics" not in tables
+        assert "exercise_topics" in tables
+        for missing in ("TAXONOMY_PATH", "_seed_taxonomy", "list_taxonomy", "get_topic"):
+            assert not hasattr(db, missing)
+        assert not hasattr(Database, "_seed_taxonomy")
     with Database(bank) as db:
-        assert len(db.list_taxonomy()) == 74
+        assert db.get_exercise_topics(1) == []
+
+
+def test_taxonomy_is_file_first_and_old_file_is_gone():
+    from culegere import taxonomy
+    from culegere.db import Database as Db
+
+    assert taxonomy.TAXONOMY_PATH.is_file()
+    assert taxonomy.TAXONOMY_PATH.name == "taxonomy-v2.json"
+    assert len(taxonomy.leaf_ids()) == 203
+    assert not (taxonomy.TAXONOMY_PATH.parent / "taxonomy.json").exists()
+    assert not hasattr(Db, "list_taxonomy")
 
 
 def test_schema_version_1_is_rejected(tmp_path):
@@ -135,7 +150,7 @@ def test_validate_segmentation_and_boxes():
 
 
 def test_validate_transcription_and_classification_batch():
-    valid_ids = {"T01", "T02"}
+    valid_ids = {G5_A, G5_B}
     validated = ai.validate_transcription(
         {"transcription_latex": "  Calculați 1 + 1  ", "choices": []}
     )
@@ -149,17 +164,17 @@ def test_validate_transcription_and_classification_batch():
     results, errors = ai.validate_classification_batch(
         {
             "results": [
-                {"index": 0, "topic_ids": ["T01", "T01"]},
-                {"index": 1, "topic_ids": ["T99"]},
+                {"index": 0, "topic_ids": [G5_A, G5_A]},
+                {"index": 1, "topic_ids": ["Z99"]},
             ]
         },
         valid_ids,
         [0, 1, 2],
     )
-    assert results == {0: ["T01"]}
+    assert results == {0: [G5_A]}
     assert set(errors) == {1, 2}
     with pytest.raises(ai.AIValidationError):
-        ai.validate_classification_batch({"topic_ids": ["T01"]}, valid_ids, [0])
+        ai.validate_classification_batch({"topic_ids": [G5_A]}, valid_ids, [0])
 
 
 def test_estimate_cost():
@@ -265,18 +280,18 @@ def test_save_enrichment_topics_and_edit_protection(bank, tmp_path):
     path.write_text(json.dumps([{"text_latex": "1+1"}]), encoding="utf-8")
     summary = core.add_typed_source(ADMIN, bank, path)
     exercise = core.list_exercises(ADMIN, bank)[0]
-    saved = core.save_enrichment(ADMIN, bank, exercise["id"], "1+1", [], ["T01", "T02"])
-    assert [topic["id"] for topic in saved["topics"]] == ["T01", "T02"]
+    saved = core.save_enrichment(ADMIN, bank, exercise["id"], "1+1", [], [G5_A, G5_B])
+    assert saved["topic_ids"] == sorted([G5_A, G5_B])
     assert core.read_exercise(ADMIN, bank, exercise["id"])["transcription_latex"] == "1+1"
     with pytest.raises(ValueError):
-        core.save_enrichment(ADMIN, bank, exercise["id"], "x", [], ["T99"])
+        core.save_enrichment(ADMIN, bank, exercise["id"], "x", [], ["Z99"])
     with pytest.raises(ValueError):
         core.save_enrichment(ADMIN, bank, exercise["id"], "x", [], [])
     with pytest.raises(EnrichmentConflict):
         core.edit_exercise(ADMIN, bank, exercise["id"], {"transcription_latex": "manual"})
-        core.save_enrichment(ADMIN, bank, exercise["id"], "ai", [], ["T01"])
+        core.save_enrichment(ADMIN, bank, exercise["id"], "ai", [], [G5_A])
     with pytest.raises(PermissionDenied):
-        core.save_enrichment(Actor("teacher"), bank, exercise["id"], "x", [], ["T01"])
+        core.save_enrichment(Actor("teacher"), bank, exercise["id"], "x", [], [G5_A])
     assert summary.source_id == exercise["source_id"]
 
 
@@ -288,9 +303,9 @@ def test_search_filters_and_hidden(bank, tmp_path):
     )
     core.add_typed_source(ADMIN, bank, path)
     exercises = core.list_exercises(ADMIN, bank)
-    core.save_enrichment(ADMIN, bank, exercises[0]["id"], "text 1", [], ["T01"])
-    core.save_enrichment(ADMIN, bank, exercises[1]["id"], "text 2", [], ["T06"])
-    assert len(core.search_exercises(ADMIN, bank, topic_id="T01")) == 1
+    core.save_enrichment(ADMIN, bank, exercises[0]["id"], "text 1", [], [G5_A])
+    core.save_enrichment(ADMIN, bank, exercises[1]["id"], "text 2", [], [G5_B])
+    assert len(core.search_exercises(ADMIN, bank, topic_id=G5_A)) == 1
     assert len(core.search_exercises(ADMIN, bank, grade=5)) == 2
     assert len(core.search_exercises(ADMIN, bank, grade=6)) == 0
     assert len(core.search_exercises(ADMIN, bank, source_format="typed")) == 2
@@ -298,7 +313,7 @@ def test_search_filters_and_hidden(bank, tmp_path):
     assert len(core.search_exercises(ADMIN, bank)) == 1
     assert len(core.search_exercises(ADMIN, bank, include_hidden=True)) == 2
     with pytest.raises(ValueError):
-        core.search_exercises(ADMIN, bank, topic_id="T99")
+        core.search_exercises(ADMIN, bank, topic_id="Z99")
 
 
 # --- enrichment and image plans --------------------------------------------
@@ -333,8 +348,8 @@ def test_enrichment_image_and_typed_with_fake_client(bank, tmp_path):
             {"transcription_latex": "Transcriere imagine", "choices": ["a) 1"]},
             {
                 "results": [
-                    {"index": 0, "topic_ids": ["T01"]},
-                    {"index": 1, "topic_ids": ["T02"]},
+                    {"index": 0, "topic_ids": [G5_A]},
+                    {"index": 1, "topic_ids": [G5_B]},
                 ]
             },
         ]
@@ -347,8 +362,8 @@ def test_enrichment_image_and_typed_with_fake_client(bank, tmp_path):
     typed_after = core.read_exercise(ADMIN, bank, typed_exercise["id"])
     assert image_after["transcription_latex"] == "Transcriere imagine"
     assert json.loads(image_after["choices_json"]) == ["a) 1"]
-    assert [t["id"] for t in image_after["topics"]] == ["T01"]
-    assert [t["id"] for t in typed_after["topics"]] == ["T02"]
+    assert image_after["topic_ids"] == [G5_A]
+    assert typed_after["topic_ids"] == [G5_B]
     assert typed_after["transcription_latex"] == "1+1"
     calls = Database(bank).list_ai_calls()
     assert [call["operation"] for call in calls] == ["transcribe", "classify"]
@@ -380,14 +395,14 @@ def test_enrichment_skips_edited_and_hidden_and_respects_cost(bank, tmp_path):
     exercises = core.list_exercises(ADMIN, bank)
     core.edit_exercise(ADMIN, bank, exercises[0]["id"], {"transcription_latex": "manual"})
     core.hide_exercise(ADMIN, bank, exercises[1]["id"])
-    fake = FakeClient([{"results": [{"index": 0, "topic_ids": ["T01"]}]}])
+    fake = FakeClient([{"results": [{"index": 0, "topic_ids": [G5_A]}]}])
     summary = enrichment.enrich_exercises(ADMIN, bank, client=fake)
     assert summary.enriched == 1
     assert summary.skipped_edited == 1
     assert fake.calls == 1
-    assert core.read_exercise(ADMIN, bank, exercises[0]["id"])["topics"] == []
-    assert core.read_exercise(ADMIN, bank, exercises[1]["id"])["topics"] == []
-    assert core.read_exercise(ADMIN, bank, exercises[2]["id"])["topics"]
+    assert core.read_exercise(ADMIN, bank, exercises[0]["id"])["topic_ids"] == []
+    assert core.read_exercise(ADMIN, bank, exercises[1]["id"])["topic_ids"] == []
+    assert core.read_exercise(ADMIN, bank, exercises[2]["id"])["topic_ids"]
     limited = enrichment.enrich_exercises(
         ADMIN,
         bank,
@@ -403,7 +418,7 @@ def test_enrichment_logs_error_and_continues(bank, tmp_path):
     path = tmp_path / "t.json"
     path.write_text(json.dumps([{"text_latex": "1"}, {"text_latex": "2"}]), encoding="utf-8")
     core.add_typed_source(ADMIN, bank, path)
-    fake = FakeClient(["not json", {"results": [{"index": 0, "topic_ids": ["T01"]}]}])
+    fake = FakeClient(["not json", {"results": [{"index": 0, "topic_ids": [G5_A]}]}])
     summary = enrichment.enrich_exercises(ADMIN, bank, client=fake, batch_size=1)
     assert summary.failed == 1
     assert summary.enriched == 1
@@ -412,7 +427,7 @@ def test_enrichment_logs_error_and_continues(bank, tmp_path):
     assert logs[0]["exercise_id"] is None
     assert logs[1]["status"] == "ok"
     first_id = core.list_exercises(ADMIN, bank)[0]["id"]
-    assert core.read_exercise(ADMIN, bank, first_id)["topics"] == []
+    assert core.read_exercise(ADMIN, bank, first_id)["topic_ids"] == []
 
 
 # --- AI ingestion plan ------------------------------------------------------
@@ -530,7 +545,7 @@ def test_cli_import_typed_search_and_missing_key(bank, tmp_path, capsys, monkeyp
     out = capsys.readouterr().out
     assert "[ex.json]" in out
     assert "1+1" in out
-    assert cli.main(["search", "--bank", str(bank), "--topic", "T99"]) == 1
+    assert cli.main(["search", "--bank", str(bank), "--topic", "Z99"]) == 1
     assert "Eroare:" in capsys.readouterr().out
     monkeypatch.setattr(ai, "get_api_key", lambda: None)
     assert cli.main(["enrich", "--bank", str(bank)]) == 1
@@ -550,19 +565,19 @@ def test_web_pages_for_typed_and_topics(bank, tmp_path, login):
     path.write_text(json.dumps([{"text_latex": "Calculați $1+1$."}]), encoding="utf-8")
     core.add_typed_source(ADMIN, bank, path)
     exercise = core.list_exercises(ADMIN, bank)[0]
-    core.save_enrichment(ADMIN, bank, exercise["id"], "Calculați $1+1$.", [], ["T01"])
+    core.save_enrichment(ADMIN, bank, exercise["id"], "Calculați $1+1$.", [], [G5_A])
     core.create_admin("admin", "password", bank)
     client = TestClient(create_app(bank))
     login(client)
     source_page = client.get("/sources/1")
     assert source_page.status_code == 200
     assert "Exerciții" in source_page.text
-    assert "Operații cu numere naturale" in source_page.text
+    assert "Reuniunea și intersecția mulțimilor finite" in source_page.text
     exercise_page = client.get(f"/sources/1/exercises/{exercise['id']}")
     assert exercise_page.status_code == 200
     assert "Exercițiul 1" in exercise_page.text
     assert "Calculați $1+1$." in exercise_page.text
-    assert "Operații cu numere naturale" in exercise_page.text
+    assert "Reuniunea și intersecția mulțimilor finite" in exercise_page.text
     assert "/static/katex/katex.min.js" in exercise_page.text
     assert "renderMathInElement" in exercise_page.text
     assert client.get("/static/katex/katex.min.js").status_code == 200

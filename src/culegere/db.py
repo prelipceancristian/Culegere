@@ -6,7 +6,6 @@ methods and never issue SQL themselves.
 
 from __future__ import annotations
 
-import json
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -15,8 +14,7 @@ from pathlib import Path
 DB_FILENAME = "culegere.sqlite3"
 ORIGINALS_DIR = "originals"
 IMAGES_DIR = "images"
-SCHEMA_VERSION = 6
-TAXONOMY_PATH = Path(__file__).resolve().parents[2] / "specs" / "taxonomy.json"
+SCHEMA_VERSION = 7
 
 SCHEMA = """
 CREATE TABLE sources (
@@ -69,26 +67,9 @@ CREATE TABLE exercise_images (
     UNIQUE (exercise_id, part)
 );
 
-CREATE TABLE units (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    grade INTEGER NOT NULL CHECK (grade BETWEEN 5 AND 8),
-    domain TEXT NOT NULL,
-    name TEXT NOT NULL,
-    UNIQUE (grade, name)
-);
-
-CREATE TABLE topics (
-    id TEXT PRIMARY KEY,
-    unit_id INTEGER NOT NULL REFERENCES units(id) ON DELETE CASCADE,
-    grade INTEGER NOT NULL CHECK (grade BETWEEN 5 AND 8),
-    name TEXT NOT NULL,
-    position INTEGER NOT NULL,
-    UNIQUE (unit_id, name)
-);
-
 CREATE TABLE exercise_topics (
     exercise_id INTEGER NOT NULL REFERENCES exercises(id) ON DELETE CASCADE,
-    topic_id TEXT NOT NULL REFERENCES topics(id) ON DELETE CASCADE,
+    topic_id TEXT NOT NULL,
     PRIMARY KEY (exercise_id, topic_id)
 );
 
@@ -169,7 +150,6 @@ class Database:
         if version == 0:
             self.conn.executescript(SCHEMA)
             self.conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
-            self._seed_taxonomy()
         elif version == 1:
             self.close()
             raise UnsupportedSchema(
@@ -181,15 +161,21 @@ class Database:
             self._migrate_v3_to_v4()
             self._migrate_v4_to_v5()
             self._migrate_v5_to_v6()
+            self._migrate_v6_to_v7()
         elif version == 3:
             self._migrate_v3_to_v4()
             self._migrate_v4_to_v5()
             self._migrate_v5_to_v6()
+            self._migrate_v6_to_v7()
         elif version == 4:
             self._migrate_v4_to_v5()
             self._migrate_v5_to_v6()
+            self._migrate_v6_to_v7()
         elif version == 5:
             self._migrate_v5_to_v6()
+            self._migrate_v6_to_v7()
+        elif version == 6:
+            self._migrate_v6_to_v7()
         elif version > SCHEMA_VERSION:
             self.close()
             raise UnsupportedSchema(f"database schema version {version} is newer than supported")
@@ -294,40 +280,30 @@ class Database:
         finally:
             self.conn.execute("PRAGMA foreign_keys = ON")
 
-    def _seed_taxonomy(self) -> None:
-        path = TAXONOMY_PATH
-        if not path.is_file():
-            return
-        data = json.loads(path.read_text(encoding="utf-8"))
-        with self.transaction():
-            for grade in ("5", "6", "7", "8"):
-                for unit in data["grades"].get(grade, []):
-                    row = self.conn.execute(
-                        "SELECT id FROM units WHERE grade = ? AND name = ?",
-                        (int(grade), unit["unit"]),
-                    ).fetchone()
-                    if row is None:
-                        cur = self.conn.execute(
-                            "INSERT INTO units (grade, domain, name) VALUES (?, ?, ?)",
-                            (int(grade), unit["domain"], unit["unit"]),
-                        )
-                        unit_id = int(cur.lastrowid)
-                    else:
-                        unit_id = int(row["id"])
-                    for position, topic in enumerate(unit["topics"], start=1):
-                        if isinstance(topic, str):
-                            topic_id = f"T{position:02d}"
-                            name = topic
-                        else:
-                            topic_id = topic["id"]
-                            name = topic["name"]
-                        self.conn.execute(
-                            """
-                            INSERT OR IGNORE INTO topics (id, unit_id, grade, name, position)
-                            VALUES (?, ?, ?, ?, ?)
-                            """,
-                            (topic_id, unit_id, int(grade), name, position),
-                        )
+    def _migrate_v6_to_v7(self) -> None:
+        """Drop the taxonomy tables and rebuild ``exercise_topics`` without FKs.
+
+        Taxonomy now lives in ``specs/taxonomy-v2.json``; old ``T01``-``T74``
+        links are invalid, so the rebuilt link table starts empty.
+        """
+        self.conn.execute("PRAGMA foreign_keys = OFF")
+        try:
+            with self.transaction():
+                self.conn.execute("DROP TABLE IF EXISTS exercise_topics")
+                self.conn.execute("DROP TABLE IF EXISTS topics")
+                self.conn.execute("DROP TABLE IF EXISTS units")
+                self.conn.execute(
+                    """
+                    CREATE TABLE exercise_topics (
+                        exercise_id INTEGER NOT NULL REFERENCES exercises(id) ON DELETE CASCADE,
+                        topic_id TEXT NOT NULL,
+                        PRIMARY KEY (exercise_id, topic_id)
+                    )
+                    """
+                )
+                self.conn.execute("PRAGMA user_version = 7")
+        finally:
+            self.conn.execute("PRAGMA foreign_keys = ON")
 
     @contextmanager
     def transaction(self) -> Iterator[Database]:
@@ -393,7 +369,7 @@ class Database:
             return None
         exercise = dict(row)
         exercise["images"] = self.list_exercise_images(exercise_id)
-        exercise["topics"] = self.get_exercise_topics(exercise_id)
+        exercise["topic_ids"] = self.get_exercise_topics(exercise_id)
         return exercise
 
     def list_exercises(
@@ -432,7 +408,7 @@ class Database:
         for row in rows:
             exercise = dict(row)
             exercise["images"] = self.list_exercise_images(exercise["id"])
-            exercise["topics"] = self.get_exercise_topics(exercise["id"])
+            exercise["topic_ids"] = self.get_exercise_topics(exercise["id"])
             exercises.append(exercise)
         return exercises
 
@@ -561,43 +537,15 @@ class Database:
             )
         return old
 
-    # --- taxonomy ------------------------------------------------------------
+    # --- taxonomy links ------------------------------------------------------
 
-    def list_taxonomy(self) -> list[dict]:
+    def get_exercise_topics(self, exercise_id: int) -> list[str]:
+        """Return the leaf topic IDs stored for one exercise."""
         rows = self.conn.execute(
-            """
-            SELECT t.id, t.name, t.grade, t.unit_id, u.name AS unit_name, u.domain,
-                   t.position
-            FROM topics t
-            JOIN units u ON u.id = t.unit_id
-            ORDER BY t.grade, u.id, t.position, t.id
-            """
-        ).fetchall()
-        return [dict(r) for r in rows]
-
-    def get_topic(self, topic_id: str) -> dict | None:
-        row = self.conn.execute(
-            """
-            SELECT t.id, t.name, t.grade, t.unit_id, u.name AS unit_name
-            FROM topics t JOIN units u ON u.id = t.unit_id
-            WHERE t.id = ?
-            """,
-            (topic_id,),
-        ).fetchone()
-        return dict(row) if row else None
-
-    def get_exercise_topics(self, exercise_id: int) -> list[dict]:
-        rows = self.conn.execute(
-            """
-            SELECT t.id, t.name, t.grade, t.unit_id
-            FROM exercise_topics et
-            JOIN topics t ON t.id = et.topic_id
-            WHERE et.exercise_id = ?
-            ORDER BY t.grade, t.id
-            """,
+            "SELECT topic_id FROM exercise_topics WHERE exercise_id = ? ORDER BY topic_id",
             (exercise_id,),
         ).fetchall()
-        return [dict(r) for r in rows]
+        return [row["topic_id"] for row in rows]
 
     def replace_exercise_topics(self, exercise_id: int, topic_ids: list[str]) -> None:
         self.conn.execute("DELETE FROM exercise_topics WHERE exercise_id = ?", (exercise_id,))
@@ -678,16 +626,30 @@ class Database:
 
     # --- search --------------------------------------------------------------
 
+    def _decorate_exercises(self, rows) -> list[dict]:
+        exercises = []
+        for row in rows:
+            exercise = dict(row)
+            exercise["images"] = self.list_exercise_images(exercise["id"])
+            exercise["topic_ids"] = self.get_exercise_topics(exercise["id"])
+            exercises.append(exercise)
+        return exercises
+
+    @staticmethod
+    def _in_clause(column: str, values: list[str]) -> tuple[str, list[object]]:
+        placeholders = ", ".join("?" for _ in values)
+        return f"{column} IN ({placeholders})", list(values)
+
     def list_exercises_by_topics(
         self,
         topic_ids: list[str],
         include_hidden: bool = False,
     ) -> list[dict]:
+        """List exercises carrying any of the given leaf topic IDs."""
         if not topic_ids:
             return []
-        placeholders = ", ".join("?" for _ in topic_ids)
-        clauses = [f"et.topic_id IN ({placeholders})"]
-        params: list[object] = list(topic_ids)
+        clause, params = self._in_clause("et.topic_id", topic_ids)
+        clauses = [clause]
         if not include_hidden:
             clauses.append("e.hidden = 0")
         rows = self.conn.execute(
@@ -702,23 +664,18 @@ class Database:
             """,
             params,
         ).fetchall()
-        exercises = []
-        for row in rows:
-            exercise = dict(row)
-            exercise["images"] = self.list_exercise_images(exercise["id"])
-            exercise["topics"] = self.get_exercise_topics(exercise["id"])
-            exercises.append(exercise)
-        return exercises
+        return self._decorate_exercises(rows)
 
     def search_sheet_exercises(
         self,
         *,
         topic_ids: list[str] | None = None,
-        grade: int | None = None,
+        grade_topic_ids: list[str] | None = None,
         source_format: str | None = None,
         include_hidden: bool = False,
     ) -> list[dict]:
-        clauses = []
+        """Search exercises by leaf topic IDs (OR) and the leaves taught in one grade."""
+        clauses: list[str] = []
         params: list[object] = []
         if not include_hidden:
             clauses.append("e.hidden = 0")
@@ -726,27 +683,27 @@ class Database:
             clauses.append("s.format = ?")
             params.append(source_format)
         if topic_ids:
-            placeholders = ", ".join("?" for _ in topic_ids)
+            clause, clause_params = self._in_clause("et.topic_id", topic_ids)
             clauses.append(
                 f"""
                 EXISTS (
                     SELECT 1 FROM exercise_topics et
-                    WHERE et.exercise_id = e.id AND et.topic_id IN ({placeholders})
+                    WHERE et.exercise_id = e.id AND {clause}
                 )
                 """
             )
-            params.extend(topic_ids)
-        if grade is not None:
+            params.extend(clause_params)
+        if grade_topic_ids:
+            clause, clause_params = self._in_clause("et.topic_id", grade_topic_ids)
             clauses.append(
-                """
+                f"""
                 EXISTS (
                     SELECT 1 FROM exercise_topics et
-                    JOIN topics t ON t.id = et.topic_id
-                    WHERE et.exercise_id = e.id AND t.grade = ?
+                    WHERE et.exercise_id = e.id AND {clause}
                 )
                 """
             )
-            params.append(grade)
+            params.extend(clause_params)
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         rows = self.conn.execute(
             f"""
@@ -759,22 +716,17 @@ class Database:
             """,
             params,
         ).fetchall()
-        exercises = []
-        for row in rows:
-            exercise = dict(row)
-            exercise["images"] = self.list_exercise_images(exercise["id"])
-            exercise["topics"] = self.get_exercise_topics(exercise["id"])
-            exercises.append(exercise)
-        return exercises
+        return self._decorate_exercises(rows)
 
     def search_exercises(
         self,
         *,
-        topic_id: str | None = None,
-        grade: int | None = None,
+        topic_ids: list[str] | None = None,
+        grade_topic_ids: list[str] | None = None,
         source_format: str | None = None,
         include_hidden: bool = False,
     ) -> list[dict]:
+        """Search exercises by leaf topic IDs (OR) and the leaves taught in one grade."""
         clauses = []
         params: list[object] = []
         if not include_hidden:
@@ -782,27 +734,28 @@ class Database:
         if source_format is not None:
             clauses.append("s.format = ?")
             params.append(source_format)
-        if topic_id is not None:
+        if topic_ids:
+            clause, clause_params = self._in_clause("et.topic_id", topic_ids)
             clauses.append(
-                """
+                f"""
                 EXISTS (
                     SELECT 1 FROM exercise_topics et
-                    WHERE et.exercise_id = e.id AND et.topic_id = ?
+                    WHERE et.exercise_id = e.id AND {clause}
                 )
                 """
             )
-            params.append(topic_id)
-        if grade is not None:
+            params.extend(clause_params)
+        if grade_topic_ids:
+            clause, clause_params = self._in_clause("et.topic_id", grade_topic_ids)
             clauses.append(
-                """
+                f"""
                 EXISTS (
                     SELECT 1 FROM exercise_topics et
-                    JOIN topics t ON t.id = et.topic_id
-                    WHERE et.exercise_id = e.id AND t.grade = ?
+                    WHERE et.exercise_id = e.id AND {clause}
                 )
                 """
             )
-            params.append(grade)
+            params.extend(clause_params)
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         rows = self.conn.execute(
             f"""
@@ -815,10 +768,4 @@ class Database:
             """,
             params,
         ).fetchall()
-        exercises = []
-        for row in rows:
-            exercise = dict(row)
-            exercise["images"] = self.list_exercise_images(exercise["id"])
-            exercise["topics"] = self.get_exercise_topics(exercise["id"])
-            exercises.append(exercise)
-        return exercises
+        return self._decorate_exercises(rows)

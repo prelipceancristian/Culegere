@@ -1,29 +1,54 @@
 {% extends "base.html" %}
 {% block title %}Fișe personalizate — Culegere{% endblock %}
+{% macro topic_tree(nodes, selected_topics) %}
+<ul class="topic-tree">
+  {% for node in nodes %}
+  <li class="topic-node level-{{ node.level }}">
+    <label class="topic-option">
+      <input type="checkbox" name="topics" value="{{ node.id }}" {% if node.id in selected_topics %}checked{% endif %}>
+      {{ node.name }}
+      {% if node.grade %}<span class="muted">· clasa a {{ GRADE_ROMAN[node.grade] }}-a</span>
+      {% elif node.grades and node.grades[0] != node.grades[1] %}<span class="muted">· clasele a {{ GRADE_ROMAN[node.grades[0]] }}-a – a {{ GRADE_ROMAN[node.grades[1]] }}-a</span>
+      {% elif node.grades %}<span class="muted">· clasa a {{ GRADE_ROMAN[node.grades[0]] }}-a</span>{% endif %}
+    </label>
+    {% if node.children %}
+    <details class="topic-details"{% if node.level <= 2 %} open{% endif %}>
+      <summary class="muted">{{ node.children | length }} sub-teme</summary>
+      {{ topic_tree(node.children, selected_topics) }}
+    </details>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
 {% block content %}
 <h1>Fișe personalizate</h1>
 <p class="muted">Alege temele, apoi bifează exercițiile care intră în fișă.</p>
 <form class="no-print" method="get" action="/sheets/personalised">
-  {% for grade in groups %}
-  <fieldset class="topics-grade">
-    <legend>{{ grade.label }}</legend>
-    {% for unit in grade.units %}
-    <div class="topic-unit">
-      <div class="muted">{{ unit.name }}</div>
-      {% for topic in unit.topics %}
-      <label class="topic-option">
-        <input type="checkbox" name="topics" value="{{ topic.id }}" {% if topic.id in selected_topics %}checked{% endif %}>
-        {{ topic.name }}
-      </label>
+  <label class="topic-grade-filter">
+    Clasa
+    <select name="grade">
+      <option value="">toate clasele</option>
+      {% for value in grades %}
+      <option value="{{ value }}" {% if grade == value %}selected{% endif %}>clasa a {{ GRADE_ROMAN[value] }}-a</option>
       {% endfor %}
-    </div>
-    {% endfor %}
+    </select>
+  </label>
+  {% for area in groups %}
+  <fieldset class="topics-grade">
+    <legend>
+      <label class="topic-option">
+        <input type="checkbox" name="topics" value="{{ area.id }}" {% if area.id in selected_topics %}checked{% endif %}>
+        {{ area.name }}
+      </label>
+    </legend>
+    {{ topic_tree(area.children, selected_topics) }}
   </fieldset>
   {% endfor %}
   <button type="submit">Arată exercițiile</button>
 </form>
 
-{% if selected_topics %}
+{% if searched %}
   {% if entries %}
   <form class="no-print" method="get" action="/sheets/personalised/sheet">
     <ul class="match-list">
@@ -39,8 +64,8 @@
             <a class="exercise-label" href="{{ exercise_url }}"><strong>{% if exercise.section_label %}{{ exercise.section_label }} · {% endif %}Exercițiul {{ number }}</strong></a>
           </div>
           <div class="muted"><a href="{{ exercise_url }}">{{ entry.source.filename }}</a></div>
-          {% for topic in exercise.topics %}
-          <a class="badge topic" href="{{ exercise_url }}">{{ topic.name }}</a>
+          {% for name in topic_names(exercise) %}
+          <a class="badge topic" href="{{ exercise_url }}">{{ name }}</a>
           {% endfor %}
           {% if transcription %}
           <a class="exercise-row" href="{{ exercise_url }}">
@@ -61,6 +86,6 @@
   <p>Niciun exercițiu găsit pentru temele alese.</p>
   {% endif %}
 {% else %}
-<p class="muted">Alege cel puțin o temă.</p>
+<p class="muted">Alege cel puțin o temă sau o clasă.</p>
 {% endif %}
 {% endblock %}

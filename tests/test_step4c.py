@@ -50,10 +50,10 @@ def _make_bank(tmp_path: Path) -> Path:
             created_at=NOW,
             updated_at=NOW,
         )
-        db.replace_exercise_topics(first, ["T56", "T10"])
-        db.replace_exercise_topics(second, ["T10"])
-        db.replace_exercise_topics(third, ["T56"])
-        db.replace_exercise_topics(fourth, ["T01"])
+        db.replace_exercise_topics(first, ["A3.1.a.1", "A1.2.b.1.2"])
+        db.replace_exercise_topics(second, ["A1.2.b.1.2"])
+        db.replace_exercise_topics(third, ["A3.1.a.1"])
+        db.replace_exercise_topics(fourth, ["A1.1.a.1"])
         db.update_exercise_fields(second, {"hidden": 1, "updated_at": NOW})
     core.create_admin("admin", "password", bank)
     return bank
@@ -61,16 +61,20 @@ def _make_bank(tmp_path: Path) -> Path:
 
 def test_core_list_exercises_by_topics(tmp_path):
     bank = _make_bank(tmp_path)
-    found = core.list_exercises_by_topics(ADMIN, bank, ["T56", "T10"])
+    found = core.list_exercises_by_topics(ADMIN, bank, ["A3.1.a.1", "A1.2.b.1.2"])
     assert [exercise["id"] for exercise in found] == [1, 3]
     assert all(exercise["hidden"] == 0 for exercise in found)
-    visible_teacher = core.list_exercises_by_topics(Actor("teacher"), bank, ["T56", "T10"])
+    visible_teacher = core.list_exercises_by_topics(
+        Actor("teacher"), bank, ["A3.1.a.1", "A1.2.b.1.2"]
+    )
     assert [exercise["id"] for exercise in visible_teacher] == [1, 3]
-    with_hidden = core.list_exercises_by_topics(ADMIN, bank, ["T56", "T10"], include_hidden=True)
+    with_hidden = core.list_exercises_by_topics(
+        ADMIN, bank, ["A3.1.a.1", "A1.2.b.1.2"], include_hidden=True
+    )
     assert [exercise["id"] for exercise in with_hidden] == [1, 2, 3]
     assert core.list_exercises_by_topics(ADMIN, bank, []) == []
     with pytest.raises(ValueError):
-        core.list_exercises_by_topics(ADMIN, bank, ["T99"])
+        core.list_exercises_by_topics(ADMIN, bank, ["Z99"])
 
 
 def test_picker_page_lists_all_topics(tmp_path, login):
@@ -80,11 +84,19 @@ def test_picker_page_lists_all_topics(tmp_path, login):
     response = client.get("/sheets/personalised")
     assert response.status_code == 200
     text = response.text
-    assert text.count('name="topics"') == 74
-    for label in ("Clasa a V-a", "Clasa a VI-a", "Clasa a VII-a", "Clasa a VIII-a"):
+    from culegere import taxonomy
+
+    nodes = taxonomy.nodes()
+    assert text.count('name="topics"') == len(nodes)
+    # Every node is selectable: leaves and generic group levels alike.
+    for node in (nodes[0], taxonomy.by_id("A1.2.b"), taxonomy.by_id("A1.2.b.1.1")):
+        assert f'value="{node["id"]}"' in text
+    for label in ("clasa a V-a", "clasa a VI-a", "clasa a VII-a", "clasa a VIII-a"):
         assert label in text
-    assert "Mulțimi definite printr-o proprietate" in text
-    assert "Alege cel puțin o temă." in text
+    assert "Algebră" in text
+    assert "Geometrie" in text
+    assert "Reuniunea și intersecția mulțimilor finite" in text
+    assert "Alege cel puțin o temă sau o clasă." in text
     assert 'name="exercises"' not in text
     assert 'href="/sheets/personalised"' in text
     assert "Fișe personalizate" in text
@@ -95,25 +107,25 @@ def test_picker_lists_deduplicated_matches_and_skips_hidden(tmp_path, login):
     bank = _make_bank(tmp_path)
     client = TestClient(create_app(bank))
     login(client)
-    response = client.get("/sheets/personalised?topics=T56&topics=T10")
+    response = client.get("/sheets/personalised?topics=A3.1.a.1&topics=A1.2.b.1.2")
     assert response.status_code == 200
     text = response.text
     assert text.count('name="exercises"') == 2
     assert 'name="exercises" value="1"' in text
     assert 'name="exercises" value="3"' in text
     assert 'name="exercises" value="2"' not in text
-    assert 'value="T56" checked' in text
-    assert 'value="T10" checked' in text
+    assert 'value="A3.1.a.1" checked' in text
+    assert 'value="A1.2.b.1.2" checked' in text
     assert "1.1 Probleme propuse · Exercițiul 1" in text
     assert "manual.pdf" in text
     assert "a.pdf" in text
-    assert "Mulțimi definite printr-o proprietate" in text
-    assert "Operații cu numere naturale" in text
+    assert "Adunarea, scăderea și desfacerea parantezelor" in text
+    assert "Calculul c.m.m.d.c." in text
 
-    no_match = client.get("/sheets/personalised?topics=T02")
+    no_match = client.get("/sheets/personalised?topics=A1.1.a.2")
     assert no_match.status_code == 200
     assert "Niciun exercițiu găsit pentru temele alese." in no_match.text
-    assert client.get("/sheets/personalised?topics=T99").status_code == 400
+    assert client.get("/sheets/personalised?topics=Z99").status_code == 400
 
 
 def test_sheet_page_renders_chosen_exercises_in_bank_order(tmp_path, login):
@@ -146,16 +158,18 @@ def test_sheet_page_renders_chosen_exercises_in_bank_order(tmp_path, login):
 @needs_sample
 def test_manual_personalised_flow_with_sample(tmp_path, login):
     bank = tmp_path / "bank"
-    summary = core.import_manual(ADMIN, bank, SAMPLE, "1.1", scale=0.2, topic_ids=["T56"])
+    summary = core.import_manual(ADMIN, bank, SAMPLE, "1.1", scale=0.2, topic_ids=["A3.1.a.1"])
     exercises = core.list_exercises(ADMIN, bank, source_id=summary.source_id)
     assert len(exercises) == 13
     first = exercises[0]
-    core.save_enrichment(ADMIN, bank, first["id"], "Transcriere $x^2$", [], ["T56", "T10"])
+    core.save_enrichment(
+        ADMIN, bank, first["id"], "Transcriere $x^2$", [], ["A3.1.a.1", "A1.2.b.1.2"]
+    )
     core.create_admin("admin", "password", bank)
     client = TestClient(create_app(bank))
     login(client)
 
-    match = client.get("/sheets/personalised?topics=T56&topics=T10")
+    match = client.get("/sheets/personalised?topics=A3.1.a.1&topics=A1.2.b.1.2")
     assert match.status_code == 200
     assert match.text.count('name="exercises"') == 13
     assert "matematica-8-2025.pdf" in match.text
@@ -163,7 +177,7 @@ def test_manual_personalised_flow_with_sample(tmp_path, login):
     assert "1.1 Autoevaluare · Exercițiul 1" in match.text
 
     core.hide_exercise(ADMIN, bank, exercises[3]["id"], True)
-    hidden_match = client.get("/sheets/personalised?topics=T56&topics=T10")
+    hidden_match = client.get("/sheets/personalised?topics=A3.1.a.1&topics=A1.2.b.1.2")
     assert hidden_match.text.count('name="exercises"') == 12
     assert f'name="exercises" value="{exercises[3]["id"]}"' not in hidden_match.text
     core.hide_exercise(ADMIN, bank, exercises[3]["id"], False)

@@ -6,7 +6,7 @@ Run examples:
     uv run python -m culegere.cli list --bank bank
     uv run python -m culegere.cli enrich --bank bank
     uv run python -m culegere.cli import-typed exercises.json --bank bank --enrich
-    uv run python -m culegere.cli search --bank bank --topic T01
+    uv run python -m culegere.cli search --bank bank --topic A1.2.b.1.1
     uv run python -m culegere.cli import-manual manual.pdf --section 1.1 --dry-run
 """
 
@@ -279,7 +279,7 @@ def _cmd_list(args: argparse.Namespace) -> int:
                 )
                 hidden = " [ascuns]" if exercise["hidden"] else ""
                 edited = " [editat]" if exercise["edited_by_user"] else ""
-                topics = ", ".join(topic["name"] for topic in exercise.get("topics", []))
+                topics = ", ".join(core.topic_names(exercise))
                 topic_text = f"; teme: {topics}" if topics else "; teme: —"
                 transcription = (
                     "transcriere: da" if exercise.get("transcription_latex") else "transcriere: nu"
@@ -423,7 +423,7 @@ def _cmd_search(args: argparse.Namespace) -> int:
         print("Niciun exercițiu găsit.")
         return 0
     for exercise in exercises:
-        topics = ", ".join(topic["name"] for topic in exercise.get("topics", []))
+        topics = ", ".join(core.topic_names(exercise))
         transcription = (exercise["transcription_latex"] or "").replace("\n", " ").strip()
         preview = transcription[:100] + ("…" if len(transcription) > 100 else "")
         print(
@@ -549,7 +549,10 @@ def main(argv: list[str] | None = None) -> int:
         "--topic",
         action="append",
         default=[],
-        help="ID temă de atașat tuturor exercițiilor importate (repetabil)",
+        help=(
+            "ID temă (frunză sau grup) de atașat tuturor exercițiilor importate, "
+            "de ex. A1.2.b.1.1 (repetabil)"
+        ),
     )
     manual_parser.add_argument(
         "--scale", type=float, default=3.0, help="rezoluția de randare (implicit 3.0)"
@@ -560,7 +563,9 @@ def main(argv: list[str] | None = None) -> int:
         "search", help="caută exerciții după temă, clasă sau format"
     )
     search_parser.add_argument("--bank", type=Path, default=Path("bank"), help="directorul băncii")
-    search_parser.add_argument("--topic", type=str, default=None, help="ID temă, de ex. T01")
+    search_parser.add_argument(
+        "--topic", type=str, default=None, help="ID temă (frunză sau grup), de ex. A1.2.b.1.1"
+    )
     search_parser.add_argument("--grade", type=int, default=None, help="clasa (5-8)")
     search_parser.add_argument(
         "--format",

@@ -99,11 +99,11 @@ def _make_bank(tmp_path: Path) -> Path:
             1,
             transcription=TRANSCRIPTION,
             choices='["a) 1/4", "b) 3/4"]',
-            topics=["T36"],
+            topics=["A1.4.a.2"],
         )
-        add(source_a, 2, topics=["T36"])
-        add(source_a, 3, transcription="   ", topics=["T36"])
-        add(source_a, 4, transcription="Rezolvă $2x=10$.", topics=["T36"])
+        add(source_a, 2, topics=["A1.4.a.2"])
+        add(source_a, 3, transcription="   ", topics=["A1.4.a.2"])
+        add(source_a, 4, transcription="Rezolvă $2x=10$.", topics=["A1.4.a.2"])
         # EN sheet: one transcribed source and one image-only source.
         add(
             source_b,

@@ -294,12 +294,23 @@ return {"exercises": []}.
 """
 
 
+_HEADER_MARKERS = {1: "#", 2: "##", 3: "###", 4: "####", 5: "#####"}
+
+
 def build_taxonomy_catalog(taxonomy: list[dict]) -> str:
-    lines = []
-    for topic in taxonomy:
-        lines.append(
-            f"- {topic['id']} | Clasa {topic['grade']} | {topic['unit_name']} | {topic['name']}"
-        )
+    """Render the taxonomy as a compact grouped hierarchy.
+
+    Non-leaf nodes (area, domain, subdomain, micro-topic, sub-item with details)
+    become Markdown headers; every leaf becomes a ``- {id} | {name}`` line, so
+    the model only ever sees taggable leaf IDs.
+    """
+    lines: list[str] = []
+    for node in taxonomy:
+        if node["is_leaf"]:
+            lines.append(f"- {node['id']} | {node['name']}")
+        else:
+            marker = _HEADER_MARKERS.get(node["level"], "#" * node["level"])
+            lines.append(f"{marker} {node['id']} | {node['name']}")
     return "\n".join(lines)
 
 
@@ -333,18 +344,22 @@ def classify_batch_prompt(
     blocks = [f"[{item['index']}]\n{item['transcription_latex']}" for item in items]
     exercises_text = "\n\n".join(blocks)
     return f"""You are tagging Romanian maths exercises (grades 5-8).
-Choose the topics that apply from ONLY this fixed list (use the IDs):
+Choose the leaf topics that apply from ONLY this fixed hierarchy:
 {catalog}
 
 {context_line}Exercises:
 {exercises_text}
 
 Return ONLY valid JSON with this shape:
-{{"results": [{{"index": 0, "topic_ids": ["T01"]}}]}}
+{{"results": [{{"index": 0, "topic_ids": ["A1.2.b.1.1"]}}]}}
 Rules:
 - Return one entry for every exercise index shown above, using the same index number.
 - Use 1 or more topic IDs per exercise; an exercise can have several topics.
-- Each ID must be copied exactly from the list above. Do not invent IDs.
+- Only the IDs on the `- ID | name` lines are valid: the headers (lines starting with
+  `#`) are groups and must never be returned.
+- Copy each ID exactly, character for character (letters, digits and dots, e.g.
+  `A1.2.b.1.1`). Never shorten, translate or reformat an ID.
+- Do not invent IDs.
 """
 
 

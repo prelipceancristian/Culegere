@@ -155,7 +155,7 @@ def test_schema_v3_accepts_manual_and_number_label(tmp_path):
         assert exercise["exercise_number"] is None
 
 
-def test_v2_bank_migrates_to_v3_preserving_data(tmp_path):
+def test_v2_bank_migrates_to_v7_preserving_data(tmp_path):
     bank = tmp_path / "bank"
     bank.mkdir()
     connection = sqlite3.connect(bank / "culegere.sqlite3")
@@ -186,9 +186,9 @@ def test_v2_bank_migrates_to_v3_preserving_data(tmp_path):
         "INSERT INTO units (id, grade, domain, name) VALUES (1, 8, 'Numere', 'Unit')"
     )
     connection.execute(
-        "INSERT INTO topics (id, unit_id, grade, name, position) VALUES ('T01', 1, 8, 'Tema', 1)"
+        "INSERT INTO topics (id, unit_id, grade, name, position) VALUES ('X01', 1, 8, 'T', 1)"
     )
-    connection.execute("INSERT INTO exercise_topics (exercise_id, topic_id) VALUES (1, 'T01')")
+    connection.execute("INSERT INTO exercise_topics (exercise_id, topic_id) VALUES (1, 'X01')")
     connection.execute(
         """
         INSERT INTO ai_calls (
@@ -212,7 +212,15 @@ def test_v2_bank_migrates_to_v3_preserving_data(tmp_path):
         assert exercise["transcription_latex"] == "1+1"
         assert exercise["number_label"] is None
         assert exercise["images"][0]["filename"] == "images/1/ex-01-part-1.png"
-        assert [topic["id"] for topic in exercise["topics"]] == ["T01"]
+        # Old T01-T74 links are invalid, so the rebuilt link table starts empty.
+        assert exercise["topic_ids"] == []
+        tables = {
+            row[0] for row in db.conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        }
+        assert "units" not in tables and "topics" not in tables
+        assert [
+            row["table"] for row in db.conn.execute("PRAGMA foreign_key_list(exercise_topics)")
+        ] == ["exercises"]
         assert len(db.list_ai_calls()) == 1
         assert db.conn.execute("PRAGMA foreign_key_check").fetchall() == []
         new_source_id = db.create_source(
@@ -364,9 +372,9 @@ def test_import_second_section_appends_to_same_source(tmp_path):
 @needs_sample
 def test_topic_flag_and_enrichment_lesson_context_and_merge(tmp_path, monkeypatch, capsys):
     bank = tmp_path / "bank"
-    summary = _import(bank, "1.1", topic_ids=["T56"])
+    summary = _import(bank, "1.1", topic_ids=["A3.1.a.1"])
     exercises = core.list_exercises(ADMIN, bank, source_id=summary.source_id)
-    assert all([t["id"] for t in e["topics"]] == ["T56"] for e in exercises)
+    assert all(list(e["topic_ids"]) == ["A3.1.a.1"] for e in exercises)
 
     title = manual.lesson_title(SAMPLE, "1.1")
     assert title is not None
@@ -382,7 +390,8 @@ def test_topic_flag_and_enrichment_lesson_context_and_merge(tmp_path, monkeypatc
         for e in exercises
     ]
     batches = [
-        {"results": [{"index": i, "topic_ids": ["T10"]} for i in range(size)]} for size in (5, 5, 3)
+        {"results": [{"index": i, "topic_ids": ["A1.2.b.1.2"]} for i in range(size)]}
+        for size in (5, 5, 3)
     ]
     fake = FakeClient(responses + batches)
     enriched = enrichment.enrich_exercises(ADMIN, bank, source_id=summary.source_id, client=fake)
@@ -399,12 +408,12 @@ def test_topic_flag_and_enrichment_lesson_context_and_merge(tmp_path, monkeypatc
     assert all(len(images) == 1 for images in fake.images[:13])
     assert all(images is None for images in fake.images[13:])
     after = core.list_exercises(ADMIN, bank, source_id=summary.source_id)
-    assert all({t["id"] for t in e["topics"]} == {"T56", "T10"} for e in after)
+    assert all(set(e["topic_ids"]) == {"A3.1.a.1", "A1.2.b.1.2"} for e in after)
     assert all(e["transcription_latex"].endswith("transcris") for e in after)
 
     force_fake = FakeClient(
         [
-            {"results": [{"index": i, "topic_ids": ["T15"]} for i in range(size)]}
+            {"results": [{"index": i, "topic_ids": ["A1.2.b.1.4"]} for i in range(size)]}
             for size in (5, 5, 3)
         ]
     )
@@ -415,7 +424,7 @@ def test_topic_flag_and_enrichment_lesson_context_and_merge(tmp_path, monkeypatc
     assert force_fake.calls == 3
     assert all(images is None for images in force_fake.images)
     after_force = core.list_exercises(ADMIN, bank, source_id=summary.source_id)
-    assert all({t["id"] for t in e["topics"]} == {"T56", "T10", "T15"} for e in after_force)
+    assert all(set(e["topic_ids"]) == {"A3.1.a.1", "A1.2.b.1.2", "A1.2.b.1.4"} for e in after_force)
     assert all(e["transcription_latex"].endswith("transcris") for e in after_force)
 
     capped = enrichment.enrich_exercises(
@@ -439,7 +448,7 @@ def test_topic_flag_and_enrichment_lesson_context_and_merge(tmp_path, monkeypatc
                 "--bank",
                 str(bank),
                 "--topic",
-                "T99",
+                "Z99",
             ]
         )
         == 1
@@ -476,7 +485,7 @@ def test_topic_flag_at_cli_and_invalid_topic_no_write(tmp_path, capsys):
             "--bank",
             str(bank),
             "--topic",
-            "T56",
+            "A3.1.a.1",
             "--scale",
             str(SCALE),
         ]
@@ -484,11 +493,11 @@ def test_topic_flag_at_cli_and_invalid_topic_no_write(tmp_path, capsys):
     assert code == 0
     exercises = core.list_exercises(ADMIN, bank)
     assert len(exercises) == 13
-    assert all([t["id"] for t in e["topics"]] == ["T56"] for e in exercises)
+    assert all(list(e["topic_ids"]) == ["A3.1.a.1"] for e in exercises)
 
     fresh = tmp_path / "fresh-bank"
     with pytest.raises(ValueError):
-        _import(fresh, "1.1", topic_ids=["T99"])
+        _import(fresh, "1.1", topic_ids=["Z99"])
     assert core.list_sources(ADMIN, fresh) == []
     assert core.list_exercises(ADMIN, fresh) == []
 
@@ -499,20 +508,22 @@ def test_topic_flag_at_cli_and_invalid_topic_no_write(tmp_path, capsys):
 @needs_sample
 def test_search_list_and_web_for_manual_source(tmp_path, capsys, login):
     bank = tmp_path / "bank"
-    summary = _import(bank, "1.1", topic_ids=["T56"])
-    found = core.search_exercises(ADMIN, bank, topic_id="T56", source_format="manual")
+    summary = _import(bank, "1.1", topic_ids=["A3.1.a.1"])
+    found = core.search_exercises(ADMIN, bank, topic_id="A3.1.a.1", source_format="manual")
     assert len(found) == 13
     assert all(e["source_format"] == "manual" for e in found)
     assert len(core.search_exercises(ADMIN, bank, grade=8)) == 13
     hidden_id = found[0]["id"]
     core.hide_exercise(ADMIN, bank, hidden_id, True)
-    assert len(core.search_exercises(ADMIN, bank, topic_id="T56", source_format="manual")) == 12
+    assert (
+        len(core.search_exercises(ADMIN, bank, topic_id="A3.1.a.1", source_format="manual")) == 12
+    )
     assert (
         len(
             core.search_exercises(
                 ADMIN,
                 bank,
-                topic_id="T56",
+                topic_id="A3.1.a.1",
                 source_format="manual",
                 include_hidden=True,
             )
@@ -521,7 +532,9 @@ def test_search_list_and_web_for_manual_source(tmp_path, capsys, login):
     )
     core.hide_exercise(ADMIN, bank, hidden_id, False)
 
-    assert cli.main(["search", "--bank", str(bank), "--format", "manual", "--topic", "T56"]) == 0
+    assert (
+        cli.main(["search", "--bank", str(bank), "--format", "manual", "--topic", "A3.1.a.1"]) == 0
+    )
     search_out = capsys.readouterr().out
     assert "[matematica-8-2025.pdf]" in search_out
     assert "1.1 Probleme propuse, Exercițiul 4" in search_out
@@ -541,7 +554,7 @@ def test_search_list_and_web_for_manual_source(tmp_path, capsys, login):
         enriched_exercise["id"],
         "Text transcris $x^2$",
         [],
-        ["T56", "T10"],
+        ["A3.1.a.1", "A1.2.b.1.2"],
     )
     core.create_admin("admin", "password", bank)
     client = TestClient(create_app(bank))
@@ -559,5 +572,5 @@ def test_search_list_and_web_for_manual_source(tmp_path, capsys, login):
     assert exercise_page.status_code == 200
     assert "1.1 Probleme propuse, Exercițiul 4" in exercise_page.text
     assert "Text transcris $x^2$" in exercise_page.text
-    assert "Mulțimi definite printr-o proprietate" in exercise_page.text
+    assert "Adunarea, scăderea și desfacerea parantezelor" in exercise_page.text
     assert enriched_exercise["images"][0]["filename"] in exercise_page.text

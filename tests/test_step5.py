@@ -74,19 +74,19 @@ def _make_bank(tmp_path: Path) -> Path:
             return exercise_id
 
         for position, topics in [
-            (1, ["T03"]),
-            (2, ["T36"]),
-            (3, ["T03", "T36"]),
-            (4, ["T36"]),
-            (5, ["T32"]),
-            (6, ["T36"]),
+            (1, ["A1.1.b.1"]),
+            (2, ["A1.4.a.2"]),
+            (3, ["A1.1.b.1", "A1.4.a.2"]),
+            (4, ["A1.4.a.2"]),
+            (5, ["A1.4.a.1"]),
+            (6, ["A1.4.a.2"]),
         ]:
             add(source_a, position, topics, hidden=position == 4)
         for position in range(1, 9):
             add(
                 source_b,
                 position,
-                ["T36"],
+                ["A1.4.a.2"],
                 section_label="1.1 Probleme propuse",
                 number_label=str(position),
             )
@@ -107,7 +107,7 @@ def _bank_snapshot(bank: Path) -> list[tuple]:
             exercise["source_id"],
             exercise["position"],
             exercise["hidden"],
-            tuple(topic["id"] for topic in exercise["topics"]),
+            tuple(exercise["topic_ids"]),
             tuple(image["filename"] for image in exercise["images"]),
         )
         for exercise in core.list_exercises(ADMIN, bank, include_hidden=True)
@@ -189,16 +189,16 @@ def test_core_search_sheet_exercises_filters(tmp_path):
         13,
         14,
     ]
-    both_topics = core.search_sheet_exercises(ADMIN, bank, ["T03", "T36"])
+    both_topics = core.search_sheet_exercises(ADMIN, bank, ["A1.1.b.1", "A1.4.a.2"])
     assert [exercise["id"] for exercise in both_topics] == [1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14]
-    grade_7 = core.search_sheet_exercises(ADMIN, bank, ["T36"], grade=7)
+    grade_7 = core.search_sheet_exercises(ADMIN, bank, ["A1.4.a.2"], grade=7)
     assert [exercise["id"] for exercise in grade_7] == [2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14]
-    manual_only = core.search_sheet_exercises(ADMIN, bank, ["T36"], source_format="manual")
+    manual_only = core.search_sheet_exercises(ADMIN, bank, ["A1.4.a.2"], source_format="manual")
     assert [exercise["id"] for exercise in manual_only] == [7, 8, 9, 10, 11, 12, 13, 14]
     with_hidden = core.search_sheet_exercises(ADMIN, bank, include_hidden=True)
     assert 4 in [exercise["id"] for exercise in with_hidden]
     with pytest.raises(ValueError):
-        core.search_sheet_exercises(ADMIN, bank, ["T99"])
+        core.search_sheet_exercises(ADMIN, bank, ["Z99"])
     with pytest.raises(ValueError):
         core.search_sheet_exercises(ADMIN, bank, grade=4)
     with pytest.raises(ValueError):
@@ -262,7 +262,7 @@ def test_openrouter_chat_parses_tool_calls(monkeypatch):
                                 "id": "call-1",
                                 "function": {
                                     "name": "search_exercises",
-                                    "arguments": '{"topic_ids": ["T36"]}',
+                                    "arguments": '{"topic_ids": ["A1.4.a.2"]}',
                                 },
                             }
                         ],
@@ -285,7 +285,7 @@ def test_openrouter_chat_parses_tool_calls(monkeypatch):
     assert result.content == ""
     assert len(result.tool_calls) == 1
     assert result.tool_calls[0].name == "search_exercises"
-    assert result.tool_calls[0].arguments == '{"topic_ids": ["T36"]}'
+    assert result.tool_calls[0].arguments == '{"topic_ids": ["A1.4.a.2"]}'
 
 
 def test_openrouter_chat_rejects_malformed_provider_responses(monkeypatch):
@@ -324,7 +324,7 @@ def test_tool_search_and_select_validation(tmp_path):
         state,
         bank,
         "search_exercises",
-        json.dumps({"topic_ids": ["T36"], "grade": 7, "limit": 5}),
+        json.dumps({"topic_ids": ["A1.4.a.2"], "grade": 7, "limit": 5}),
     )
     assert ok
     assert payload["total"] == 11
@@ -333,10 +333,10 @@ def test_tool_search_and_select_validation(tmp_path):
     assert payload["exercises"][0]["url"] == "/sources/1/exercises/2"
 
     payload, ok = chat.execute_tool(
-        state, bank, "search_exercises", json.dumps({"topic_ids": ["T99"]})
+        state, bank, "search_exercises", json.dumps({"topic_ids": ["Z99"]})
     )
     assert not ok
-    assert "T99" in payload["error"]
+    assert "Z99" in payload["error"]
 
     payload, ok = chat.execute_tool(
         state,
@@ -685,7 +685,9 @@ def test_chat_creates_sheet_and_shows_print_page(tmp_path, login):
     selected_ids = [2, 3, 6, 7, 8, 9, 10, 11, 12, 13]
     fake = FakeChatClient(
         [
-            _tool_response(("search_exercises", {"topic_ids": ["T36"], "grade": 7, "limit": 20})),
+            _tool_response(
+                ("search_exercises", {"topic_ids": ["A1.4.a.2"], "grade": 7, "limit": 20})
+            ),
             _tool_response(("select_exercises", {"action": "set", "exercise_ids": selected_ids})),
             _tool_response(("save_sheet", {})),
             _export_saved_response,
@@ -737,15 +739,17 @@ def test_chat_creates_sheet_and_shows_print_page(tmp_path, login):
         assert db.conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
     assert fake.calls[0]["model"] == DEFAULT_MODEL
     system_prompt = fake.calls[0]["messages"][0]["content"]
-    assert "Mulțimi definite printr-o proprietate" in system_prompt
-    assert "T36" in system_prompt
+    assert "Reuniunea și intersecția mulțimilor finite" in system_prompt
+    assert "A1.4.a.2" in system_prompt
 
 
 def test_chat_follow_up_switches_model_and_keeps_snapshots(tmp_path, login):
     bank = _make_bank(tmp_path)
     fake = FakeChatClient(
         [
-            _tool_response(("search_exercises", {"topic_ids": ["T36"], "grade": 7, "limit": 20})),
+            _tool_response(
+                ("search_exercises", {"topic_ids": ["A1.4.a.2"], "grade": 7, "limit": 20})
+            ),
             _tool_response(("select_exercises", {"action": "set", "exercise_ids": [2, 3]})),
             _tool_response(("save_sheet", {})),
             _export_saved_response,
@@ -1012,7 +1016,8 @@ def test_chat_loop_cap_stops_and_preserves_state(tmp_path):
     bank = _make_bank(tmp_path)
     responses = [_tool_response(("select_exercises", {"action": "set", "exercise_ids": [2]}))]
     responses += [
-        _tool_response(("search_exercises", {"topic_ids": ["T36"], "limit": 5})) for _ in range(5)
+        _tool_response(("search_exercises", {"topic_ids": ["A1.4.a.2"], "limit": 5}))
+        for _ in range(5)
     ]
     fake = FakeChatClient(responses)
     session = chat.ChatSession()

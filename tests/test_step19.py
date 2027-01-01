@@ -186,7 +186,7 @@ def _catalog(bank):
 
 
 def _topics(bank, exercise_id):
-    return [topic["id"] for topic in core.read_exercise(ADMIN, bank, exercise_id)["topics"]]
+    return core.read_exercise(ADMIN, bank, exercise_id)["topic_ids"]
 
 
 # --- AC1: transcribe has no catalog and is skipped when text exists ---------
@@ -207,8 +207,8 @@ def test_transcribe_sends_image_without_catalog_and_manual_context(tmp_path):
             {"transcription_latex": "Transcriere B", "choices": []},
             {
                 "results": [
-                    {"index": 0, "topic_ids": ["T01"]},
-                    {"index": 1, "topic_ids": ["T02"]},
+                    {"index": 0, "topic_ids": ["A1.1.a.1"]},
+                    {"index": 1, "topic_ids": ["A1.1.a.2"]},
                 ]
             },
         ]
@@ -232,8 +232,8 @@ def test_transcribe_sends_image_without_catalog_and_manual_context(tmp_path):
     manual_after = core.read_exercise(ADMIN, bank, manual_id)
     assert manual_after["transcription_latex"] == "Transcriere B"
     assert json.loads(manual_after["choices_json"]) == []
-    assert _topics(bank, typed_id) == ["T01"]
-    assert _topics(bank, manual_id) == ["T02"]
+    assert _topics(bank, typed_id) == ["A1.1.a.1"]
+    assert _topics(bank, manual_id) == ["A1.1.a.2"]
 
 
 def test_existing_transcription_is_not_retranscribed_unless_asked(tmp_path):
@@ -241,7 +241,7 @@ def test_existing_transcription_is_not_retranscribed_unless_asked(tmp_path):
     with Database(bank) as db:
         source = _source(db, "sha-a")
         exercise_id = _exercise(db, bank, source, position=1, transcription="Text existent")
-    fake = FakeClient([{"results": [{"index": 0, "topic_ids": ["T01"]}]}])
+    fake = FakeClient([{"results": [{"index": 0, "topic_ids": ["A1.1.a.1"]}]}])
     summary = enrichment.enrich_exercises(ADMIN, bank, client=fake)
     assert summary.enriched == 1
     assert fake.calls == 1
@@ -249,12 +249,12 @@ def test_existing_transcription_is_not_retranscribed_unless_asked(tmp_path):
     assert "Text existent" in fake.prompts[0]
     after = core.read_exercise(ADMIN, bank, exercise_id)
     assert after["transcription_latex"] == "Text existent"
-    assert _topics(bank, exercise_id) == ["T01"]
+    assert _topics(bank, exercise_id) == ["A1.1.a.1"]
 
     retranscribe_fake = FakeClient(
         [
             {"transcription_latex": "Text nou", "choices": []},
-            {"results": [{"index": 0, "topic_ids": ["T02"]}]},
+            {"results": [{"index": 0, "topic_ids": ["A1.1.a.2"]}]},
         ]
     )
     again = enrichment.enrich_exercises(ADMIN, bank, client=retranscribe_fake, retranscribe=True)
@@ -264,7 +264,7 @@ def test_existing_transcription_is_not_retranscribed_unless_asked(tmp_path):
     assert retranscribe_fake.images[1] is None
     after = core.read_exercise(ADMIN, bank, exercise_id)
     assert after["transcription_latex"] == "Text nou"
-    assert _topics(bank, exercise_id) == ["T02"]
+    assert _topics(bank, exercise_id) == ["A1.1.a.2"]
 
 
 # --- AC2: classify is text-only and batched ---------------------------------
@@ -281,11 +281,11 @@ def test_classify_batches_and_maps_results_by_index(tmp_path):
         [
             {
                 "results": [
-                    {"index": 1, "topic_ids": ["T02"]},
-                    {"index": 0, "topic_ids": ["T01"]},
+                    {"index": 1, "topic_ids": ["A1.1.a.2"]},
+                    {"index": 0, "topic_ids": ["A1.1.a.1"]},
                 ]
             },
-            {"results": [{"index": 0, "topic_ids": ["T03"]}]},
+            {"results": [{"index": 0, "topic_ids": ["A1.1.b.1"]}]},
         ]
     )
     summary = enrichment.enrich_exercises(ADMIN, bank, client=fake, batch_size=2)
@@ -300,9 +300,9 @@ def test_classify_batches_and_maps_results_by_index(tmp_path):
     assert "[1]" in fake.prompts[0] and "beta" in fake.prompts[0]
     assert "gamma" not in fake.prompts[0]
     assert "gamma" in fake.prompts[1]
-    assert _topics(bank, first) == ["T01"]
-    assert _topics(bank, second) == ["T02"]
-    assert _topics(bank, third) == ["T03"]
+    assert _topics(bank, first) == ["A1.1.a.1"]
+    assert _topics(bank, second) == ["A1.1.a.2"]
+    assert _topics(bank, third) == ["A1.1.b.1"]
     logs = Database(bank).list_ai_calls()
     assert [log["operation"] for log in logs] == ["classify", "classify"]
     assert all(log["exercise_id"] is None for log in logs)
@@ -320,9 +320,9 @@ def test_invalid_result_fails_only_that_exercise(tmp_path):
         [
             {
                 "results": [
-                    {"index": 0, "topic_ids": ["T01"]},
-                    {"index": 1, "topic_ids": ["T99"]},
-                    {"index": 2, "topic_ids": ["T03"]},
+                    {"index": 0, "topic_ids": ["A1.1.a.1"]},
+                    {"index": 1, "topic_ids": ["Z99"]},
+                    {"index": 2, "topic_ids": ["A1.1.b.1"]},
                 ]
             }
         ]
@@ -330,9 +330,9 @@ def test_invalid_result_fails_only_that_exercise(tmp_path):
     summary = enrichment.enrich_exercises(ADMIN, bank, client=fake)
     assert summary.enriched == 2
     assert summary.failed == 1
-    assert _topics(bank, first) == ["T01"]
+    assert _topics(bank, first) == ["A1.1.a.1"]
     assert _topics(bank, second) == []
-    assert _topics(bank, third) == ["T03"]
+    assert _topics(bank, third) == ["A1.1.b.1"]
     logs = Database(bank).list_ai_calls()
     assert [log["status"] for log in logs] == ["ok", "error"]
     assert logs[0]["exercise_id"] is None
@@ -341,7 +341,7 @@ def test_invalid_result_fails_only_that_exercise(tmp_path):
     assert logs[1]["prompt_tokens"] == 0
     assert logs[1]["completion_tokens"] == 0
     assert logs[1]["cost_usd"] == 0.0
-    assert "T99" in logs[1]["error"]
+    assert "Z99" in logs[1]["error"]
 
 
 def test_duplicate_and_missing_index_fail_that_exercise(tmp_path):
@@ -354,8 +354,8 @@ def test_duplicate_and_missing_index_fail_that_exercise(tmp_path):
         [
             {
                 "results": [
-                    {"index": 0, "topic_ids": ["T01"]},
-                    {"index": 0, "topic_ids": ["T02"]},
+                    {"index": 0, "topic_ids": ["A1.1.a.1"]},
+                    {"index": 0, "topic_ids": ["A1.1.a.2"]},
                 ]
             }
         ]
@@ -366,11 +366,11 @@ def test_duplicate_and_missing_index_fail_that_exercise(tmp_path):
     assert _topics(bank, first) == []
     assert _topics(bank, second) == []
 
-    missing_fake = FakeClient([{"results": [{"index": 0, "topic_ids": ["T01"]}]}])
+    missing_fake = FakeClient([{"results": [{"index": 0, "topic_ids": ["A1.1.a.1"]}]}])
     again = enrichment.enrich_exercises(ADMIN, bank, client=missing_fake)
     assert again.enriched == 1
     assert again.failed == 1
-    assert _topics(bank, first) == ["T01"]
+    assert _topics(bank, first) == ["A1.1.a.1"]
     assert _topics(bank, second) == []
 
 
@@ -402,12 +402,14 @@ def test_skip_force_retranscribe_and_budget(tmp_path):
     bank = tmp_path / "bank"
     with Database(bank) as db:
         source = _source(db, "sha-a")
-        completed = _exercise(db, bank, source, position=1, transcription="complet", topics=["T01"])
+        completed = _exercise(
+            db, bank, source, position=1, transcription="complet", topics=["A1.1.a.1"]
+        )
         _exercise(db, bank, source, position=2, transcription="editat", edited=True)
         _exercise(db, bank, source, position=3, transcription="ascuns", hidden=True)
         _exercise(db, bank, source, position=4, images=False)
         pending = _exercise(db, bank, source, position=5, transcription="nou")
-    fake = FakeClient([{"results": [{"index": 0, "topic_ids": ["T02"]}]}])
+    fake = FakeClient([{"results": [{"index": 0, "topic_ids": ["A1.1.a.2"]}]}])
     summary = enrichment.enrich_exercises(ADMIN, bank, client=fake)
     assert summary.examined == 4
     assert summary.enriched == 1
@@ -415,15 +417,15 @@ def test_skip_force_retranscribe_and_budget(tmp_path):
     assert summary.skipped_edited == 1
     assert summary.skipped_empty == 1
     assert fake.calls == 1
-    assert _topics(bank, pending) == ["T02"]
-    assert _topics(bank, completed) == ["T01"]
+    assert _topics(bank, pending) == ["A1.1.a.2"]
+    assert _topics(bank, completed) == ["A1.1.a.1"]
 
     force_fake = FakeClient(
         [
             {
                 "results": [
-                    {"index": 0, "topic_ids": ["T10"]},
-                    {"index": 1, "topic_ids": ["T11"]},
+                    {"index": 0, "topic_ids": ["A1.2.b.1.2"]},
+                    {"index": 1, "topic_ids": ["A1.2.b.1.3"]},
                 ]
             }
         ]
@@ -432,7 +434,7 @@ def test_skip_force_retranscribe_and_budget(tmp_path):
     assert forced.enriched == 2
     assert force_fake.calls == 1
     assert all(images is None for images in force_fake.images)
-    assert _topics(bank, completed) == ["T10"]
+    assert _topics(bank, completed) == ["A1.2.b.1.2"]
     assert core.read_exercise(ADMIN, bank, completed)["transcription_latex"] == "complet"
 
     retranscribe_fake = FakeClient(
@@ -441,8 +443,8 @@ def test_skip_force_retranscribe_and_budget(tmp_path):
             {"transcription_latex": "nou nou", "choices": []},
             {
                 "results": [
-                    {"index": 0, "topic_ids": ["T20"]},
-                    {"index": 1, "topic_ids": ["T21"]},
+                    {"index": 0, "topic_ids": ["A1.3.a.1.1"]},
+                    {"index": 1, "topic_ids": ["A1.3.a.1.2"]},
                 ]
             },
         ]
@@ -457,7 +459,7 @@ def test_skip_force_retranscribe_and_budget(tmp_path):
     assert retranscribe_fake.images[2] is None
     after = core.read_exercise(ADMIN, bank, completed)
     assert after["transcription_latex"] == "complet nou"
-    assert _topics(bank, completed) == ["T20"]
+    assert _topics(bank, completed) == ["A1.3.a.1.1"]
 
 
 def test_budget_stops_before_the_next_call(tmp_path):
@@ -470,7 +472,7 @@ def test_budget_stops_before_the_next_call(tmp_path):
         [
             {"transcription_latex": "unu", "choices": []},
             {"transcription_latex": "doi", "choices": []},
-            {"results": [{"index": 0, "topic_ids": ["T01"]}]},
+            {"results": [{"index": 0, "topic_ids": ["A1.1.a.1"]}]},
         ]
     )
     summary = enrichment.enrich_exercises(ADMIN, bank, client=fake, max_cost=0.001)
@@ -497,7 +499,7 @@ def test_manual_union_keeps_transcription_and_choices(tmp_path):
             section_label="1.1 Probleme propuse",
             transcription="Text manual",
             choices=["a) 1", "b) 2"],
-            topics=["T56"],
+            topics=["A3.1.a.1"],
         )
         second = _exercise(
             db,
@@ -506,14 +508,14 @@ def test_manual_union_keeps_transcription_and_choices(tmp_path):
             position=2,
             section_label="1.1 Probleme propuse",
             transcription="Alt text",
-            topics=["T56"],
+            topics=["A3.1.a.1"],
         )
     fake = FakeClient(
         [
             {
                 "results": [
-                    {"index": 0, "topic_ids": ["T56", "T10"]},
-                    {"index": 1, "topic_ids": ["T10"]},
+                    {"index": 0, "topic_ids": ["A3.1.a.1", "A1.2.b.1.2"]},
+                    {"index": 1, "topic_ids": ["A1.2.b.1.2"]},
                 ]
             }
         ]
@@ -523,11 +525,11 @@ def test_manual_union_keeps_transcription_and_choices(tmp_path):
     assert fake.calls == 1
     assert fake.images[0] is None
     after_first = core.read_exercise(ADMIN, bank, first)
-    assert sorted(_topics(bank, first)) == ["T10", "T56"]
+    assert sorted(_topics(bank, first)) == ["A1.2.b.1.2", "A3.1.a.1"]
     assert after_first["transcription_latex"] == "Text manual"
     assert json.loads(after_first["choices_json"]) == ["a) 1", "b) 2"]
     after_second = core.read_exercise(ADMIN, bank, second)
-    assert sorted(_topics(bank, second)) == ["T10", "T56"]
+    assert sorted(_topics(bank, second)) == ["A1.2.b.1.2", "A3.1.a.1"]
     assert after_second["transcription_latex"] == "Alt text"
     assert after_second["choices_json"] is None
 
@@ -535,10 +537,10 @@ def test_manual_union_keeps_transcription_and_choices(tmp_path):
 # --- AC5: ai_calls recording and migration ----------------------------------
 
 
-def test_fresh_bank_is_v6_and_accepts_new_operations(tmp_path):
+def test_fresh_bank_is_v7_and_accepts_new_operations(tmp_path):
     bank = tmp_path / "bank"
     with Database(bank) as db:
-        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION == 6
+        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION == 7
         for operation in ("transcribe", "classify", "enrich_exercise", "classify_typed"):
             db.insert_ai_call(
                 at=NOW,
@@ -585,12 +587,12 @@ def _downgrade_ai_calls(db, version):
     db.conn.execute(f"PRAGMA user_version = {version}")
 
 
-def test_v5_bank_migrates_to_v6_preserving_ai_calls(tmp_path):
+def test_v5_bank_migrates_to_v7_preserving_ai_calls(tmp_path):
     bank = tmp_path / "bank"
     with Database(bank) as db:
         _downgrade_ai_calls(db, 5)
     with Database(bank) as db:
-        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 6
+        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 7
         calls = db.list_ai_calls()
         assert len(calls) == 1
         assert calls[0]["operation"] == "enrich_exercise"
@@ -612,18 +614,18 @@ def test_v5_bank_migrates_to_v6_preserving_ai_calls(tmp_path):
         assert db.conn.execute("PRAGMA foreign_key_check").fetchall() == []
 
 
-def test_v4_bank_migrates_to_v6(tmp_path):
+def test_v4_bank_migrates_to_v7(tmp_path):
     bank = tmp_path / "bank"
     with Database(bank) as db:
         db.conn.execute("DROP TABLE users")
         _downgrade_ai_calls(db, 4)
     with Database(bank) as db:
-        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 6
+        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 7
         assert db.get_user("nobody") is None
         assert len(db.list_ai_calls()) == 1
 
 
-def test_v3_bank_migrates_to_v6(tmp_path):
+def test_v3_bank_migrates_to_v7(tmp_path):
     bank = tmp_path / "bank"
     bank.mkdir()
     connection = sqlite3.connect(bank / "culegere.sqlite3")
@@ -656,7 +658,7 @@ def test_v3_bank_migrates_to_v6(tmp_path):
     connection.commit()
     connection.close()
     with Database(bank) as db:
-        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 6
+        assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 7
         calls = db.list_ai_calls()
         assert [call["operation"] for call in calls] == ["classify_typed"]
         exercise = db.get_exercise(1)
@@ -712,11 +714,11 @@ def test_enrich_cli_passes_batch_size_and_retranscribe(tmp_path, monkeypatch, ca
         [
             {
                 "results": [
-                    {"index": 0, "topic_ids": ["T01"]},
-                    {"index": 1, "topic_ids": ["T02"]},
+                    {"index": 0, "topic_ids": ["A1.1.a.1"]},
+                    {"index": 1, "topic_ids": ["A1.1.a.2"]},
                 ]
             },
-            {"results": [{"index": 0, "topic_ids": ["T03"]}]},
+            {"results": [{"index": 0, "topic_ids": ["A1.1.b.1"]}]},
         ],
     )
     code = cli.main(["enrich", "--bank", str(bank), "--batch-size", "2"])
@@ -727,7 +729,7 @@ def test_enrich_cli_passes_batch_size_and_retranscribe(tmp_path, monkeypatch, ca
     retranscribe_fake = _fake_cli_client(
         monkeypatch,
         [{"transcription_latex": f"nou {position}", "choices": []} for position in (1, 2, 3)]
-        + [{"results": [{"index": 0, "topic_ids": ["T01"]}]} for _ in range(3)],
+        + [{"results": [{"index": 0, "topic_ids": ["A1.1.a.1"]}]} for _ in range(3)],
     )
     code = cli.main(
         ["enrich", "--bank", str(bank), "--retranscribe", "--batch-size", "1", "--force"]
@@ -746,8 +748,8 @@ def test_import_typed_and_manual_enrich_use_default_batch(tmp_path, monkeypatch,
         [
             {
                 "results": [
-                    {"index": 0, "topic_ids": ["T01"]},
-                    {"index": 1, "topic_ids": ["T02"]},
+                    {"index": 0, "topic_ids": ["A1.1.a.1"]},
+                    {"index": 1, "topic_ids": ["A1.1.a.2"]},
                 ]
             }
         ],

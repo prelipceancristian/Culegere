@@ -59,7 +59,7 @@ def _make_bank(tmp_path: Path) -> Path:
                     }
                 ],
             )
-            db.replace_exercise_topics(exercise_id, ["T03"])
+            db.replace_exercise_topics(exercise_id, ["A1.1.b.1"])
     images = bank / "images" / "1"
     images.mkdir(parents=True, exist_ok=True)
     for exercise_id in (1, 2):

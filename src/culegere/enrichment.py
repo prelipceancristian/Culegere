@@ -15,7 +15,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from culegere import ai, core, manual
+from culegere import ai, core, manual, taxonomy
 from culegere.core import Actor
 
 DEFAULT_BATCH_SIZE = 5
@@ -87,7 +87,7 @@ def _has_text(value: str | None) -> bool:
 
 
 def _topic_ids(exercise: dict) -> list[str]:
-    return [topic["id"] for topic in exercise["topics"]]
+    return list(exercise["topic_ids"])
 
 
 def _choices(exercise: dict) -> list[str] | None:
@@ -153,8 +153,8 @@ def enrich_exercises(
     if budget is None:
         budget = ai.CostBudget(max_cost=max_cost)
     start_spent = budget.spent
-    taxonomy = core.list_taxonomy(actor, bank_dir)
-    valid_topic_ids = {topic["id"] for topic in taxonomy}
+    catalog_nodes = taxonomy.nodes()
+    valid_topic_ids = taxonomy.leaf_ids()
     exercises = core.list_exercises(actor, bank_dir, source_id=source_id, include_hidden=False)
     summary = EnrichmentSummary()
     context_cache: dict[tuple[str, str], str] = {}
@@ -171,7 +171,7 @@ def enrich_exercises(
             continue
         has_images = bool(exercise["images"])
         has_transcription = _has_text(exercise["transcription_latex"])
-        has_topics = bool(exercise["topics"])
+        has_topics = bool(exercise["topic_ids"])
         if not has_images and not has_transcription:
             summary.skipped_empty += 1
             continue
@@ -278,7 +278,7 @@ def enrich_exercises(
             {"index": position, "transcription_latex": exercise["transcription_latex"]}
             for position, exercise in enumerate(batch)
         ]
-        prompt = ai.classify_batch_prompt(taxonomy, items)
+        prompt = ai.classify_batch_prompt(catalog_nodes, items)
         batch_sources = {exercise["source_id"] for exercise in batch}
         batch_source_id = batch_sources.pop() if len(batch_sources) == 1 else None
         try:
@@ -343,7 +343,7 @@ def enrich_exercises(
                 summary.failed += 1
                 continue
             topic_ids = results[position]
-            if exercise.get("source_format") == "manual" and exercise["topics"]:
+            if exercise.get("source_format") == "manual" and exercise["topic_ids"]:
                 merged = _topic_ids(exercise)
                 for topic_id in topic_ids:
                     if topic_id not in merged:

@@ -20,7 +20,7 @@ from typing import Any
 
 import pypdfium2 as pdfium
 
-from culegere import manual
+from culegere import manual, taxonomy
 from culegere.db import ORIGINALS_DIR, Database
 from culegere.splitter import SplitExercise, SplitResult, split_pdf
 
@@ -829,10 +829,7 @@ def import_manual(
     bank_dir = Path(bank_dir)
     pdf_path = Path(pdf_path)
     parsed = manual.parse_section(pdf_path, section, scale=scale)
-    cleaned_topics: list[str] = []
-    for topic_id in topic_ids or []:
-        if topic_id not in cleaned_topics:
-            cleaned_topics.append(topic_id)
+    cleaned_topics = taxonomy.expand_node_ids(list(topic_ids or []))
     plan = ImportPlan(
         source_hash=_sha256(pdf_path),
         filename=pdf_path.name,
@@ -871,10 +868,8 @@ def _commit_manual_plan(
     topic_ids: list[str],
 ) -> ImportSummary:
     del actor
+    cleaned_topics = taxonomy.expand_node_ids(list(topic_ids))
     with Database(bank_dir) as db:
-        for topic_id in topic_ids:
-            if db.get_topic(topic_id) is None:
-                raise ValueError(f"unknown topic ID: {topic_id}")
         existing = db.find_source_by_sha256(plan.source_hash)
         if existing is not None and existing["format"] != "manual":
             raise CulegereError(f"Fișierul a fost deja importat cu alt format: {plan.filename}")
@@ -968,12 +963,10 @@ def _commit_manual_plan(
                                 files_to_delete.append(bank_dir / old_filename)
                         db.update_exercise_fields(exercise_id, {"updated_at": now})
                         summary.exercises_updated += 1
-                    if topic_ids:
-                        existing_topics = [
-                            topic["id"] for topic in db.get_exercise_topics(exercise_id)
-                        ]
+                    if cleaned_topics:
+                        existing_topics = db.get_exercise_topics(exercise_id)
                         merged = list(existing_topics)
-                        for topic_id in topic_ids:
+                        for topic_id in cleaned_topics:
                             if topic_id not in merged:
                                 merged.append(topic_id)
                         if merged != existing_topics:
@@ -1021,10 +1014,6 @@ def save_enrichment(
         raise ValueError("choices must be a list of strings")
     if not isinstance(topic_ids, list) or not topic_ids:
         raise ValueError("topic_ids must be a non-empty list")
-    cleaned_topic_ids: list[str] = []
-    for topic_id in topic_ids:
-        if topic_id not in cleaned_topic_ids:
-            cleaned_topic_ids.append(topic_id)
     with Database(bank_dir) as db:
         exercise = db.get_exercise(exercise_id)
         if exercise is None:
@@ -1033,9 +1022,7 @@ def save_enrichment(
             raise EnrichmentConflict(
                 f"Exercițiul {exercise_id} a fost editat manual și nu poate fi suprascris."
             )
-        for topic_id in cleaned_topic_ids:
-            if db.get_topic(topic_id) is None:
-                raise ValueError(f"unknown topic ID: {topic_id}")
+        cleaned_topic_ids = taxonomy.expand_node_ids(topic_ids)
         fields = {
             "transcription_latex": transcription_latex,
             "choices_json": (
@@ -1167,9 +1154,32 @@ def read_exercise(actor: Actor, bank_dir: Path, exercise_id: int) -> dict:
 
 
 def list_taxonomy(actor: Actor, bank_dir: Path) -> list[dict]:
+    """Return the taxonomy nodes from ``specs/taxonomy-v2.json`` in document order."""
     _check_actor(actor)
-    with Database(bank_dir) as db:
-        return db.list_taxonomy()
+    return taxonomy.nodes()
+
+
+def topic_name(topic_id: str) -> str:
+    """Resolve a stored topic ID to its name, falling back to the raw code."""
+    return taxonomy.display_name(topic_id)
+
+
+def topic_names(exercise: dict) -> list[str]:
+    """Resolve an exercise's ``topic_ids`` to display names (raw code when stale)."""
+    return [topic_name(topic_id) for topic_id in exercise.get("topic_ids", [])]
+
+
+def _expand_topic_ids(topic_ids: list[str] | None) -> list[str]:
+    """Expand generic node IDs to leaf IDs, deduplicated and order preserving."""
+    cleaned: list[str] = []
+    for topic_id in topic_ids or []:
+        if not isinstance(topic_id, str):
+            raise ValueError("topic ID must be a string")
+        if topic_id not in cleaned:
+            cleaned.append(topic_id)
+    if not cleaned:
+        return []
+    return taxonomy.expand_node_ids(cleaned)
 
 
 def search_exercises(
@@ -1190,12 +1200,12 @@ def search_exercises(
         "manual",
     ):
         raise ValueError("invalid source format")
+    leaf_ids = _expand_topic_ids([topic_id] if topic_id is not None else None)
+    grade_leaf_ids = taxonomy.leaf_ids_for_grade(grade) if grade is not None else None
     with Database(bank_dir) as db:
-        if topic_id is not None and db.get_topic(topic_id) is None:
-            raise ValueError(f"unknown topic ID: {topic_id}")
         return db.search_exercises(
-            topic_id=topic_id,
-            grade=grade,
+            topic_ids=leaf_ids or None,
+            grade_topic_ids=grade_leaf_ids,
             source_format=source_format,
             include_hidden=include_hidden,
         )
@@ -1209,14 +1219,9 @@ def search_sheet_exercises(
     source_format: str | None = None,
     include_hidden: bool = False,
 ) -> list[dict]:
-    """Search non-hidden exercises for the chat sheet tool."""
+    """Search exercises for sheets by node IDs (expanded to leaves) and grade."""
     _check_actor(actor)
-    cleaned: list[str] = []
-    for topic_id in topic_ids or []:
-        if not isinstance(topic_id, str):
-            raise ValueError("topic ID must be a string")
-        if topic_id not in cleaned:
-            cleaned.append(topic_id)
+    leaf_ids = _expand_topic_ids(topic_ids)
     if grade is not None and grade not in (5, 6, 7, 8):
         raise ValueError("grade must be between 5 and 8")
     if source_format is not None and source_format not in (
@@ -1226,13 +1231,11 @@ def search_sheet_exercises(
         "manual",
     ):
         raise ValueError("invalid source format")
+    grade_leaf_ids = taxonomy.leaf_ids_for_grade(grade) if grade is not None else None
     with Database(bank_dir) as db:
-        for topic_id in cleaned:
-            if db.get_topic(topic_id) is None:
-                raise ValueError(f"unknown topic ID: {topic_id}")
         return db.search_sheet_exercises(
-            topic_ids=cleaned,
-            grade=grade,
+            topic_ids=leaf_ids or None,
+            grade_topic_ids=grade_leaf_ids,
             source_format=source_format,
             include_hidden=include_hidden,
         )
@@ -1245,19 +1248,11 @@ def list_exercises_by_topics(
     include_hidden: bool = False,
 ) -> list[dict]:
     _check_actor(actor)
-    cleaned: list[str] = []
-    for topic_id in topic_ids or []:
-        if not isinstance(topic_id, str):
-            raise ValueError("topic ID must be a string")
-        if topic_id not in cleaned:
-            cleaned.append(topic_id)
-    if not cleaned:
+    leaf_ids = _expand_topic_ids(topic_ids)
+    if not leaf_ids:
         return []
     with Database(bank_dir) as db:
-        for topic_id in cleaned:
-            if db.get_topic(topic_id) is None:
-                raise ValueError(f"unknown topic ID: {topic_id}")
-        return db.list_exercises_by_topics(cleaned, include_hidden=include_hidden)
+        return db.list_exercises_by_topics(leaf_ids, include_hidden=include_hidden)
 
 
 # --- edits and deletes -------------------------------------------------------

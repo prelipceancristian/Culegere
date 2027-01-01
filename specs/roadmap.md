@@ -86,7 +86,22 @@ when a transcription already exists) and a batched, text-only `classify` call
 (catalog once per batch, `--batch-size`, default 5), `--force` re-labels from
 existing text and `--retranscribe` forces a new transcription, `ai_calls` gains
 the `transcribe`/`classify` operations (schema v6, legacy rows preserved), and
-the manual topic union and cost budget guards are unchanged. Backlog #65 (deploy behind
+the manual topic union and cost budget guards are unchanged. Feature `specs/step-20.md`
+(taxonomy v2, backlog #77 part 2) is implemented on branch
+`pbi-81-taxonomy-v2`: the seeded `T01`–`T74` taxonomy (`specs/taxonomy.json`,
+`units`/`topics` tables, `db.list_taxonomy`, `db.get_topic`, `_seed_taxonomy`)
+is replaced by a file-first taxonomy loaded at runtime from
+`specs/taxonomy-v2.json` by `culegere/taxonomy.py` (203 leaf topics, one taught
+grade 5–8 per leaf; levels, positions, leaves and grade roll-ups derived by
+walking the JSON tree, never by slicing dot codes); schema v7 drops the taxonomy
+tables and rebuilds `exercise_topics` empty without a taxonomy FK, preserving
+sources/exercises/exercise_images/users/ai_calls; exercises store leaf IDs only
+and generic node IDs used in search, the picker, generation or `--topic` expand
+to their descendant leaves; the prompt catalog becomes a compact grouped
+hierarchy of leaf lines; `grade` filters (core, chat/MCP, CLI, web picker) match
+exercises by leaf grades; the picker shows the new hierarchy with a class
+filter, and labels render leaf names with a raw-code fallback for stale IDs.
+Backlog #65 (deploy behind
 a Cloudflare Tunnel with one-command updates) is done without a step spec: the
 web app and key-gated MCP Streamable HTTP server run behind the tunnel, and
 `sync.sh` does git pull + `uv sync` + restart. Work on the board without a step

@@ -135,6 +135,24 @@ per exercise, classification is batched.
 | `ai_calls` and schema | `SCHEMA_VERSION = 6`; the `ai_calls.operation` CHECK accepts `segment_page`, `enrich_exercise`, `classify_typed` (legacy, kept for old rows), `transcribe` and `classify`. New rows: `transcribe` per exercise (`exercise_id` set), `classify` one `ok` row per batch (`exercise_id = NULL`) plus per-exercise `error` rows. `_migrate_v5_to_v6` rebuilds the table preserving rows; v2–v5 migrate in place. |
 | Unchanged guards | `edited_by_user`, hidden exercises, completed/`--force`, the cost budget checked before every call, the manual topic union rule and the transcription/choices preserved by classification-only saves all stay as before. |
 
+## Agreed (2027-01-01, taxonomy v2)
+
+Replaces the grade-based seeded taxonomy (`T01`–`T74` in `specs/taxonomy.json`,
+`units`/`topics` tables) for #77 part 2. No old→new ID mapping is kept.
+
+| Topic | Decision |
+| --- | --- |
+| Single source of truth | `specs/taxonomy-v2.json` is loaded at runtime by `culegere/taxonomy.py` (`TAXONOMY_PATH` under `specs/`, cached). No taxonomy tables and no seeding: `units`, `topics`, `db.TAXONOMY_PATH`, `_seed_taxonomy`, `db.list_taxonomy` and `db.get_topic` are gone, and `specs/taxonomy.json` is deleted. |
+| Tree-first derivation | Node fields `parent_id`, `level` (1 area … 6 detail), `position` (sibling order), `is_leaf`, descendant leaves and `grades` (min, max of descendant leaf grades) are computed by walking the JSON tree. Dot codes are opaque IDs; string slicing/prefix parsing is forbidden for hierarchy logic. |
+| IDs and roll-up | Exercises are tagged only with leaf IDs. A generic node (area, domain, subdomain, micro-topic, sub-item with details) used for filtering, picking or generating is a roll-up: the union of its descendant leaves. |
+| Leaf grades | One integer grade 5–8 per leaf, stored in the JSON (draft from the old grade bands and the 2017 programme, appendix of `specs/step-20.md`); the teacher may still revise the mapping. Non-leaves carry the grade range of their leaves. |
+| Schema v7 | `SCHEMA_VERSION = 7`. `_migrate_v6_to_v7` drops `units` and `topics` and recreates `exercise_topics(exercise_id, topic_id)` with only the `exercises` FK and no rows (old `T01`–`T74` links are invalid); `sources`, `exercises`, `exercise_images`, `users` and `ai_calls` are preserved; v2–v5 chain through to v7; v1 and versions newer than 7 are rejected; fresh banks create at v7. |
+| Topic shape | `db.get_exercise_topics` returns `list[str]`; exercise dicts carry `topic_ids` and no `topics` list of dicts; `replace_exercise_topics` stores leaf strings. Names are resolved on read via `taxonomy.by_id()`, rendering the raw code for a stale/unknown ID and ignoring it in matches (never crashing). |
+| Validation | Writes (`save_enrichment`, `import_manual --topic`, import topic unions, generation themes) and search filters expand each node ID to its descendant leaves and raise `ValueError` for an unknown ID before any write: search filters validate node IDs (unchanged behaviour), a stale *stored* ID is ignored by matches and rendering. `taxonomy.leaf_ids()` is the valid-ID set for AI output. |
+| Prompt catalog | `ai.build_taxonomy_catalog` renders the grouped hierarchy: `#`/`##`/`###`/`####`/`#####` headers for non-leaf nodes (a sub-item header only when it has details) and `- {id} | {name}` leaf lines. The classify prompt and the chat/MCP system prompt use it; `_validate_topic_ids` accepts leaf IDs only and rejects `T01`, generic and unknown IDs. |
+| Grade filters | `core.search_exercises`, `core.search_sheet_exercises`, the chat/MCP `search_exercises` `grade` argument (JSON schema integer 5–8), CLI `search --grade` and the web picker class filter all expand `leaf_ids_for_grade(grade)` and match exercises carrying any of those leaf topics. |
+| Picker and labels | `/sheets/personalised` renders the full hierarchy (area → … → detail) with every level selectable; a generic selection expands to its descendant leaves on submit; leaves show their taught grade; badges and CLI/chat labels use the leaf names with a raw-code fallback. |
+
 ## Proposed, not yet confirmed
 
 - Each sheet exercise offers admins "Edit in bank" and "Re-crop".
@@ -144,6 +162,10 @@ per exercise, classification is batched.
 ## Deferred (nice to have, not a priority now)
 
 - Merged duplicates and keeping all their sources.
+- A "topics up to grade N" (`grade <= N`) filter on the same leaf grades, as a
+  future consumer option (not part of #77 part 2).
+- A teacher-facing taxonomy/grade editing UI: the leaf grades stored in
+  `specs/taxonomy-v2.json` are a draft the teacher may still revise.
 
 ## Open questions
 
