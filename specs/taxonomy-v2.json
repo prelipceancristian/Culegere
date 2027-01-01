@@ -1,7 +1,7 @@
 {
   "source": "Tema și detaliile profesorului (Clasificare_Itemi_Algebra_EN.xlsx, Clasificare_Itemi_Geometrie_EN.xlsx); nume intermediare și titluri scurte propuse de noi",
   "status": "draft pentru verificare cu profesorul",
-  "notes": "Codul fiecărui nod este și ID-ul stabil al temei (A = Algebră, G = Geometrie; nivelurile sunt separate prin punct: domeniu, subdomeniu, micro-temă, sub-item, detaliu). Frunzele (sub-item fără detalii sau detaliu) sunt temele cu care se etichetează exercițiile; nivelurile de deasupra se obțin din prefixul codului.",
+  "notes": "Codul fiecărui nod este și ID-ul stabil al temei (A = Algebră, G = Geometrie; nivelurile sunt separate prin punct: domeniu, subdomeniu, micro-temă, sub-item, detaliu). Frunzele (sub-item fără detalii sau detaliu) sunt temele cu care se etichetează exercițiile și au fiecare clasa în care se predă (câmpul grade, 5-8). Ierarhia (nivelul, ordinea între frați, frunzele și intervalul de clase al unui grup) se obține parcurgând arborele JSON, nu din textul codului.",
   "areas": [
     {
       "id": "A",

@@ -598,6 +598,9 @@ def test_stale_topic_id_renders_raw_code_and_never_crashes(tmp_path):
     assert "X01" in exercise["topic_ids"]
     assert core.topic_names(exercise) == ["Descompunerea în factori primi", "X01"]
     assert core.topic_name("X01") == "X01"
+    summary = chat._exercise_summary(exercise)
+    assert summary["topic_ids"] == exercise["topic_ids"]
+    assert summary["topics"] == ["Descompunerea în factori primi", "X01"]
     found = core.search_exercises(ADMIN, bank, topic_id=GROUP_LEAVES[0])
     assert [item["id"] for item in found] == [3]
     assert core.search_exercises(ADMIN, bank, grade=6)[0]["topic_ids"] == [

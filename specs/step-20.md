@@ -1,6 +1,6 @@
 # Step 20: Taxonomy v2 — file-first taxonomy with leaf grades, schema migration and app surfaces
 
-Status: Spec written
+Status: Implemented
 
 ## Goal
 

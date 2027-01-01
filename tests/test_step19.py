@@ -590,6 +590,7 @@ def _downgrade_ai_calls(db, version):
 def test_v5_bank_migrates_to_v7_preserving_ai_calls(tmp_path):
     bank = tmp_path / "bank"
     with Database(bank) as db:
+        db.create_user("admin", "hash", "admin", NOW)
         _downgrade_ai_calls(db, 5)
     with Database(bank) as db:
         assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 7
@@ -597,6 +598,7 @@ def test_v5_bank_migrates_to_v7_preserving_ai_calls(tmp_path):
         assert len(calls) == 1
         assert calls[0]["operation"] == "enrich_exercise"
         assert calls[0]["prompt_tokens"] == 10
+        assert db.get_user("admin")["password_hash"] == "hash"
         db.insert_ai_call(
             at=NOW,
             operation="classify",
