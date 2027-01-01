@@ -102,9 +102,11 @@ class FakeClient:
         self.responses = list(responses)
         self.calls = 0
         self.prompts = []
+        self.images = []
 
     def complete(self, prompt, images=None):
         self.prompts.append(prompt)
+        self.images.append(images)
         response = self.responses[self.calls]
         self.calls += 1
         if isinstance(response, Exception):
@@ -376,38 +378,45 @@ def test_topic_flag_and_enrichment_lesson_context_and_merge(tmp_path, monkeypatc
         {
             "transcription_latex": f"Exercițiul {e['number_label']} transcris",
             "choices": [],
-            "topic_ids": ["T10"],
         }
         for e in exercises
     ]
-    fake = FakeClient(responses)
+    batches = [
+        {"results": [{"index": i, "topic_ids": ["T10"]} for i in range(size)]} for size in (5, 5, 3)
+    ]
+    fake = FakeClient(responses + batches)
     enriched = enrichment.enrich_exercises(ADMIN, bank, source_id=summary.source_id, client=fake)
     assert enriched.enriched == 13
     assert enriched.failed == 0
     assert enriched.cost_usd > 0
-    assert fake.calls == 13
-    assert all("secțiunea 1.1" in prompt for prompt in fake.prompts)
-    assert all(title in prompt for prompt in fake.prompts)
-    assert all("Context:" in prompt for prompt in fake.prompts)
+    assert fake.calls == 16
+    transcribe_prompts = fake.prompts[:13]
+    classify_prompts = fake.prompts[13:]
+    assert all("secțiunea 1.1" in prompt for prompt in transcribe_prompts)
+    assert all(title in prompt for prompt in transcribe_prompts)
+    assert all("Context:" in prompt for prompt in transcribe_prompts)
+    assert all("Context:" not in prompt for prompt in classify_prompts)
+    assert all(len(images) == 1 for images in fake.images[:13])
+    assert all(images is None for images in fake.images[13:])
     after = core.list_exercises(ADMIN, bank, source_id=summary.source_id)
     assert all({t["id"] for t in e["topics"]} == {"T56", "T10"} for e in after)
+    assert all(e["transcription_latex"].endswith("transcris") for e in after)
 
     force_fake = FakeClient(
         [
-            {
-                "transcription_latex": "Altă transcriere",
-                "choices": [],
-                "topic_ids": ["T15"],
-            }
-            for _ in range(13)
+            {"results": [{"index": i, "topic_ids": ["T15"]} for i in range(size)]}
+            for size in (5, 5, 3)
         ]
     )
     forced = enrichment.enrich_exercises(
         ADMIN, bank, source_id=summary.source_id, client=force_fake, force=True
     )
     assert forced.enriched == 13
+    assert force_fake.calls == 3
+    assert all(images is None for images in force_fake.images)
     after_force = core.list_exercises(ADMIN, bank, source_id=summary.source_id)
     assert all({t["id"] for t in e["topics"]} == {"T56", "T10", "T15"} for e in after_force)
+    assert all(e["transcription_latex"].endswith("transcris") for e in after_force)
 
     capped = enrichment.enrich_exercises(
         ADMIN,

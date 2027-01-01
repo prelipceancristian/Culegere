@@ -1,0 +1,1719 @@
+{
+  "source": "Tema și detaliile profesorului (Clasificare_Itemi_Algebra_EN.xlsx, Clasificare_Itemi_Geometrie_EN.xlsx); nume intermediare și titluri scurte propuse de noi",
+  "status": "draft pentru verificare cu profesorul",
+  "notes": "Codul fiecărui nod este și ID-ul stabil al temei (A = Algebră, G = Geometrie; nivelurile sunt separate prin punct: domeniu, subdomeniu, micro-temă, sub-item, detaliu). Frunzele (sub-item fără detalii sau detaliu) sunt temele cu care se etichetează exercițiile; nivelurile de deasupra se obțin din prefixul codului.",
+  "areas": [
+    {
+      "id": "A",
+      "name": "Algebră",
+      "domains": [
+        {
+          "id": "A1",
+          "name": "Mulțimi, numere reale și calcul numeric",
+          "subdomains": [
+            {
+              "id": "A1.1",
+              "name": "Mulțimi și intervale de numere",
+              "micro_topics": [
+                {
+                  "id": "A1.1.a",
+                  "name": "Operații cu mulțimi finite",
+                  "sub_items": [
+                    {
+                      "id": "A1.1.a.1",
+                      "name": "Reuniunea și intersecția mulțimilor finite"
+                    },
+                    {
+                      "id": "A1.1.a.2",
+                      "name": "Diferența mulțimilor finite"
+                    },
+                    {
+                      "id": "A1.1.a.3",
+                      "name": "Cardinalul unei mulțimi obținute prin operații"
+                    }
+                  ]
+                },
+                {
+                  "id": "A1.1.b",
+                  "name": "Clasificarea numerelor",
+                  "sub_items": [
+                    {
+                      "id": "A1.1.b.1",
+                      "name": "Recunoașterea numerelor naturale și întregi"
+                    },
+                    {
+                      "id": "A1.1.b.2",
+                      "name": "Numere raționale și iraționale"
+                    }
+                  ]
+                },
+                {
+                  "id": "A1.1.c",
+                  "name": "Intervale de numere",
+                  "sub_items": [
+                    {
+                      "id": "A1.1.c.1",
+                      "name": "Mulțimi și inecuații scrise ca intervale"
+                    },
+                    {
+                      "id": "A1.1.c.2",
+                      "name": "Intersecția și reuniunea a două intervale"
+                    },
+                    {
+                      "id": "A1.1.c.3",
+                      "name": "Numărarea sau suma numerelor dintr-un interval"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "A1.2",
+              "name": "Divizibilitatea numerelor naturale",
+              "micro_topics": [
+                {
+                  "id": "A1.2.a",
+                  "name": "Criterii de divizibilitate",
+                  "sub_items": [
+                    {
+                      "id": "A1.2.a.1",
+                      "name": "Criterii de divizibilitate cu 2, 5 și 10"
+                    },
+                    {
+                      "id": "A1.2.a.2",
+                      "name": "Criterii de divizibilitate cu 3 și 9"
+                    },
+                    {
+                      "id": "A1.2.a.3",
+                      "name": "Criterii combinate de divizibilitate"
+                    }
+                  ]
+                },
+                {
+                  "id": "A1.2.b",
+                  "name": "C.m.m.d.c. și c.m.m.m.c.",
+                  "sub_items": [
+                    {
+                      "id": "A1.2.b.1",
+                      "name": "Calculul c.m.m.d.c. și c.m.m.m.c.",
+                      "details": [
+                        {
+                          "id": "A1.2.b.1.1",
+                          "name": "Descompunerea în factori primi"
+                        },
+                        {
+                          "id": "A1.2.b.1.2",
+                          "name": "Calculul c.m.m.d.c."
+                        },
+                        {
+                          "id": "A1.2.b.1.3",
+                          "name": "Calculul c.m.m.m.c."
+                        },
+                        {
+                          "id": "A1.2.b.1.4",
+                          "name": "Numere prime între ele"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "A1.2.b.2",
+                      "name": "Probleme cu c.m.m.d.c. și c.m.m.m.c.",
+                      "details": [
+                        {
+                          "id": "A1.2.b.2.1",
+                          "name": "Probleme cu c.m.m.d.c."
+                        },
+                        {
+                          "id": "A1.2.b.2.2",
+                          "name": "Probleme cu c.m.m.m.c."
+                        },
+                        {
+                          "id": "A1.2.b.2.3",
+                          "name": "Probleme cu resturi la împărțire"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "A1.3",
+              "name": "Operații cu numere întregi, fracții și puteri",
+              "micro_topics": [
+                {
+                  "id": "A1.3.a",
+                  "name": "Operații cu numere întregi, fracții și zecimale",
+                  "sub_items": [
+                    {
+                      "id": "A1.3.a.1",
+                      "name": "Operații cu numere întregi",
+                      "details": [
+                        {
+                          "id": "A1.3.a.1.1",
+                          "name": "Adunarea și scăderea numerelor întregi"
+                        },
+                        {
+                          "id": "A1.3.a.1.2",
+                          "name": "Înmulțirea și împărțirea numerelor întregi"
+                        },
+                        {
+                          "id": "A1.3.a.1.3",
+                          "name": "Expresii cu paranteze și ordinea operațiilor"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "A1.3.a.2",
+                      "name": "Operații cu fracții ordinare",
+                      "details": [
+                        {
+                          "id": "A1.3.a.2.1",
+                          "name": "Adunarea și scăderea fracțiilor ordinare"
+                        },
+                        {
+                          "id": "A1.3.a.2.2",
+                          "name": "Înmulțirea și împărțirea fracțiilor ordinare"
+                        },
+                        {
+                          "id": "A1.3.a.2.3",
+                          "name": "Fracții etajate și expresii combinate"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "A1.3.a.3",
+                      "name": "Fracții zecimale",
+                      "details": [
+                        {
+                          "id": "A1.3.a.3.1",
+                          "name": "Operații cu fracții zecimale finite"
+                        },
+                        {
+                          "id": "A1.3.a.3.2",
+                          "name": "Fracții zecimale periodice simple în fracții ordinare"
+                        },
+                        {
+                          "id": "A1.3.a.3.3",
+                          "name": "Fracții zecimale periodice mixte în fracții ordinare"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "A1.3.b",
+                  "name": "Puteri",
+                  "sub_items": [
+                    {
+                      "id": "A1.3.b.1",
+                      "name": "Puteri cu exponent natural și întreg",
+                      "details": [
+                        {
+                          "id": "A1.3.b.1.1",
+                          "name": "Puteri cu exponent natural"
+                        },
+                        {
+                          "id": "A1.3.b.1.2",
+                          "name": "Puteri cu exponent întreg negativ"
+                        },
+                        {
+                          "id": "A1.3.b.1.3",
+                          "name": "Puteri cu același exponent"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "A1.3.b.2",
+                      "name": "Calcul cu puteri",
+                      "details": [
+                        {
+                          "id": "A1.3.b.2.1",
+                          "name": "Descompunerea bazelor compuse în factori primi"
+                        },
+                        {
+                          "id": "A1.3.b.2.2",
+                          "name": "Simplificarea fracțiilor cu puteri"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "A1.4",
+              "name": "Radicali, aproximări și medii",
+              "micro_topics": [
+                {
+                  "id": "A1.4.a",
+                  "name": "Scoaterea și introducerea factorilor sub radical",
+                  "sub_items": [
+                    {
+                      "id": "A1.4.a.1",
+                      "name": "Scoaterea factorilor de sub radical"
+                    },
+                    {
+                      "id": "A1.4.a.2",
+                      "name": "Introducerea factorilor sub radical"
+                    }
+                  ]
+                },
+                {
+                  "id": "A1.4.b",
+                  "name": "Operații cu radicali",
+                  "sub_items": [
+                    {
+                      "id": "A1.4.b.1",
+                      "name": "Adunarea și scăderea radicalilor asemenea"
+                    },
+                    {
+                      "id": "A1.4.b.2",
+                      "name": "Înmulțirea și împărțirea radicalilor"
+                    },
+                    {
+                      "id": "A1.4.b.3",
+                      "name": "Raționalizarea numitorului"
+                    }
+                  ]
+                },
+                {
+                  "id": "A1.4.c",
+                  "name": "Compararea și ordonarea numerelor",
+                  "sub_items": [
+                    {
+                      "id": "A1.4.c.1",
+                      "name": "Compararea numerelor de forma a√b"
+                    },
+                    {
+                      "id": "A1.4.c.2",
+                      "name": "Ordonarea fracțiilor, puterilor și radicalilor"
+                    }
+                  ]
+                },
+                {
+                  "id": "A1.4.d",
+                  "name": "Încadrări și aproximări",
+                  "sub_items": [
+                    {
+                      "id": "A1.4.d.1",
+                      "name": "Încadrarea unui radical între doi întregi"
+                    },
+                    {
+                      "id": "A1.4.d.2",
+                      "name": "Aproximări prin lipsă/adaos și rotunjiri"
+                    }
+                  ]
+                },
+                {
+                  "id": "A1.4.e",
+                  "name": "Medii",
+                  "sub_items": [
+                    {
+                      "id": "A1.4.e.1",
+                      "name": "Media aritmetică a două sau mai multor numere"
+                    },
+                    {
+                      "id": "A1.4.e.2",
+                      "name": "Media aritmetică ponderată"
+                    },
+                    {
+                      "id": "A1.4.e.3",
+                      "name": "Media geometrică a două numere pozitive"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "A1.5",
+              "name": "Modulul numerelor reale",
+              "micro_topics": [
+                {
+                  "id": "A1.5.a",
+                  "name": "Modulul numerelor",
+                  "sub_items": [
+                    {
+                      "id": "A1.5.a.1",
+                      "name": "Calculul modulului |x|"
+                    },
+                    {
+                      "id": "A1.5.a.2",
+                      "name": "Expresii de tip |a − b| cu radicali"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "A2",
+          "name": "Rapoarte, proporții și procente",
+          "subdomains": [
+            {
+              "id": "A2.1",
+              "name": "Proporții și mărimi proporționale",
+              "micro_topics": [
+                {
+                  "id": "A2.1.a",
+                  "name": "Proporții numerice",
+                  "sub_items": [
+                    {
+                      "id": "A2.1.a.1",
+                      "name": "Termenul necunoscut dintr-o proporție"
+                    },
+                    {
+                      "id": "A2.1.a.2",
+                      "name": "Valoarea unui raport dintr-o relație liniară"
+                    }
+                  ]
+                },
+                {
+                  "id": "A2.1.b",
+                  "name": "Mărimi direct și invers proporționale",
+                  "sub_items": [
+                    {
+                      "id": "A2.1.b.1",
+                      "name": "Mărimi direct proporționale"
+                    },
+                    {
+                      "id": "A2.1.b.2",
+                      "name": "Mărimi invers proporționale"
+                    }
+                  ]
+                },
+                {
+                  "id": "A2.1.c",
+                  "name": "Scara și distanțe pe hartă",
+                  "sub_items": [
+                    {
+                      "id": "A2.1.c.1",
+                      "name": "Distanța reală cu ajutorul scării"
+                    },
+                    {
+                      "id": "A2.1.c.2",
+                      "name": "Distanța pe hartă sau scara planului"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "A2.2",
+              "name": "Procente",
+              "micro_topics": [
+                {
+                  "id": "A2.2.a",
+                  "name": "Calculul procentelor",
+                  "sub_items": [
+                    {
+                      "id": "A2.2.a.1",
+                      "name": "Calculul lui p% din A"
+                    }
+                  ]
+                },
+                {
+                  "id": "A2.2.b",
+                  "name": "Aflarea numărului cunoscând procentul",
+                  "sub_items": [
+                    {
+                      "id": "A2.2.b.1",
+                      "name": "Aflarea lui x știind p% din x"
+                    }
+                  ]
+                },
+                {
+                  "id": "A2.2.c",
+                  "name": "Raportul procentual",
+                  "sub_items": [
+                    {
+                      "id": "A2.2.c.1",
+                      "name": "Determinarea raportului procentual"
+                    }
+                  ]
+                },
+                {
+                  "id": "A2.2.d",
+                  "name": "Prețuri și modificări procentuale",
+                  "sub_items": [
+                    {
+                      "id": "A2.2.d.1",
+                      "name": "Prețul nou după scumpire sau ieftinire"
+                    },
+                    {
+                      "id": "A2.2.d.2",
+                      "name": "Prețul inițial din prețul final și procent"
+                    },
+                    {
+                      "id": "A2.2.d.3",
+                      "name": "Două modificări procentuale succesive"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "A3",
+          "name": "Calcul algebric",
+          "subdomains": [
+            {
+              "id": "A3.1",
+              "name": "Operații cu expresii algebrice",
+              "micro_topics": [
+                {
+                  "id": "A3.1.a",
+                  "name": "Adunarea și înmulțirea polinoamelor",
+                  "sub_items": [
+                    {
+                      "id": "A3.1.a.1",
+                      "name": "Adunarea, scăderea și desfacerea parantezelor"
+                    },
+                    {
+                      "id": "A3.1.a.2",
+                      "name": "Înmulțirea polinoamelor cu monoame sau binoame"
+                    }
+                  ]
+                },
+                {
+                  "id": "A3.1.b",
+                  "name": "Formule de calcul prescurtat",
+                  "sub_items": [
+                    {
+                      "id": "A3.1.b.1",
+                      "name": "Pătratul unui binom",
+                      "details": [
+                        {
+                          "id": "A3.1.b.1.1",
+                          "name": "Pătratul unei sume: (a + b)²"
+                        },
+                        {
+                          "id": "A3.1.b.1.2",
+                          "name": "Pătratul unei diferențe: (a − b)²"
+                        },
+                        {
+                          "id": "A3.1.b.1.3",
+                          "name": "Pătratul unui binom cu radicali sau fracții"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "A3.1.b.2",
+                      "name": "Produsul dintre sumă și diferență"
+                    }
+                  ]
+                },
+                {
+                  "id": "A3.1.c",
+                  "name": "Valoarea numerică a expresiilor",
+                  "sub_items": [
+                    {
+                      "id": "A3.1.c.1",
+                      "name": "Înlocuire directă pentru x ∈ ℚ sau radical"
+                    },
+                    {
+                      "id": "A3.1.c.2",
+                      "name": "Calcul folosind o relație dată"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "A3.2",
+              "name": "Descompunerea în factori",
+              "micro_topics": [
+                {
+                  "id": "A3.2.a",
+                  "name": "Metode de descompunere în factori",
+                  "sub_items": [
+                    {
+                      "id": "A3.2.a.1",
+                      "name": "Scoaterea factorului comun"
+                    },
+                    {
+                      "id": "A3.2.a.2",
+                      "name": "Gruparea convenabilă a termenilor"
+                    }
+                  ]
+                },
+                {
+                  "id": "A3.2.b",
+                  "name": "Formule de descompunere",
+                  "sub_items": [
+                    {
+                      "id": "A3.2.b.1",
+                      "name": "Diferența de pătrate: a² − b²"
+                    },
+                    {
+                      "id": "A3.2.b.2",
+                      "name": "Pătratul perfect: a² ± 2ab + b²"
+                    },
+                    {
+                      "id": "A3.2.b.3",
+                      "name": "Descompunerea trinomului x² + sx + p"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "A3.3",
+              "name": "Fracții algebrice",
+              "micro_topics": [
+                {
+                  "id": "A3.3.a",
+                  "name": "Domeniul de definiție",
+                  "sub_items": [
+                    {
+                      "id": "A3.3.a.1",
+                      "name": "Excluderea valorilor interzise din ℝ"
+                    }
+                  ]
+                },
+                {
+                  "id": "A3.3.b",
+                  "name": "Operații cu fracții algebrice",
+                  "sub_items": [
+                    {
+                      "id": "A3.3.b.1",
+                      "name": "Simplificarea fracțiilor algebrice"
+                    },
+                    {
+                      "id": "A3.3.b.2",
+                      "name": "Adunarea și scăderea fracțiilor algebrice"
+                    },
+                    {
+                      "id": "A3.3.b.3",
+                      "name": "Înmulțirea și împărțirea fracțiilor algebrice"
+                    }
+                  ]
+                },
+                {
+                  "id": "A3.3.c",
+                  "name": "Expresii de forma E(x)",
+                  "sub_items": [
+                    {
+                      "id": "A3.3.c.1",
+                      "name": "Calculul valorii lui E(a) sau E(√2)"
+                    },
+                    {
+                      "id": "A3.3.c.2",
+                      "name": "Determinarea lui x ∈ ℤ cu E(x) ∈ ℤ"
+                    },
+                    {
+                      "id": "A3.3.c.3",
+                      "name": "Inegalități și semnul expresiei E(x)"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "A4",
+          "name": "Ecuații, inecuații și sisteme",
+          "subdomains": [
+            {
+              "id": "A4.1",
+              "name": "Ecuații liniare și ecuații speciale",
+              "micro_topics": [
+                {
+                  "id": "A4.1.a",
+                  "name": "Ecuații liniare cu coeficienți",
+                  "sub_items": [
+                    {
+                      "id": "A4.1.a.1",
+                      "name": "Ecuații cu coeficienți întregi și paranteze"
+                    },
+                    {
+                      "id": "A4.1.a.2",
+                      "name": "Ecuații cu coeficienți fracționari"
+                    },
+                    {
+                      "id": "A4.1.a.3",
+                      "name": "Ecuații cu coeficienți iraționali"
+                    }
+                  ]
+                },
+                {
+                  "id": "A4.1.b",
+                  "name": "Ecuații cu modul",
+                  "sub_items": [
+                    {
+                      "id": "A4.1.b.1",
+                      "name": "Ecuații de forma |ax + b| = c"
+                    }
+                  ]
+                },
+                {
+                  "id": "A4.1.c",
+                  "name": "Ecuații de tip produs",
+                  "sub_items": [
+                    {
+                      "id": "A4.1.c.1",
+                      "name": "Ecuații produs de tip A(x) · B(x) = 0"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "A4.2",
+              "name": "Ecuații de gradul al doilea",
+              "micro_topics": [
+                {
+                  "id": "A4.2.a",
+                  "name": "Ecuații pătratice",
+                  "sub_items": [
+                    {
+                      "id": "A4.2.a.1",
+                      "name": "Ecuații incomplete: ax² + c = 0, ax² + bx = 0"
+                    },
+                    {
+                      "id": "A4.2.a.2",
+                      "name": "Ecuații complete: descompunere sau formula Δ"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "A4.3",
+              "name": "Inecuații liniare",
+              "micro_topics": [
+                {
+                  "id": "A4.3.a",
+                  "name": "Rezolvarea inecuațiilor liniare",
+                  "sub_items": [
+                    {
+                      "id": "A4.3.a.1",
+                      "name": "Inecuații liniare (regula semnului)"
+                    },
+                    {
+                      "id": "A4.3.a.2",
+                      "name": "Soluții ca interval sau enumerare în ℕ/ℤ"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "A4.4",
+              "name": "Sisteme de ecuații liniare",
+              "micro_topics": [
+                {
+                  "id": "A4.4.a",
+                  "name": "Sisteme de două ecuații liniare",
+                  "sub_items": [
+                    {
+                      "id": "A4.4.a.1",
+                      "name": "Verificarea unei perechi soluție a sistemului"
+                    },
+                    {
+                      "id": "A4.4.a.2",
+                      "name": "Rezolvarea sistemului prin substituție"
+                    },
+                    {
+                      "id": "A4.4.a.3",
+                      "name": "Rezolvarea sistemului prin reducere"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "A5",
+          "name": "Funcții și reprezentări grafice",
+          "subdomains": [
+            {
+              "id": "A5.1",
+              "name": "Puncte, coordonate și grafice",
+              "micro_topics": [
+                {
+                  "id": "A5.1.a",
+                  "name": "Coordonate în plan",
+                  "sub_items": [
+                    {
+                      "id": "A5.1.a.1",
+                      "name": "Coordonate în cele 4 cadrane"
+                    },
+                    {
+                      "id": "A5.1.a.2",
+                      "name": "Distanța dintre două puncte"
+                    },
+                    {
+                      "id": "A5.1.a.3",
+                      "name": "Coordonatele mijlocului unui segment"
+                    }
+                  ]
+                },
+                {
+                  "id": "A5.1.b",
+                  "name": "Puncte pe graficul funcției",
+                  "sub_items": [
+                    {
+                      "id": "A5.1.b.1",
+                      "name": "Apartenența unui punct la graficul lui f"
+                    },
+                    {
+                      "id": "A5.1.b.2",
+                      "name": "Determinarea parametrului real m"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "A5.2",
+              "name": "Funcția liniară",
+              "micro_topics": [
+                {
+                  "id": "A5.2.a",
+                  "name": "Intersecția graficului cu axele",
+                  "sub_items": [
+                    {
+                      "id": "A5.2.a.1",
+                      "name": "Intersecția cu Ox (f(x) = 0)"
+                    },
+                    {
+                      "id": "A5.2.a.2",
+                      "name": "Intersecția cu Oy (f(0))"
+                    }
+                  ]
+                },
+                {
+                  "id": "A5.2.b",
+                  "name": "Determinarea funcției liniare",
+                  "sub_items": [
+                    {
+                      "id": "A5.2.b.1",
+                      "name": "Aflarea lui a și b din două puncte"
+                    }
+                  ]
+                },
+                {
+                  "id": "A5.2.c",
+                  "name": "Intersecția a două grafice",
+                  "sub_items": [
+                    {
+                      "id": "A5.2.c.1",
+                      "name": "Coordonatele punctului de intersecție"
+                    }
+                  ]
+                },
+                {
+                  "id": "A5.2.d",
+                  "name": "Triunghiuri formate cu axele",
+                  "sub_items": [
+                    {
+                      "id": "A5.2.d.1",
+                      "name": "Aria triunghiului format cu axele"
+                    },
+                    {
+                      "id": "A5.2.d.2",
+                      "name": "Perimetrul sau distanța de la origine la dreaptă"
+                    }
+                  ]
+                },
+                {
+                  "id": "A5.2.e",
+                  "name": "Monotonie și ecuații",
+                  "sub_items": [
+                    {
+                      "id": "A5.2.e.1",
+                      "name": "Monotonia funcției după semnul lui a"
+                    },
+                    {
+                      "id": "A5.2.e.2",
+                      "name": "Condiții de tip f(x) = g(x) sau f(x) > 1"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "A6",
+          "name": "Date, statistică și probabilități",
+          "subdomains": [
+            {
+              "id": "A6.1",
+              "name": "Citirea și interpretarea datelor",
+              "micro_topics": [
+                {
+                  "id": "A6.1.a",
+                  "name": "Tabele și diagrame",
+                  "sub_items": [
+                    {
+                      "id": "A6.1.a.1",
+                      "name": "Citirea valorilor și calcule din tabele"
+                    },
+                    {
+                      "id": "A6.1.a.2",
+                      "name": "Diagrame cu bare și histograme"
+                    },
+                    {
+                      "id": "A6.1.a.3",
+                      "name": "Interpretarea diagramelor circulare"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "A6.2",
+              "name": "Probabilități",
+              "micro_topics": [
+                {
+                  "id": "A6.2.a",
+                  "name": "Probabilități simple",
+                  "sub_items": [
+                    {
+                      "id": "A6.2.a.1",
+                      "name": "Probleme cu bile colorate"
+                    },
+                    {
+                      "id": "A6.2.a.2",
+                      "name": "Probabilități cu numere"
+                    },
+                    {
+                      "id": "A6.2.a.3",
+                      "name": "Probleme cu zaruri și tabele"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "A7",
+          "name": "Modelare și probleme cu text",
+          "subdomains": [
+            {
+              "id": "A7.1",
+              "name": "Probleme cu text",
+              "micro_topics": [
+                {
+                  "id": "A7.1.a",
+                  "name": "Probleme cu sumă și diferență",
+                  "sub_items": [
+                    {
+                      "id": "A7.1.a.1",
+                      "name": "Probleme cu sumă, diferență și „de k ori”"
+                    }
+                  ]
+                },
+                {
+                  "id": "A7.1.b",
+                  "name": "Probleme cu vârste, mișcare și prețuri",
+                  "sub_items": [
+                    {
+                      "id": "A7.1.b.1",
+                      "name": "Probleme cu vârste"
+                    },
+                    {
+                      "id": "A7.1.b.2",
+                      "name": "Probleme de mișcare"
+                    },
+                    {
+                      "id": "A7.1.b.3",
+                      "name": "Probleme de cumpărături și prețuri unitare"
+                    }
+                  ]
+                },
+                {
+                  "id": "A7.1.c",
+                  "name": "Probleme financiare și concentrații",
+                  "sub_items": [
+                    {
+                      "id": "A7.1.c.1",
+                      "name": "Bugete, economii și dobânzi simple"
+                    },
+                    {
+                      "id": "A7.1.c.2",
+                      "name": "Probleme de concentrații și aliaje"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "A7.2",
+              "name": "Raționament și justificare",
+              "micro_topics": [
+                {
+                  "id": "A7.2.a",
+                  "name": "Afirmații: adevărat sau fals",
+                  "sub_items": [
+                    {
+                      "id": "A7.2.a.1",
+                      "name": "Verificarea afirmațiilor: adevărat sau fals"
+                    },
+                    {
+                      "id": "A7.2.a.2",
+                      "name": "Justificarea prin contraexemplu"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G",
+      "name": "Geometrie",
+      "domains": [
+        {
+          "id": "G1",
+          "name": "Elemente de bază ale geometriei plane",
+          "subdomains": [
+            {
+              "id": "G1.1",
+              "name": "Puncte, drepte și segmente",
+              "micro_topics": [
+                {
+                  "id": "G1.1.a",
+                  "name": "Puncte coliniare și segmente",
+                  "sub_items": [
+                    {
+                      "id": "G1.1.a.1",
+                      "name": "Puncte coliniare și necoliniare"
+                    },
+                    {
+                      "id": "G1.1.a.2",
+                      "name": "Segmente și simetrie",
+                      "details": [
+                        {
+                          "id": "G1.1.a.2.1",
+                          "name": "Segmente adiacente coliniare"
+                        },
+                        {
+                          "id": "G1.1.a.2.2",
+                          "name": "Mijlocul unui segment și raport de segmente"
+                        },
+                        {
+                          "id": "G1.1.a.2.3",
+                          "name": "Simetricul unui punct față de punct sau dreaptă"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "G1.2",
+              "name": "Unghiuri și drepte paralele",
+              "micro_topics": [
+                {
+                  "id": "G1.2.a",
+                  "name": "Unghiuri",
+                  "sub_items": [
+                    {
+                      "id": "G1.2.a.1",
+                      "name": "Clasificarea unghiurilor"
+                    },
+                    {
+                      "id": "G1.2.a.2",
+                      "name": "Unghiuri complementare și suplementare",
+                      "details": [
+                        {
+                          "id": "G1.2.a.2.1",
+                          "name": "Complementul și suplementul unui unghi"
+                        },
+                        {
+                          "id": "G1.2.a.2.2",
+                          "name": "Probleme cu unghiuri complementare/suplementare"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "G1.2.a.3",
+                      "name": "Unghiuri în jurul unui punct",
+                      "details": [
+                        {
+                          "id": "G1.2.a.3.1",
+                          "name": "Unghiuri în jurul unui punct (360°)"
+                        },
+                        {
+                          "id": "G1.2.a.3.2",
+                          "name": "Unghiuri opuse la vârf"
+                        },
+                        {
+                          "id": "G1.2.a.3.3",
+                          "name": "Unghiuri adiacente suplementare"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "G1.2.a.4",
+                      "name": "Bisectoarea unui unghi"
+                    }
+                  ]
+                },
+                {
+                  "id": "G1.2.b",
+                  "name": "Drepte paralele",
+                  "sub_items": [
+                    {
+                      "id": "G1.2.b.1",
+                      "name": "Unghiuri și paralelism",
+                      "details": [
+                        {
+                          "id": "G1.2.b.1.1",
+                          "name": "Unghiuri formate de drepte paralele"
+                        },
+                        {
+                          "id": "G1.2.b.1.2",
+                          "name": "Demonstrarea paralelismului a două drepte"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "G2",
+          "name": "Triunghiul",
+          "subdomains": [
+            {
+              "id": "G2.1",
+              "name": "Unghiuri și linii importante în triunghi",
+              "micro_topics": [
+                {
+                  "id": "G2.1.a",
+                  "name": "Unghiurile triunghiului",
+                  "sub_items": [
+                    {
+                      "id": "G2.1.a.1",
+                      "name": "Suma unghiurilor unui triunghi"
+                    },
+                    {
+                      "id": "G2.1.a.2",
+                      "name": "Teorema unghiului exterior"
+                    }
+                  ]
+                },
+                {
+                  "id": "G2.1.b",
+                  "name": "Linii importante în triunghi",
+                  "sub_items": [
+                    {
+                      "id": "G2.1.b.1",
+                      "name": "Mediana și centrul de greutate",
+                      "details": [
+                        {
+                          "id": "G2.1.b.1.1",
+                          "name": "Mediana în triunghi"
+                        },
+                        {
+                          "id": "G2.1.b.1.2",
+                          "name": "Centrul de greutate G (raportul 2/3)"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "G2.1.b.2",
+                      "name": "Bisectoarea și cercul înscris",
+                      "details": [
+                        {
+                          "id": "G2.1.b.2.1",
+                          "name": "Bisectoarea într-un triunghi"
+                        },
+                        {
+                          "id": "G2.1.b.2.2",
+                          "name": "Centrul cercului înscris I"
+                        },
+                        {
+                          "id": "G2.1.b.2.3",
+                          "name": "Teorema bisectoarei"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "G2.1.b.3",
+                      "name": "Mediatoarea și cercul circumscris",
+                      "details": [
+                        {
+                          "id": "G2.1.b.3.1",
+                          "name": "Punctul de pe mediatoare (echidistanță)"
+                        },
+                        {
+                          "id": "G2.1.b.3.2",
+                          "name": "Centrul cercului circumscris O"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "G2.1.b.4",
+                      "name": "Înălțimea și ortocentrul",
+                      "details": [
+                        {
+                          "id": "G2.1.b.4.1",
+                          "name": "Calculul lungimii înălțimii"
+                        },
+                        {
+                          "id": "G2.1.b.4.2",
+                          "name": "Ortocentrul H"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "G2.2",
+              "name": "Triunghiuri particulare",
+              "micro_topics": [
+                {
+                  "id": "G2.2.a",
+                  "name": "Triunghiul isoscel și echilateral",
+                  "sub_items": [
+                    {
+                      "id": "G2.2.a.1",
+                      "name": "Triunghiul isoscel",
+                      "details": [
+                        {
+                          "id": "G2.2.a.1.1",
+                          "name": "Unghiurile triunghiului isoscel"
+                        },
+                        {
+                          "id": "G2.2.a.1.2",
+                          "name": "Liniile importante în triunghiul isoscel"
+                        },
+                        {
+                          "id": "G2.2.a.1.3",
+                          "name": "Demonstrarea că un triunghi este isoscel"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "G2.2.a.2",
+                      "name": "Triunghiul echilateral",
+                      "details": [
+                        {
+                          "id": "G2.2.a.2.1",
+                          "name": "Perimetrul și latura triunghiului echilateral"
+                        },
+                        {
+                          "id": "G2.2.a.2.2",
+                          "name": "Înălțimea triunghiului echilateral"
+                        },
+                        {
+                          "id": "G2.2.a.2.3",
+                          "name": "Aria triunghiului echilateral"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "G2.2.b",
+                  "name": "Proprietăți ale triunghiului dreptunghic",
+                  "sub_items": [
+                    {
+                      "id": "G2.2.b.1",
+                      "name": "Teorema unghiului de 30° și reciproca"
+                    },
+                    {
+                      "id": "G2.2.b.2",
+                      "name": "Mediana corespunzătoare ipotenuzei"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "G2.3",
+              "name": "Triunghiul dreptunghic",
+              "micro_topics": [
+                {
+                  "id": "G2.3.a",
+                  "name": "Teorema lui Pitagora",
+                  "sub_items": [
+                    {
+                      "id": "G2.3.a.1",
+                      "name": "Aplicații ale teoremei lui Pitagora",
+                      "details": [
+                        {
+                          "id": "G2.3.a.1.1",
+                          "name": "Ipotenuza din cele două catete"
+                        },
+                        {
+                          "id": "G2.3.a.1.2",
+                          "name": "O catetă din ipotenuză și cealaltă catetă"
+                        },
+                        {
+                          "id": "G2.3.a.1.3",
+                          "name": "Aplicații practice și figuri compuse"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "G2.3.a.2",
+                      "name": "Reciproca teoremei lui Pitagora"
+                    }
+                  ]
+                },
+                {
+                  "id": "G2.3.b",
+                  "name": "Relații metrice",
+                  "sub_items": [
+                    {
+                      "id": "G2.3.b.1",
+                      "name": "Înălțimea corespunzătoare ipotenuzei"
+                    },
+                    {
+                      "id": "G2.3.b.2",
+                      "name": "Catetele și proiecțiile lor"
+                    }
+                  ]
+                },
+                {
+                  "id": "G2.3.c",
+                  "name": "Trigonometrie în triunghiul dreptunghic",
+                  "sub_items": [
+                    {
+                      "id": "G2.3.c.1",
+                      "name": "Valorile sin, cos, tg, ctg pentru 30°, 45°, 60°"
+                    },
+                    {
+                      "id": "G2.3.c.2",
+                      "name": "Aflarea laturilor și unghiurilor cu trigonometrie"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "G2.4",
+              "name": "Congruența și asemănarea triunghiurilor",
+              "micro_topics": [
+                {
+                  "id": "G2.4.a",
+                  "name": "Congruența triunghiurilor",
+                  "sub_items": [
+                    {
+                      "id": "G2.4.a.1",
+                      "name": "Cazurile de congruență (LUL, ULU, LLL)"
+                    },
+                    {
+                      "id": "G2.4.a.2",
+                      "name": "Egalități de segmente și unghiuri prin congruență"
+                    }
+                  ]
+                },
+                {
+                  "id": "G2.4.b",
+                  "name": "Asemănarea triunghiurilor",
+                  "sub_items": [
+                    {
+                      "id": "G2.4.b.1",
+                      "name": "Teorema lui Thales și reciproca"
+                    },
+                    {
+                      "id": "G2.4.b.2",
+                      "name": "Teorema fundamentală a asemănării"
+                    },
+                    {
+                      "id": "G2.4.b.3",
+                      "name": "Raportul perimetrelor și al ariilor"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "G3",
+          "name": "Patrulatere și poligoane",
+          "subdomains": [
+            {
+              "id": "G3.1",
+              "name": "Paralelogramul și cazurile particulare",
+              "micro_topics": [
+                {
+                  "id": "G3.1.a",
+                  "name": "Paralelogramul",
+                  "sub_items": [
+                    {
+                      "id": "G3.1.a.1",
+                      "name": "Proprietățile paralelogramului"
+                    },
+                    {
+                      "id": "G3.1.a.2",
+                      "name": "Perimetrul și aria paralelogramului"
+                    }
+                  ]
+                },
+                {
+                  "id": "G3.1.b",
+                  "name": "Dreptunghiul",
+                  "sub_items": [
+                    {
+                      "id": "G3.1.b.1",
+                      "name": "Diagonala dreptunghiului (Pitagora)"
+                    },
+                    {
+                      "id": "G3.1.b.2",
+                      "name": "Perimetrul și aria dreptunghiului"
+                    }
+                  ]
+                },
+                {
+                  "id": "G3.1.c",
+                  "name": "Rombul",
+                  "sub_items": [
+                    {
+                      "id": "G3.1.c.1",
+                      "name": "Diagonalele rombului"
+                    },
+                    {
+                      "id": "G3.1.c.2",
+                      "name": "Aria rombului și calculul laturii"
+                    }
+                  ]
+                },
+                {
+                  "id": "G3.1.d",
+                  "name": "Pătratul",
+                  "sub_items": [
+                    {
+                      "id": "G3.1.d.1",
+                      "name": "Relația latură-diagonală în pătrat"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "G3.2",
+              "name": "Trapezul",
+              "micro_topics": [
+                {
+                  "id": "G3.2.a",
+                  "name": "Proprietățile trapezului",
+                  "sub_items": [
+                    {
+                      "id": "G3.2.a.1",
+                      "name": "Linia mijlocie a trapezului"
+                    },
+                    {
+                      "id": "G3.2.a.2",
+                      "name": "Trapezul isoscel și trapezul dreptunghic"
+                    }
+                  ]
+                },
+                {
+                  "id": "G3.2.b",
+                  "name": "Aria trapezului",
+                  "sub_items": [
+                    {
+                      "id": "G3.2.b.1",
+                      "name": "Aria trapezului"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "G3.3",
+              "name": "Poligoane și poligoane regulate",
+              "micro_topics": [
+                {
+                  "id": "G3.3.a",
+                  "name": "Unghiuri și poligoane regulate",
+                  "sub_items": [
+                    {
+                      "id": "G3.3.a.1",
+                      "name": "Suma unghiurilor unui poligon"
+                    },
+                    {
+                      "id": "G3.3.a.2",
+                      "name": "Poligoane regulate înscrise în cerc",
+                      "details": [
+                        {
+                          "id": "G3.3.a.2.1",
+                          "name": "Triunghiul echilateral înscris în cerc"
+                        },
+                        {
+                          "id": "G3.3.a.2.2",
+                          "name": "Pătratul înscris în cerc"
+                        },
+                        {
+                          "id": "G3.3.a.2.3",
+                          "name": "Hexagonul regulat înscris în cerc"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "G4",
+          "name": "Cercul",
+          "subdomains": [
+            {
+              "id": "G4.1",
+              "name": "Unghiuri, coarde și tangente",
+              "micro_topics": [
+                {
+                  "id": "G4.1.a",
+                  "name": "Unghiuri în cerc",
+                  "sub_items": [
+                    {
+                      "id": "G4.1.a.1",
+                      "name": "Unghiul la centru și arcul corespunzător"
+                    },
+                    {
+                      "id": "G4.1.a.2",
+                      "name": "Unghiul înscris în cerc"
+                    }
+                  ]
+                },
+                {
+                  "id": "G4.1.b",
+                  "name": "Coarde și tangente",
+                  "sub_items": [
+                    {
+                      "id": "G4.1.b.1",
+                      "name": "Distanța de la centru la coardă"
+                    },
+                    {
+                      "id": "G4.1.b.2",
+                      "name": "Tangenta la cerc"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "G4.2",
+              "name": "Lungimi și arii în cerc",
+              "micro_topics": [
+                {
+                  "id": "G4.2.a",
+                  "name": "Lungimi și arii",
+                  "sub_items": [
+                    {
+                      "id": "G4.2.a.1",
+                      "name": "Lungimea cercului și aria discului"
+                    },
+                    {
+                      "id": "G4.2.a.2",
+                      "name": "Lungimea arcului și aria sectorului de cerc"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "G5",
+          "name": "Geometrie în spațiu",
+          "subdomains": [
+            {
+              "id": "G5.1",
+              "name": "Drepte, plane și unghiuri în spațiu",
+              "micro_topics": [
+                {
+                  "id": "G5.1.a",
+                  "name": "Relații între drepte și plane",
+                  "sub_items": [
+                    {
+                      "id": "G5.1.a.1",
+                      "name": "Unghiul dintre două drepte"
+                    },
+                    {
+                      "id": "G5.1.a.2",
+                      "name": "Paralelism în spațiu"
+                    },
+                    {
+                      "id": "G5.1.a.3",
+                      "name": "Perpendicularitate. Teorema celor trei perpendiculare"
+                    }
+                  ]
+                },
+                {
+                  "id": "G5.1.b",
+                  "name": "Distanțe și unghiuri în spațiu",
+                  "sub_items": [
+                    {
+                      "id": "G5.1.b.1",
+                      "name": "Distanța de la un punct la o dreaptă sau la un plan"
+                    },
+                    {
+                      "id": "G5.1.b.2",
+                      "name": "Unghiul dreptei cu planul și unghiul diedru"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "G5.2",
+              "name": "Poliedre",
+              "micro_topics": [
+                {
+                  "id": "G5.2.a",
+                  "name": "Paralelipipedul și cubul",
+                  "sub_items": [
+                    {
+                      "id": "G5.2.a.1",
+                      "name": "Diagonalele paralelipipedului și cubului"
+                    },
+                    {
+                      "id": "G5.2.a.2",
+                      "name": "Aria și volumul paralelipipedului și cubului"
+                    }
+                  ]
+                },
+                {
+                  "id": "G5.2.b",
+                  "name": "Prisma",
+                  "sub_items": [
+                    {
+                      "id": "G5.2.b.1",
+                      "name": "Aria și volumul prismei"
+                    },
+                    {
+                      "id": "G5.2.b.2",
+                      "name": "Secțiuni și unghiuri în prismă"
+                    }
+                  ]
+                },
+                {
+                  "id": "G5.2.c",
+                  "name": "Piramida",
+                  "sub_items": [
+                    {
+                      "id": "G5.2.c.1",
+                      "name": "Elementele piramidei"
+                    },
+                    {
+                      "id": "G5.2.c.2",
+                      "name": "Aria și volumul piramidei"
+                    },
+                    {
+                      "id": "G5.2.c.3",
+                      "name": "Trunchiul de piramidă regulată"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "G5.3",
+              "name": "Corpuri de revoluție",
+              "micro_topics": [
+                {
+                  "id": "G5.3.a",
+                  "name": "Cilindrul",
+                  "sub_items": [
+                    {
+                      "id": "G5.3.a.1",
+                      "name": "Aria și volumul cilindrului"
+                    },
+                    {
+                      "id": "G5.3.a.2",
+                      "name": "Secțiunea axială și desfășurarea cilindrului"
+                    }
+                  ]
+                },
+                {
+                  "id": "G5.3.b",
+                  "name": "Conul",
+                  "sub_items": [
+                    {
+                      "id": "G5.3.b.1",
+                      "name": "Aria și volumul conului"
+                    },
+                    {
+                      "id": "G5.3.b.2",
+                      "name": "Secțiunea axială și desfășurarea conului"
+                    }
+                  ]
+                },
+                {
+                  "id": "G5.3.c",
+                  "name": "Sfera",
+                  "sub_items": [
+                    {
+                      "id": "G5.3.c.1",
+                      "name": "Aria și volumul sferei"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "G6",
+          "name": "Probleme aplicate și demonstrații sintetice",
+          "subdomains": [
+            {
+              "id": "G6.1",
+              "name": "Probleme aplicate",
+              "micro_topics": [
+                {
+                  "id": "G6.1.a",
+                  "name": "Calcule practice",
+                  "sub_items": [
+                    {
+                      "id": "G6.1.a.1",
+                      "name": "Numărul de piese sau cantitatea de vopsea"
+                    },
+                    {
+                      "id": "G6.1.a.2",
+                      "name": "Probleme de volum și capacitate"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "G6.2",
+              "name": "Demonstrații și trasee minime",
+              "micro_topics": [
+                {
+                  "id": "G6.2.a",
+                  "name": "Demonstrații și distanțe minime",
+                  "sub_items": [
+                    {
+                      "id": "G6.2.a.1",
+                      "name": "Demonstrarea paralelismului sau perpendicularității"
+                    },
+                    {
+                      "id": "G6.2.a.2",
+                      "name": "Distanța minimă prin desfășurare"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -78,7 +78,15 @@ stay ungated and the web app is unchanged.
 Feature `specs/step-18.md` (UI overhaul, backlog #11) is in progress on branch
 `pbi-11-ui-overhaul` (draft PR #76): shared `/static/app.css` and design tokens,
 active navigation, styled controls, login integrated with the shared look,
-print output (steps 10 and 12) and schema unchanged. Backlog #65 (deploy behind
+print output (steps 10 and 12) and schema unchanged. Feature `specs/step-19.md`
+(enrichment split, backlog #77 part 1) is implemented on branch
+`pbi-80-enrichment-split`: enrichment is split into a per-exercise `transcribe`
+call (image to `{transcription_latex, choices}`, no taxonomy catalog, skipped
+when a transcription already exists) and a batched, text-only `classify` call
+(catalog once per batch, `--batch-size`, default 5), `--force` re-labels from
+existing text and `--retranscribe` forces a new transcription, `ai_calls` gains
+the `transcribe`/`classify` operations (schema v6, legacy rows preserved), and
+the manual topic union and cost budget guards are unchanged. Backlog #65 (deploy behind
 a Cloudflare Tunnel with one-command updates) is done without a step spec: the
 web app and key-gated MCP Streamable HTTP server run behind the tunnel, and
 `sync.sh` does git pull + `uv sync` + restart. Work on the board without a step

@@ -43,14 +43,25 @@ AI commands have a per-command cap of **$0.25** by default:
 uv run python -m culegere.cli import samples/Iasi_EN_2013.pdf --bank bank --max-cost 0.50
 ```
 
-Enrichment (transcription and topic classification) is explicit. Enrich during
-or after import with `--enrich` or the separate `enrich` command:
+Enrichment (transcription and topic classification) is explicit and runs in two
+steps: **transcribe** (one AI call per exercise image, with no taxonomy catalog;
+skipped when the exercise already has a transcription) and **classify**
+(text-only, batched — the taxonomy catalog is sent once per batch, 5 exercises
+per batch by default). Enrich during or after import with `--enrich` or the
+separate `enrich` command:
 
 ```
 uv run python -m culegere.cli import samples/Model_EN_2021.pdf --bank bank --enrich
 uv run python -m culegere.cli enrich --bank bank
 uv run python -m culegere.cli enrich --bank bank --source 1 --force
+uv run python -m culegere.cli enrich --bank bank --batch-size 10
+uv run python -m culegere.cli enrich --bank bank --retranscribe
 ```
+
+`--force` re-labels completed exercises from their existing text without
+transcribing them again; `--retranscribe` forces a new transcription from the
+images. `--batch-size N` sets how many exercises are classified per AI request
+(default 5).
 
 Typed exercises (text/LaTeX in a JSON list) and search:
 
@@ -66,8 +77,8 @@ partial source is added. Import and duplicate handling never merge exercises.
 Duplicate detection is deferred for now.
 
 Taxonomy topics come from `specs/taxonomy.json`; each topic has a stable ID
-(`T01`–`T74`). This version uses schema version 5; banks created at version 2,
-3 or 4 are migrated in place, while a version 1 bank must be deleted and
+(`T01`–`T74`). This version uses schema version 6; banks created at version 2
+to 5 are migrated in place, while a version 1 bank must be deleted and
 re-imported. Optional exercise types (`single_choice`, `multiple_choice`,
 `true_false`, `written`) and answers live in `item_type` and `answer_json`.
 
@@ -97,9 +108,10 @@ another section of the same PDF adds its exercises to the same source;
 re-importing a section updates images only when the exercise was not edited by
 a user and keeps orphans.
 
-Enrichment is opt-in and uses the lesson title as context. `--topic` attaches
-explicit topic IDs to every exercise of the import (kept when AI topics are
-added):
+Enrichment is opt-in: the lesson title is sent as context with the transcription
+of each manual exercise, and classification is batched and text-only. `--topic`
+attaches explicit topic IDs to every exercise of the import (kept when AI topics
+are added):
 
 ```
 uv run python -m culegere.cli import-manual samples/manuals/matematica-8-2025.pdf --section 1.1 --bank bank --enrich
