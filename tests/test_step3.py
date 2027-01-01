@@ -134,31 +134,32 @@ def test_validate_segmentation_and_boxes():
         ai.validate_segmentation(first_page_continuation, 1)
 
 
-def test_validate_enrichment_and_typed_classification():
+def test_validate_transcription_and_classification_batch():
     valid_ids = {"T01", "T02"}
-    enriched = ai.validate_enrichment(
+    validated = ai.validate_transcription(
+        {"transcription_latex": "  Calculați 1 + 1  ", "choices": []}
+    )
+    assert validated["transcription_latex"] == "Calculați 1 + 1"
+    assert validated["choices"] == []
+    with pytest.raises(ai.AIValidationError):
+        ai.validate_transcription({"transcription_latex": "", "choices": []})
+    with pytest.raises(ai.AIValidationError):
+        ai.validate_transcription({"transcription_latex": "x", "choices": "a) 1"})
+
+    results, errors = ai.validate_classification_batch(
         {
-            "transcription_latex": "  Calculați 1 + 1  ",
-            "choices": [],
-            "topic_ids": ["T01", "T01"],
+            "results": [
+                {"index": 0, "topic_ids": ["T01", "T01"]},
+                {"index": 1, "topic_ids": ["T99"]},
+            ]
         },
         valid_ids,
+        [0, 1, 2],
     )
-    assert enriched["transcription_latex"] == "Calculați 1 + 1"
-    assert enriched["topic_ids"] == ["T01"]
+    assert results == {0: ["T01"]}
+    assert set(errors) == {1, 2}
     with pytest.raises(ai.AIValidationError):
-        ai.validate_enrichment(
-            {"transcription_latex": "x", "choices": [], "topic_ids": ["T99"]},
-            valid_ids,
-        )
-    with pytest.raises(ai.AIValidationError):
-        ai.validate_enrichment(
-            {"transcription_latex": "", "choices": [], "topic_ids": ["T01"]},
-            valid_ids,
-        )
-    assert ai.validate_typed_classification({"topic_ids": ["T02"]}, valid_ids) == ["T02"]
-    with pytest.raises(ai.AIValidationError):
-        ai.validate_typed_classification({"topic_ids": []}, valid_ids)
+        ai.validate_classification_batch({"topic_ids": ["T01"]}, valid_ids, [0])
 
 
 def test_estimate_cost():
@@ -329,12 +330,13 @@ def test_enrichment_image_and_typed_with_fake_client(bank, tmp_path):
     typed_exercise = next(e for e in exercises if not e["images"])
     fake = FakeClient(
         [
+            {"transcription_latex": "Transcriere imagine", "choices": ["a) 1"]},
             {
-                "transcription_latex": "Transcriere imagine",
-                "choices": ["a) 1"],
-                "topic_ids": ["T01"],
+                "results": [
+                    {"index": 0, "topic_ids": ["T01"]},
+                    {"index": 1, "topic_ids": ["T02"]},
+                ]
             },
-            {"topic_ids": ["T02"]},
         ]
     )
     summary = enrichment.enrich_exercises(ADMIN, bank, client=fake)
@@ -344,18 +346,28 @@ def test_enrichment_image_and_typed_with_fake_client(bank, tmp_path):
     image_after = core.read_exercise(ADMIN, bank, image_exercise["id"])
     typed_after = core.read_exercise(ADMIN, bank, typed_exercise["id"])
     assert image_after["transcription_latex"] == "Transcriere imagine"
+    assert json.loads(image_after["choices_json"]) == ["a) 1"]
     assert [t["id"] for t in image_after["topics"]] == ["T01"]
     assert [t["id"] for t in typed_after["topics"]] == ["T02"]
     assert typed_after["transcription_latex"] == "1+1"
     calls = Database(bank).list_ai_calls()
-    assert [call["operation"] for call in calls] == ["enrich_exercise", "classify_typed"]
+    assert [call["operation"] for call in calls] == ["transcribe", "classify"]
+    assert calls[0]["exercise_id"] == image_exercise["id"]
+    assert calls[0]["status"] == "ok"
+    assert calls[1]["exercise_id"] is None
+    assert calls[1]["status"] == "ok"
+    # Transcribe sends the image and no taxonomy catalog; classify is text-only.
+    catalog = ai.build_taxonomy_catalog(core.list_taxonomy(ADMIN, bank))
+    assert catalog not in fake.prompts[0]
+    assert "topic_ids" not in fake.prompts[0]
+    assert fake.prompts[1].count(catalog) == 1
+    assert len(fake.images[0]) == 1
+    assert fake.images[1] is None
     # Completed exercises are skipped unless forced.
     again = enrichment.enrich_exercises(ADMIN, bank, client=FakeClient([]))
     assert again.enriched == 0
     assert again.skipped_completed == 2
     assert fake.calls == 2
-    assert len(fake.images[0]) == 1
-    assert fake.images[1] is None
 
 
 def test_enrichment_skips_edited_and_hidden_and_respects_cost(bank, tmp_path):
@@ -368,7 +380,7 @@ def test_enrichment_skips_edited_and_hidden_and_respects_cost(bank, tmp_path):
     exercises = core.list_exercises(ADMIN, bank)
     core.edit_exercise(ADMIN, bank, exercises[0]["id"], {"transcription_latex": "manual"})
     core.hide_exercise(ADMIN, bank, exercises[1]["id"])
-    fake = FakeClient([{"topic_ids": ["T01"]}])
+    fake = FakeClient([{"results": [{"index": 0, "topic_ids": ["T01"]}]}])
     summary = enrichment.enrich_exercises(ADMIN, bank, client=fake)
     assert summary.enriched == 1
     assert summary.skipped_edited == 1
@@ -379,7 +391,7 @@ def test_enrichment_skips_edited_and_hidden_and_respects_cost(bank, tmp_path):
     limited = enrichment.enrich_exercises(
         ADMIN,
         bank,
-        client=FakeClient([{"topic_ids": ["T01"]}]),
+        client=FakeClient([]),
         force=True,
         max_cost=0.0,
     )
@@ -391,12 +403,13 @@ def test_enrichment_logs_error_and_continues(bank, tmp_path):
     path = tmp_path / "t.json"
     path.write_text(json.dumps([{"text_latex": "1"}, {"text_latex": "2"}]), encoding="utf-8")
     core.add_typed_source(ADMIN, bank, path)
-    fake = FakeClient(["not json", {"topic_ids": ["T01"]}])
-    summary = enrichment.enrich_exercises(ADMIN, bank, client=fake)
+    fake = FakeClient(["not json", {"results": [{"index": 0, "topic_ids": ["T01"]}]}])
+    summary = enrichment.enrich_exercises(ADMIN, bank, client=fake, batch_size=1)
     assert summary.failed == 1
     assert summary.enriched == 1
     logs = Database(bank).list_ai_calls()
     assert logs[0]["status"] == "error"
+    assert logs[0]["exercise_id"] is None
     assert logs[1]["status"] == "ok"
     first_id = core.list_exercises(ADMIN, bank)[0]["id"]
     assert core.read_exercise(ADMIN, bank, first_id)["topics"] == []

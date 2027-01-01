@@ -303,40 +303,47 @@ def build_taxonomy_catalog(taxonomy: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def enrichment_prompt(taxonomy: list[dict], context: str | None = None) -> str:
-    catalog = build_taxonomy_catalog(taxonomy)
+def transcription_prompt(context: str | None = None) -> str:
+    """Prompt for transcribing one exercise image; it carries no taxonomy catalog."""
     context_line = f"Context: {context}\n\n" if context else ""
-    return f"""You are tagging one Romanian maths exercise (grades 5-8).
-Choose the topics that apply from ONLY this fixed list (use the IDs):
-{catalog}
-
+    return f"""You are transcribing one Romanian maths exercise (grades 5-8) from an image.
 {context_line}Return ONLY valid JSON with this shape:
 {{
   "transcription_latex": "full exercise text with LaTeX formulas and Romanian diacritics",
-  "choices": ["a) ...", "b) ..."],
-  "topic_ids": ["T01"]
+  "choices": ["a) ...", "b) ..."]
 }}
 Rules:
-- Use 1 or more topic IDs; an exercise can have several topics.
-- Each ID must be copied exactly from the list above. Do not invent IDs.
+- Write the full statement of the exercise; use LaTeX math such as $x^2+1$.
+- Keep Romanian diacritics.
+- Put any answer choices in "choices" in order; use an empty list when there are none.
 - Do not include the exercise number or points column.
 - Do not invent exercises or answers.
+- Do not classify the exercise and do not return topics.
 """
 
 
-def classify_typed_prompt(taxonomy: list[dict], text_latex: str) -> str:
+def classify_batch_prompt(
+    taxonomy: list[dict],
+    items: list[dict],
+    context: str | None = None,
+) -> str:
+    """Prompt classifying a batch of transcriptions; the catalog is sent once."""
     catalog = build_taxonomy_catalog(taxonomy)
-    return f"""You are tagging one Romanian maths exercise (grades 5-8).
+    context_line = f"Context: {context}\n\n" if context else ""
+    blocks = [f"[{item['index']}]\n{item['transcription_latex']}" for item in items]
+    exercises_text = "\n\n".join(blocks)
+    return f"""You are tagging Romanian maths exercises (grades 5-8).
 Choose the topics that apply from ONLY this fixed list (use the IDs):
 {catalog}
 
-Exercise:
-{text_latex}
+{context_line}Exercises:
+{exercises_text}
 
 Return ONLY valid JSON with this shape:
-{{"topic_ids": ["T01"]}}
+{{"results": [{{"index": 0, "topic_ids": ["T01"]}}]}}
 Rules:
-- Use 1 or more topic IDs; an exercise can have several topics.
+- Return one entry for every exercise index shown above, using the same index number.
+- Use 1 or more topic IDs per exercise; an exercise can have several topics.
 - Each ID must be copied exactly from the list above. Do not invent IDs.
 """
 
@@ -489,27 +496,59 @@ def _validate_topic_ids(topic_ids: object, valid_topic_ids: set[str]) -> list[st
     return cleaned
 
 
-def validate_enrichment(payload: dict, valid_topic_ids: set[str]) -> dict:
+def validate_transcription(payload: dict) -> dict:
     if not isinstance(payload, dict):
-        raise AIValidationError("enrichment response must be an object")
+        raise AIValidationError("transcription response must be an object")
     transcription = payload.get("transcription_latex")
     if not isinstance(transcription, str) or not transcription.strip():
         raise AIValidationError("transcription_latex must be a non-empty string")
     choices = payload.get("choices")
     if not isinstance(choices, list) or not all(isinstance(choice, str) for choice in choices):
         raise AIValidationError("choices must be a list of strings")
-    topic_ids = _validate_topic_ids(payload.get("topic_ids"), valid_topic_ids)
     return {
         "transcription_latex": transcription.strip(),
         "choices": choices,
-        "topic_ids": topic_ids,
     }
 
 
-def validate_typed_classification(payload: dict, valid_topic_ids: set[str]) -> list[str]:
-    if not isinstance(payload, dict):
-        raise AIValidationError("classification response must be an object")
-    return _validate_topic_ids(payload.get("topic_ids"), valid_topic_ids)
+def validate_classification_batch(
+    payload: dict,
+    valid_topic_ids: set[str],
+    expected_indexes: list[int],
+) -> tuple[dict[int, list[str]], dict[int, str]]:
+    """Validate a batched classification response.
+
+    Returns ``(results, errors)`` keyed by exercise index. Only a wholly
+    unusable response (no object, or no ``results`` list) raises; a single bad
+    result is reported in ``errors`` so its siblings can still be saved.
+    """
+    if not isinstance(payload, dict) or not isinstance(payload.get("results"), list):
+        raise AIValidationError("classification response must contain a results list")
+    expected = set(expected_indexes)
+    results: dict[int, list[str]] = {}
+    errors: dict[int, str] = {}
+    seen: set[int] = set()
+    for raw in payload["results"]:
+        if not isinstance(raw, dict):
+            continue
+        index = raw.get("index")
+        if isinstance(index, bool) or not isinstance(index, int) or index < 0:
+            continue
+        if index in seen:
+            errors[index] = f"duplicate index in response: {index}"
+            results.pop(index, None)
+            continue
+        seen.add(index)
+        if index not in expected:
+            continue
+        try:
+            results[index] = _validate_topic_ids(raw.get("topic_ids"), valid_topic_ids)
+        except AIValidationError as exc:
+            errors[index] = str(exc)
+    for index in expected_indexes:
+        if index not in results and index not in errors:
+            errors[index] = f"missing result for index {index}"
+    return results, errors
 
 
 def validate_generation(

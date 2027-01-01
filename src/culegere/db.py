@@ -15,7 +15,7 @@ from pathlib import Path
 DB_FILENAME = "culegere.sqlite3"
 ORIGINALS_DIR = "originals"
 IMAGES_DIR = "images"
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 TAXONOMY_PATH = Path(__file__).resolve().parents[2] / "specs" / "taxonomy.json"
 
 SCHEMA = """
@@ -96,7 +96,11 @@ CREATE TABLE ai_calls (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     at TEXT NOT NULL,
     operation TEXT NOT NULL
-        CHECK (operation IN ('segment_page', 'enrich_exercise', 'classify_typed')),
+        CHECK (
+            operation IN (
+                'segment_page', 'enrich_exercise', 'classify_typed', 'transcribe', 'classify'
+            )
+        ),
     model TEXT NOT NULL,
     source_id INTEGER REFERENCES sources(id) ON DELETE SET NULL,
     exercise_id INTEGER REFERENCES exercises(id) ON DELETE SET NULL,
@@ -176,11 +180,16 @@ class Database:
             self._migrate_v2_to_v3()
             self._migrate_v3_to_v4()
             self._migrate_v4_to_v5()
+            self._migrate_v5_to_v6()
         elif version == 3:
             self._migrate_v3_to_v4()
             self._migrate_v4_to_v5()
+            self._migrate_v5_to_v6()
         elif version == 4:
             self._migrate_v4_to_v5()
+            self._migrate_v5_to_v6()
+        elif version == 5:
+            self._migrate_v5_to_v6()
         elif version > SCHEMA_VERSION:
             self.close()
             raise UnsupportedSchema(f"database schema version {version} is newer than supported")
@@ -239,6 +248,51 @@ class Database:
                 """
             )
             self.conn.execute("PRAGMA user_version = 5")
+
+    def _migrate_v5_to_v6(self) -> None:
+        self.conn.execute("PRAGMA foreign_keys = OFF")
+        try:
+            with self.transaction():
+                self.conn.execute(
+                    """
+                    CREATE TABLE ai_calls_v6 (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        at TEXT NOT NULL,
+                        operation TEXT NOT NULL
+                            CHECK (
+                                operation IN (
+                                    'segment_page', 'enrich_exercise', 'classify_typed',
+                                    'transcribe', 'classify'
+                                )
+                            ),
+                        model TEXT NOT NULL,
+                        source_id INTEGER REFERENCES sources(id) ON DELETE SET NULL,
+                        exercise_id INTEGER REFERENCES exercises(id) ON DELETE SET NULL,
+                        page INTEGER,
+                        prompt_tokens INTEGER NOT NULL DEFAULT 0,
+                        completion_tokens INTEGER NOT NULL DEFAULT 0,
+                        cost_usd REAL NOT NULL DEFAULT 0,
+                        status TEXT NOT NULL CHECK (status IN ('ok', 'error')),
+                        error TEXT
+                    )
+                    """
+                )
+                self.conn.execute(
+                    """
+                    INSERT INTO ai_calls_v6 (
+                        id, at, operation, model, source_id, exercise_id, page,
+                        prompt_tokens, completion_tokens, cost_usd, status, error
+                    )
+                    SELECT id, at, operation, model, source_id, exercise_id, page,
+                           prompt_tokens, completion_tokens, cost_usd, status, error
+                    FROM ai_calls
+                    """
+                )
+                self.conn.execute("DROP TABLE ai_calls")
+                self.conn.execute("ALTER TABLE ai_calls_v6 RENAME TO ai_calls")
+                self.conn.execute("PRAGMA user_version = 6")
+        finally:
+            self.conn.execute("PRAGMA foreign_keys = ON")
 
     def _seed_taxonomy(self) -> None:
         path = TAXONOMY_PATH

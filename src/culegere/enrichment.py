@@ -1,4 +1,9 @@
-"""Orchestrate transcription/classification enrichment of bank exercises."""
+"""Orchestrate transcription and classification enrichment of bank exercises.
+
+Enrichment runs in two phases: a per-exercise ``transcribe`` call (image to
+text, no taxonomy catalog) and a batched, text-only ``classify`` call (catalog
+sent once per batch).
+"""
 
 from __future__ import annotations
 
@@ -12,6 +17,8 @@ from PIL import Image
 
 from culegere import ai, core, manual
 from culegere.core import Actor
+
+DEFAULT_BATCH_SIZE = 5
 
 
 @dataclass
@@ -51,10 +58,12 @@ def _exercise_image_bytes(bank_dir: Path, exercise: dict) -> bytes:
 def _record(
     actor: Actor,
     bank_dir: Path,
-    exercise: dict,
     operation: str,
     result: ai.AIResult | None,
     status: str,
+    *,
+    exercise_id: int | None,
+    source_id: int | None,
     error: str | None = None,
 ) -> None:
     core.record_ai_call(
@@ -62,8 +71,8 @@ def _record(
         bank_dir,
         operation=operation,
         model=ai.MODEL,
-        source_id=exercise["source_id"],
-        exercise_id=exercise["id"],
+        source_id=source_id,
+        exercise_id=exercise_id,
         page=None,
         prompt_tokens=result.prompt_tokens if result else 0,
         completion_tokens=result.completion_tokens if result else 0,
@@ -71,6 +80,24 @@ def _record(
         status=status,
         error=error,
     )
+
+
+def _has_text(value: str | None) -> bool:
+    return bool(value and value.strip())
+
+
+def _topic_ids(exercise: dict) -> list[str]:
+    return [topic["id"] for topic in exercise["topics"]]
+
+
+def _choices(exercise: dict) -> list[str] | None:
+    if exercise["choices_json"] is None:
+        return None
+    try:
+        choices = json.loads(exercise["choices_json"])
+    except json.JSONDecodeError:
+        return None
+    return choices if isinstance(choices, list) else None
 
 
 def _manual_context(
@@ -113,9 +140,13 @@ def enrich_exercises(
     budget: ai.CostBudget | None = None,
     client: ai.OpenRouterClient | None = None,
     progress: Callable[[int, int, dict], None] | None = None,
+    batch_size: int = DEFAULT_BATCH_SIZE,
+    retranscribe: bool = False,
 ) -> EnrichmentSummary:
     if actor.role != "admin":
         raise core.PermissionDenied("Rolul actorului nu are voie să îmbogățească exerciții.")
+    if isinstance(batch_size, bool) or not isinstance(batch_size, int) or batch_size < 1:
+        raise ValueError("batch_size must be at least 1")
     bank_dir = Path(bank_dir)
     if client is None:
         client = ai.OpenRouterClient()
@@ -128,6 +159,9 @@ def enrich_exercises(
     summary = EnrichmentSummary()
     context_cache: dict[tuple[str, str], str] = {}
 
+    # --- plan ---------------------------------------------------------------
+    to_transcribe: list[dict] = []
+    to_classify: list[dict] = []
     for index, exercise in enumerate(exercises, start=1):
         if progress is not None:
             progress(index, len(exercises), exercise)
@@ -135,44 +169,182 @@ def enrich_exercises(
         if exercise["edited_by_user"]:
             summary.skipped_edited += 1
             continue
-        has_transcription = bool(
-            exercise["transcription_latex"] and exercise["transcription_latex"].strip()
-        )
+        has_images = bool(exercise["images"])
+        has_transcription = _has_text(exercise["transcription_latex"])
         has_topics = bool(exercise["topics"])
-        if has_transcription and has_topics and not force:
-            summary.skipped_completed += 1
-            continue
-        if not exercise["images"] and not has_transcription:
+        if not has_images and not has_transcription:
             summary.skipped_empty += 1
             continue
+        needs_transcribe = has_images and (not has_transcription or retranscribe)
+        needs_classify = not has_topics or force or needs_transcribe
+        if has_transcription and has_topics and not force and not needs_transcribe:
+            summary.skipped_completed += 1
+            continue
+        if needs_transcribe:
+            to_transcribe.append(exercise)
+        if needs_classify and (has_transcription or needs_transcribe):
+            to_classify.append(exercise)
+
+    # --- transcribe phase ---------------------------------------------------
+    transcribe_failed: set[int] = set()
+    for exercise in to_transcribe:
         if budget.reached():
             summary.stopped_at_cost_limit = True
             break
+        context = _manual_context(bank_dir, exercise, context_cache)
+        prompt = ai.transcription_prompt(context)
+        image_bytes = _exercise_image_bytes(bank_dir, exercise)
+        try:
+            result = client.complete(prompt, images=[image_bytes])
+        except ai.AIError as exc:
+            _record(
+                actor,
+                bank_dir,
+                "transcribe",
+                None,
+                "error",
+                exercise_id=exercise["id"],
+                source_id=exercise["source_id"],
+                error=str(exc),
+            )
+            transcribe_failed.add(exercise["id"])
+            summary.failed += 1
+            continue
+        budget.add(result.cost_usd)
+        summary.cost_usd = round(budget.spent - start_spent, 8)
+        try:
+            payload = ai.parse_json(result.content)
+            validated = ai.validate_transcription(payload)
+        except ai.AIError as exc:
+            _record(
+                actor,
+                bank_dir,
+                "transcribe",
+                result,
+                "error",
+                exercise_id=exercise["id"],
+                source_id=exercise["source_id"],
+                error=str(exc),
+            )
+            transcribe_failed.add(exercise["id"])
+            summary.failed += 1
+            continue
+        try:
+            core.save_transcription(
+                actor,
+                bank_dir,
+                exercise["id"],
+                validated["transcription_latex"],
+                validated["choices"],
+            )
+        except (core.CulegereError, ValueError) as exc:
+            _record(
+                actor,
+                bank_dir,
+                "transcribe",
+                result,
+                "error",
+                exercise_id=exercise["id"],
+                source_id=exercise["source_id"],
+                error=str(exc),
+            )
+            transcribe_failed.add(exercise["id"])
+            summary.failed += 1
+            continue
+        exercise["transcription_latex"] = validated["transcription_latex"]
+        exercise["choices_json"] = json.dumps(validated["choices"], ensure_ascii=False)
+        _record(
+            actor,
+            bank_dir,
+            "transcribe",
+            result,
+            "ok",
+            exercise_id=exercise["id"],
+            source_id=exercise["source_id"],
+        )
 
-        if exercise["images"]:
-            operation = "enrich_exercise"
-            context = _manual_context(bank_dir, exercise, context_cache)
-            prompt = ai.enrichment_prompt(taxonomy, context=context)
-            image_bytes = _exercise_image_bytes(bank_dir, exercise)
-            result: ai.AIResult | None = None
-            try:
-                result = client.complete(prompt, images=[image_bytes])
-            except ai.AIError as exc:
-                _record(actor, bank_dir, exercise, operation, None, "error", str(exc))
+    # --- classify phase -----------------------------------------------------
+    candidates = [
+        exercise
+        for exercise in to_classify
+        if exercise["id"] not in transcribe_failed and _has_text(exercise["transcription_latex"])
+    ]
+    for start in range(0, len(candidates), batch_size):
+        batch = candidates[start : start + batch_size]
+        if budget.reached():
+            summary.stopped_at_cost_limit = True
+            break
+        items = [
+            {"index": position, "transcription_latex": exercise["transcription_latex"]}
+            for position, exercise in enumerate(batch)
+        ]
+        prompt = ai.classify_batch_prompt(taxonomy, items)
+        batch_sources = {exercise["source_id"] for exercise in batch}
+        batch_source_id = batch_sources.pop() if len(batch_sources) == 1 else None
+        try:
+            result = client.complete(prompt)
+        except ai.AIError as exc:
+            _record(
+                actor,
+                bank_dir,
+                "classify",
+                None,
+                "error",
+                exercise_id=None,
+                source_id=batch_source_id,
+                error=str(exc),
+            )
+            summary.failed += len(batch)
+            continue
+        budget.add(result.cost_usd)
+        summary.cost_usd = round(budget.spent - start_spent, 8)
+        try:
+            payload = ai.parse_json(result.content)
+            results, errors = ai.validate_classification_batch(
+                payload, valid_topic_ids, list(range(len(batch)))
+            )
+        except ai.AIError as exc:
+            _record(
+                actor,
+                bank_dir,
+                "classify",
+                result,
+                "error",
+                exercise_id=None,
+                source_id=batch_source_id,
+                error=str(exc),
+            )
+            summary.failed += len(batch)
+            continue
+        _record(
+            actor,
+            bank_dir,
+            "classify",
+            result,
+            "ok",
+            exercise_id=None,
+            source_id=batch_source_id,
+        )
+        for position, exercise in enumerate(batch):
+            message = errors.get(position)
+            if message is None and position not in results:
+                message = f"missing result for index {position}"
+            if message is not None:
+                _record(
+                    actor,
+                    bank_dir,
+                    "classify",
+                    None,
+                    "error",
+                    exercise_id=exercise["id"],
+                    source_id=exercise["source_id"],
+                    error=message,
+                )
                 summary.failed += 1
                 continue
-            budget.add(result.cost_usd)
-            summary.cost_usd = round(budget.spent - start_spent, 8)
-            try:
-                payload = ai.parse_json(result.content)
-                validated = ai.validate_enrichment(payload, valid_topic_ids)
-            except ai.AIError as exc:
-                _record(actor, bank_dir, exercise, operation, result, "error", str(exc))
-                summary.failed += 1
-                continue
-            topic_ids = validated["topic_ids"]
+            topic_ids = results[position]
             if exercise.get("source_format") == "manual" and exercise["topics"]:
-                merged = [topic["id"] for topic in exercise["topics"]]
+                merged = _topic_ids(exercise)
                 for topic_id in topic_ids:
                     if topic_id not in merged:
                         merged.append(topic_id)
@@ -182,55 +354,23 @@ def enrich_exercises(
                     actor,
                     bank_dir,
                     exercise["id"],
-                    validated["transcription_latex"],
-                    validated["choices"],
+                    exercise["transcription_latex"],
+                    _choices(exercise),
                     topic_ids,
                 )
             except (core.CulegereError, ValueError) as exc:
-                _record(actor, bank_dir, exercise, operation, result, "error", str(exc))
-                summary.failed += 1
-                continue
-            _record(actor, bank_dir, exercise, operation, result, "ok")
-            summary.enriched += 1
-        else:
-            operation = "classify_typed"
-            prompt = ai.classify_typed_prompt(taxonomy, exercise["transcription_latex"])
-            result = None
-            try:
-                result = client.complete(prompt)
-            except ai.AIError as exc:
-                _record(actor, bank_dir, exercise, operation, None, "error", str(exc))
-                summary.failed += 1
-                continue
-            budget.add(result.cost_usd)
-            summary.cost_usd = round(budget.spent - start_spent, 8)
-            try:
-                payload = ai.parse_json(result.content)
-                topic_ids = ai.validate_typed_classification(payload, valid_topic_ids)
-            except ai.AIError as exc:
-                _record(actor, bank_dir, exercise, operation, result, "error", str(exc))
-                summary.failed += 1
-                continue
-            choices = None
-            if exercise["choices_json"] is not None:
-                try:
-                    choices = json.loads(exercise["choices_json"])
-                except json.JSONDecodeError:
-                    choices = None
-            try:
-                core.save_enrichment(
+                _record(
                     actor,
                     bank_dir,
-                    exercise["id"],
-                    exercise["transcription_latex"],
-                    choices,
-                    topic_ids,
+                    "classify",
+                    None,
+                    "error",
+                    exercise_id=exercise["id"],
+                    source_id=exercise["source_id"],
+                    error=str(exc),
                 )
-            except (core.CulegereError, ValueError) as exc:
-                _record(actor, bank_dir, exercise, operation, result, "error", str(exc))
                 summary.failed += 1
                 continue
-            _record(actor, bank_dir, exercise, operation, result, "ok")
             summary.enriched += 1
 
     summary.cost_usd = round(budget.spent - start_spent, 8)

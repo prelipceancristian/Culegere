@@ -1051,6 +1051,44 @@ def save_enrichment(
     return updated
 
 
+def save_transcription(
+    actor: Actor,
+    bank_dir: Path,
+    exercise_id: int,
+    transcription_latex: str,
+    choices: list[str] | None,
+) -> dict:
+    """Save a validated transcription and its choices without touching topics (admin only)."""
+    _require_admin(actor, "enrich")
+    if not isinstance(transcription_latex, str) or not transcription_latex.strip():
+        raise ValueError("transcription_latex must be non-empty")
+    if choices is not None and (
+        not isinstance(choices, list) or not all(isinstance(c, str) for c in choices)
+    ):
+        raise ValueError("choices must be a list of strings")
+    with Database(bank_dir) as db:
+        exercise = db.get_exercise(exercise_id)
+        if exercise is None:
+            raise NotFound(f"Exercițiul nu a fost găsit: {exercise_id}")
+        if exercise["edited_by_user"]:
+            raise EnrichmentConflict(
+                f"Exercițiul {exercise_id} a fost editat manual și nu poate fi suprascris."
+            )
+        db.update_exercise_fields(
+            exercise_id,
+            {
+                "transcription_latex": transcription_latex,
+                "choices_json": (
+                    json.dumps(choices, ensure_ascii=False) if choices is not None else None
+                ),
+                "updated_at": _now(),
+            },
+        )
+        updated = db.get_exercise(exercise_id)
+    assert updated is not None
+    return updated
+
+
 def record_ai_call(
     actor: Actor,
     bank_dir: Path,

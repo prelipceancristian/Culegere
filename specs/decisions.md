@@ -119,6 +119,22 @@ image URLs now require a login session too (#45's signed-URL Part B is dropped).
 | --- | --- |
 | MCP connector key | The MCP **Streamable HTTP** transport is gated by one shared static API key sent as `Authorization: Bearer <key>`, checked by ASGI middleware wrapping `server.streamable_http_app(...)` before the MCP app runs (no OAuth, no `MCPServer(middleware=...)`). Unauthenticated requests (POST or SSE GET, any path) get 401 with `{"error": "Acces respins."}` and create no MCP session. Key resolution mirrors the chat key: `CULEGERE_MCP_API_KEY`, else `secrets/mcp_api_key.txt`, else fail closed with a Romanian `SystemExit`; comparisons use `hmac.compare_digest`. `--generate-key` prints a fresh `secrets.token_urlsafe(32)` and never writes or serves it. stdio, SSE, the six tools, the built-in web chat and the login-gated web app are unchanged. |
 
+## Agreed (2027-01-01, enrichment split)
+
+Supersedes the 2026-12-23 "AI enrichment grouping" decision (one exercise per AI
+request, batching skipped) for classification: transcription stays one request
+per exercise, classification is batched.
+
+| Topic | Decision |
+| --- | --- |
+| Enrichment operations | Two AI operations: `transcribe` (image → `{transcription_latex, choices}`, no taxonomy catalog, one call per exercise) and `classify` (text-only, batched, catalog once per batch, `{"results": [{"index": n, "topic_ids": [...]}]}` mapped back by `index`). |
+| Transcribe trigger | Only when the exercise has no non-blank `transcription_latex` or `retranscribe` is set; input is the stacked crop JPEG plus the manual lesson context for `manual` sources. |
+| Classify trigger and batching | Run for exercises with a transcription that have no topics, or with `force`, or that were transcribed in this run. `batch_size` defaults to 5 (`enrich --batch-size N`, `>= 1`); the last batch may be smaller. |
+| Batch validation | One invalid result fails only that exercise (per-exercise error row, zero tokens/cost); a wholly malformed response fails the whole batch (one error row, `exercise_id = NULL`). No per-exercise fallback to single calls. |
+| CLI semantics | `--force` re-labels completed exercises from existing text without re-transcription; `--retranscribe` forces a new transcription. `import`/`import-typed`/`import-manual --enrich` use the defaults. |
+| `ai_calls` and schema | `SCHEMA_VERSION = 6`; the `ai_calls.operation` CHECK accepts `segment_page`, `enrich_exercise`, `classify_typed` (legacy, kept for old rows), `transcribe` and `classify`. New rows: `transcribe` per exercise (`exercise_id` set), `classify` one `ok` row per batch (`exercise_id = NULL`) plus per-exercise `error` rows. `_migrate_v5_to_v6` rebuilds the table preserving rows; v2–v5 migrate in place. |
+| Unchanged guards | `edited_by_user`, hidden exercises, completed/`--force`, the cost budget checked before every call, the manual topic union rule and the transcription/choices preserved by classification-only saves all stay as before. |
+
 ## Proposed, not yet confirmed
 
 - Each sheet exercise offers admins "Edit in bank" and "Re-crop".

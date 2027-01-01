@@ -49,6 +49,17 @@ def _collect_pdfs(paths: list[Path]) -> list[Path]:
     return pdfs
 
 
+def positive_int(value: str) -> int:
+    """Argparse type accepting only integers of at least 1."""
+    try:
+        number = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"număr întreg pozitiv: {value!r}") from exc
+    if number < 1:
+        raise argparse.ArgumentTypeError("valoarea trebuie să fie cel puțin 1")
+    return number
+
+
 def _require_key_for_enrichment() -> bool:
     try:
         ai.OpenRouterClient().verify()
@@ -302,6 +313,8 @@ def _cmd_enrich(args: argparse.Namespace) -> int:
             max_cost=args.max_cost,
             budget=ai.CostBudget(max_cost=args.max_cost),
             progress=_enrichment_progress,
+            batch_size=args.batch_size,
+            retranscribe=args.retranscribe,
         )
     except ai.AIError as exc:
         print(f"Eroare: {exc}")
@@ -460,7 +473,26 @@ def main(argv: list[str] | None = None) -> int:
     enrich_parser.add_argument("--bank", type=Path, default=Path("bank"), help="directorul băncii")
     enrich_parser.add_argument("--source", type=int, default=None, help="doar sursa cu acest id")
     enrich_parser.add_argument(
-        "--force", action="store_true", help="reîmbogățește și exercițiile deja complete"
+        "--force",
+        action="store_true",
+        help=(
+            "reetichetează din textul existent și exercițiile deja complete, "
+            "fără a le retranscrie (folosește --retranscribe pentru transcriere nouă)"
+        ),
+    )
+    enrich_parser.add_argument(
+        "--retranscribe",
+        action="store_true",
+        help="retranscrie din imagini și exercițiile care au deja transcriere",
+    )
+    enrich_parser.add_argument(
+        "--batch-size",
+        type=positive_int,
+        default=enrichment.DEFAULT_BATCH_SIZE,
+        help=(
+            "numărul de exerciții clasificate într-o singură cerere AI "
+            f"(implicit {enrichment.DEFAULT_BATCH_SIZE})"
+        ),
     )
     enrich_parser.add_argument(
         "--max-cost",
