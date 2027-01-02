@@ -72,7 +72,7 @@ def _make_bank(tmp_path: Path) -> Path:
             1,
             exercise_number=1,
             transcription=TRANSCRIPTION,
-            topics=["T36"],
+            topics=["A1.4.a.2"],
             answer_kind="letter",
             answer_letter="b",
         )
@@ -104,12 +104,12 @@ def _make_bank(tmp_path: Path) -> Path:
         add(
             2,
             exercise_number=2,
-            topics=["T36"],
+            topics=["A1.4.a.2"],
             answer_kind="image",
             answer_image_file="images/1/answer.png",
         )
         # 3: blank transcription -> crop image fallback.
-        add(3, exercise_number=3, transcription="   ", topics=["T36"])
+        add(3, exercise_number=3, transcription="   ", topics=["A1.4.a.2"])
 
     image_dir = bank / "images" / "1"
     image_dir.mkdir(parents=True, exist_ok=True)
@@ -182,7 +182,7 @@ def test_source_page_renders_transcription_first_full_width_rows(tmp_path, login
     assert 'alt="Exercițiul 2"' in text
 
     # Existing chrome stays inside the row: badges, answer summary.
-    assert "Ecuații de forma ax + b = 0" in text
+    assert "Introducerea factorilor sub radical" in text
     assert "Răspuns:" in text
     assert "litera b" in text
 
@@ -201,7 +201,7 @@ def test_personalised_match_list_transcription_first_with_working_checkbox(tmp_p
     bank = _make_bank(tmp_path)
     client = TestClient(create_app(bank))
     login(client)
-    response = client.get("/sheets/personalised", params={"topics": "T36"})
+    response = client.get("/sheets/personalised", params={"topics": "A1.4.a.2"})
     assert response.status_code == 200
     text = response.text
 
@@ -222,7 +222,7 @@ def test_personalised_match_list_transcription_first_with_working_checkbox(tmp_p
     # Chrome preserved: label, source filename, topic badges, links to detail.
     assert "Exercițiul 1" in text
     assert "examen.pdf" in text
-    assert "Ecuații de forma ax + b = 0" in text
+    assert "Introducerea factorilor sub radical" in text
     assert 'href="/sources/1/exercises/1"' in text
     assert 'href="/sources/1/exercises/2"' in text
     assert 'href="/sources/1/exercises/3"' in text

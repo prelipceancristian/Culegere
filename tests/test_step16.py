@@ -280,7 +280,7 @@ def test_streamable_http_accepts_key_end_to_end(tmp_path, live_base_url):
                             "add_generated_exercises",
                         ]
                         search = await session.call_tool(
-                            "search_exercises", {"topic_ids": ["T36"], "limit": 5}
+                            "search_exercises", {"topic_ids": ["A1.4.a.2"], "limit": 5}
                         )
                         assert not search.is_error
                         search_payload = _result_json(search)

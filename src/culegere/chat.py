@@ -203,12 +203,13 @@ def _exercise_summary(
     path = f"/sources/{exercise['source_id']}/exercises/{exercise['id']}"
     if base_url:
         path = f"{base_url.rstrip('/')}{path}"
+    topic_ids = list(exercise.get("topic_ids", []))
     return {
         "id": exercise["id"],
         "label": _exercise_label(exercise),
         "source": source_filename or exercise.get("source_filename"),
-        "topics": [topic["name"] for topic in exercise.get("topics", [])],
-        "topic_ids": [topic["id"] for topic in exercise.get("topics", [])],
+        "topics": [core.topic_name(topic_id) for topic_id in topic_ids],
+        "topic_ids": topic_ids,
         "has_image": bool(exercise.get("images")),
         "transcription_preview": transcription[:300],
         "url": path,
@@ -823,7 +824,10 @@ def _sheet_tool_definitions() -> list[dict]:
                         "topic_ids": {
                             "type": "array",
                             "items": {"type": "string"},
-                            "description": "Known taxonomy topic IDs, e.g. ['T56'].",
+                            "description": (
+                                "Known taxonomy IDs from the catalog, e.g. ['A1.2.b.1.1']; "
+                                "a group ID matches all its subtopics."
+                            ),
                         },
                         "grade": {"type": "integer", "minimum": 5, "maximum": 8},
                         "source_format": {
@@ -926,7 +930,9 @@ def _generate_tool_definition() -> dict:
                     "topic_ids": {
                         "type": "array",
                         "items": {"type": "string"},
-                        "description": "Known taxonomy topic IDs as the theme.",
+                        "description": (
+                            "Known taxonomy IDs from the catalog as the theme, e.g. ['A1.2.b.1.1']."
+                        ),
                     },
                     "count": {"type": "integer", "minimum": 1, "maximum": 10},
                     "instructions": {
@@ -1034,7 +1040,7 @@ Reguli:
   search_exercises, select_exercises, generate_exercises, save_sheet, export_sheet,
   export_answer_key.
 - Nu inventa exerciții în bancă, ID-uri de teme sau ID-uri de exerciții. Folosește
-  doar ID-uri din catalogul de mai jos.
+  doar ID-uri din catalogul de mai jos, copiate exact.
 - Alege exercițiile doar dintre cele returnate de search_exercises; nu
   inventa ID-uri de exerciții.
 - Când utilizatorul cere exerciții noi pe baza unor exemple sau a unei teme,
@@ -1079,7 +1085,8 @@ Reguli:
 - Când utilizatorul cere o modificare (adaugă, scoate, schimbă), ajustează
   selecția, salvează și exportează din nou.
 
-Catalog teme (ID | clasă | unitate | nume):
+Catalog teme (grupuri precedate de # și teme pe liniile „- ID | nume”; folosește
+doar ID-urile de pe liniile cu „-”):
 {catalog}
 
 Selecția curentă:

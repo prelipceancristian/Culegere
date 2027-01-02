@@ -1,7 +1,7 @@
 {
   "source": "Tema și detaliile profesorului (Clasificare_Itemi_Algebra_EN.xlsx, Clasificare_Itemi_Geometrie_EN.xlsx); nume intermediare și titluri scurte propuse de noi",
   "status": "draft pentru verificare cu profesorul",
-  "notes": "Codul fiecărui nod este și ID-ul stabil al temei (A = Algebră, G = Geometrie; nivelurile sunt separate prin punct: domeniu, subdomeniu, micro-temă, sub-item, detaliu). Frunzele (sub-item fără detalii sau detaliu) sunt temele cu care se etichetează exercițiile; nivelurile de deasupra se obțin din prefixul codului.",
+  "notes": "Codul fiecărui nod este și ID-ul stabil al temei (A = Algebră, G = Geometrie; nivelurile sunt separate prin punct: domeniu, subdomeniu, micro-temă, sub-item, detaliu). Frunzele (sub-item fără detalii sau detaliu) sunt temele cu care se etichetează exercițiile și au fiecare clasa în care se predă (câmpul grade, 5-8). Ierarhia (nivelul, ordinea între frați, frunzele și intervalul de clase al unui grup) se obține parcurgând arborele JSON, nu din textul codului.",
   "areas": [
     {
       "id": "A",
@@ -21,15 +21,18 @@
                   "sub_items": [
                     {
                       "id": "A1.1.a.1",
-                      "name": "Reuniunea și intersecția mulțimilor finite"
+                      "name": "Reuniunea și intersecția mulțimilor finite",
+                      "grade": 5
                     },
                     {
                       "id": "A1.1.a.2",
-                      "name": "Diferența mulțimilor finite"
+                      "name": "Diferența mulțimilor finite",
+                      "grade": 5
                     },
                     {
                       "id": "A1.1.a.3",
-                      "name": "Cardinalul unei mulțimi obținute prin operații"
+                      "name": "Cardinalul unei mulțimi obținute prin operații",
+                      "grade": 5
                     }
                   ]
                 },
@@ -39,11 +42,13 @@
                   "sub_items": [
                     {
                       "id": "A1.1.b.1",
-                      "name": "Recunoașterea numerelor naturale și întregi"
+                      "name": "Recunoașterea numerelor naturale și întregi",
+                      "grade": 5
                     },
                     {
                       "id": "A1.1.b.2",
-                      "name": "Numere raționale și iraționale"
+                      "name": "Numere raționale și iraționale",
+                      "grade": 5
                     }
                   ]
                 },
@@ -53,15 +58,18 @@
                   "sub_items": [
                     {
                       "id": "A1.1.c.1",
-                      "name": "Mulțimi și inecuații scrise ca intervale"
+                      "name": "Mulțimi și inecuații scrise ca intervale",
+                      "grade": 8
                     },
                     {
                       "id": "A1.1.c.2",
-                      "name": "Intersecția și reuniunea a două intervale"
+                      "name": "Intersecția și reuniunea a două intervale",
+                      "grade": 8
                     },
                     {
                       "id": "A1.1.c.3",
-                      "name": "Numărarea sau suma numerelor dintr-un interval"
+                      "name": "Numărarea sau suma numerelor dintr-un interval",
+                      "grade": 8
                     }
                   ]
                 }
@@ -77,15 +85,18 @@
                   "sub_items": [
                     {
                       "id": "A1.2.a.1",
-                      "name": "Criterii de divizibilitate cu 2, 5 și 10"
+                      "name": "Criterii de divizibilitate cu 2, 5 și 10",
+                      "grade": 5
                     },
                     {
                       "id": "A1.2.a.2",
-                      "name": "Criterii de divizibilitate cu 3 și 9"
+                      "name": "Criterii de divizibilitate cu 3 și 9",
+                      "grade": 5
                     },
                     {
                       "id": "A1.2.a.3",
-                      "name": "Criterii combinate de divizibilitate"
+                      "name": "Criterii combinate de divizibilitate",
+                      "grade": 5
                     }
                   ]
                 },
@@ -99,19 +110,23 @@
                       "details": [
                         {
                           "id": "A1.2.b.1.1",
-                          "name": "Descompunerea în factori primi"
+                          "name": "Descompunerea în factori primi",
+                          "grade": 6
                         },
                         {
                           "id": "A1.2.b.1.2",
-                          "name": "Calculul c.m.m.d.c."
+                          "name": "Calculul c.m.m.d.c.",
+                          "grade": 6
                         },
                         {
                           "id": "A1.2.b.1.3",
-                          "name": "Calculul c.m.m.m.c."
+                          "name": "Calculul c.m.m.m.c.",
+                          "grade": 6
                         },
                         {
                           "id": "A1.2.b.1.4",
-                          "name": "Numere prime între ele"
+                          "name": "Numere prime între ele",
+                          "grade": 6
                         }
                       ]
                     },
@@ -121,15 +136,18 @@
                       "details": [
                         {
                           "id": "A1.2.b.2.1",
-                          "name": "Probleme cu c.m.m.d.c."
+                          "name": "Probleme cu c.m.m.d.c.",
+                          "grade": 6
                         },
                         {
                           "id": "A1.2.b.2.2",
-                          "name": "Probleme cu c.m.m.m.c."
+                          "name": "Probleme cu c.m.m.m.c.",
+                          "grade": 6
                         },
                         {
                           "id": "A1.2.b.2.3",
-                          "name": "Probleme cu resturi la împărțire"
+                          "name": "Probleme cu resturi la împărțire",
+                          "grade": 6
                         }
                       ]
                     }
@@ -151,15 +169,18 @@
                       "details": [
                         {
                           "id": "A1.3.a.1.1",
-                          "name": "Adunarea și scăderea numerelor întregi"
+                          "name": "Adunarea și scăderea numerelor întregi",
+                          "grade": 6
                         },
                         {
                           "id": "A1.3.a.1.2",
-                          "name": "Înmulțirea și împărțirea numerelor întregi"
+                          "name": "Înmulțirea și împărțirea numerelor întregi",
+                          "grade": 6
                         },
                         {
                           "id": "A1.3.a.1.3",
-                          "name": "Expresii cu paranteze și ordinea operațiilor"
+                          "name": "Expresii cu paranteze și ordinea operațiilor",
+                          "grade": 6
                         }
                       ]
                     },
@@ -169,15 +190,18 @@
                       "details": [
                         {
                           "id": "A1.3.a.2.1",
-                          "name": "Adunarea și scăderea fracțiilor ordinare"
+                          "name": "Adunarea și scăderea fracțiilor ordinare",
+                          "grade": 5
                         },
                         {
                           "id": "A1.3.a.2.2",
-                          "name": "Înmulțirea și împărțirea fracțiilor ordinare"
+                          "name": "Înmulțirea și împărțirea fracțiilor ordinare",
+                          "grade": 5
                         },
                         {
                           "id": "A1.3.a.2.3",
-                          "name": "Fracții etajate și expresii combinate"
+                          "name": "Fracții etajate și expresii combinate",
+                          "grade": 5
                         }
                       ]
                     },
@@ -187,15 +211,18 @@
                       "details": [
                         {
                           "id": "A1.3.a.3.1",
-                          "name": "Operații cu fracții zecimale finite"
+                          "name": "Operații cu fracții zecimale finite",
+                          "grade": 5
                         },
                         {
                           "id": "A1.3.a.3.2",
-                          "name": "Fracții zecimale periodice simple în fracții ordinare"
+                          "name": "Fracții zecimale periodice simple în fracții ordinare",
+                          "grade": 5
                         },
                         {
                           "id": "A1.3.a.3.3",
-                          "name": "Fracții zecimale periodice mixte în fracții ordinare"
+                          "name": "Fracții zecimale periodice mixte în fracții ordinare",
+                          "grade": 5
                         }
                       ]
                     }
@@ -211,15 +238,18 @@
                       "details": [
                         {
                           "id": "A1.3.b.1.1",
-                          "name": "Puteri cu exponent natural"
+                          "name": "Puteri cu exponent natural",
+                          "grade": 6
                         },
                         {
                           "id": "A1.3.b.1.2",
-                          "name": "Puteri cu exponent întreg negativ"
+                          "name": "Puteri cu exponent întreg negativ",
+                          "grade": 6
                         },
                         {
                           "id": "A1.3.b.1.3",
-                          "name": "Puteri cu același exponent"
+                          "name": "Puteri cu același exponent",
+                          "grade": 6
                         }
                       ]
                     },
@@ -229,11 +259,13 @@
                       "details": [
                         {
                           "id": "A1.3.b.2.1",
-                          "name": "Descompunerea bazelor compuse în factori primi"
+                          "name": "Descompunerea bazelor compuse în factori primi",
+                          "grade": 6
                         },
                         {
                           "id": "A1.3.b.2.2",
-                          "name": "Simplificarea fracțiilor cu puteri"
+                          "name": "Simplificarea fracțiilor cu puteri",
+                          "grade": 6
                         }
                       ]
                     }
@@ -251,11 +283,13 @@
                   "sub_items": [
                     {
                       "id": "A1.4.a.1",
-                      "name": "Scoaterea factorilor de sub radical"
+                      "name": "Scoaterea factorilor de sub radical",
+                      "grade": 7
                     },
                     {
                       "id": "A1.4.a.2",
-                      "name": "Introducerea factorilor sub radical"
+                      "name": "Introducerea factorilor sub radical",
+                      "grade": 7
                     }
                   ]
                 },
@@ -265,15 +299,18 @@
                   "sub_items": [
                     {
                       "id": "A1.4.b.1",
-                      "name": "Adunarea și scăderea radicalilor asemenea"
+                      "name": "Adunarea și scăderea radicalilor asemenea",
+                      "grade": 7
                     },
                     {
                       "id": "A1.4.b.2",
-                      "name": "Înmulțirea și împărțirea radicalilor"
+                      "name": "Înmulțirea și împărțirea radicalilor",
+                      "grade": 7
                     },
                     {
                       "id": "A1.4.b.3",
-                      "name": "Raționalizarea numitorului"
+                      "name": "Raționalizarea numitorului",
+                      "grade": 7
                     }
                   ]
                 },
@@ -283,11 +320,13 @@
                   "sub_items": [
                     {
                       "id": "A1.4.c.1",
-                      "name": "Compararea numerelor de forma a√b"
+                      "name": "Compararea numerelor de forma a√b",
+                      "grade": 7
                     },
                     {
                       "id": "A1.4.c.2",
-                      "name": "Ordonarea fracțiilor, puterilor și radicalilor"
+                      "name": "Ordonarea fracțiilor, puterilor și radicalilor",
+                      "grade": 7
                     }
                   ]
                 },
@@ -297,11 +336,13 @@
                   "sub_items": [
                     {
                       "id": "A1.4.d.1",
-                      "name": "Încadrarea unui radical între doi întregi"
+                      "name": "Încadrarea unui radical între doi întregi",
+                      "grade": 7
                     },
                     {
                       "id": "A1.4.d.2",
-                      "name": "Aproximări prin lipsă/adaos și rotunjiri"
+                      "name": "Aproximări prin lipsă/adaos și rotunjiri",
+                      "grade": 7
                     }
                   ]
                 },
@@ -311,15 +352,18 @@
                   "sub_items": [
                     {
                       "id": "A1.4.e.1",
-                      "name": "Media aritmetică a două sau mai multor numere"
+                      "name": "Media aritmetică a două sau mai multor numere",
+                      "grade": 7
                     },
                     {
                       "id": "A1.4.e.2",
-                      "name": "Media aritmetică ponderată"
+                      "name": "Media aritmetică ponderată",
+                      "grade": 7
                     },
                     {
                       "id": "A1.4.e.3",
-                      "name": "Media geometrică a două numere pozitive"
+                      "name": "Media geometrică a două numere pozitive",
+                      "grade": 7
                     }
                   ]
                 }
@@ -335,11 +379,13 @@
                   "sub_items": [
                     {
                       "id": "A1.5.a.1",
-                      "name": "Calculul modulului |x|"
+                      "name": "Calculul modulului |x|",
+                      "grade": 7
                     },
                     {
                       "id": "A1.5.a.2",
-                      "name": "Expresii de tip |a − b| cu radicali"
+                      "name": "Expresii de tip |a − b| cu radicali",
+                      "grade": 7
                     }
                   ]
                 }
@@ -361,11 +407,13 @@
                   "sub_items": [
                     {
                       "id": "A2.1.a.1",
-                      "name": "Termenul necunoscut dintr-o proporție"
+                      "name": "Termenul necunoscut dintr-o proporție",
+                      "grade": 6
                     },
                     {
                       "id": "A2.1.a.2",
-                      "name": "Valoarea unui raport dintr-o relație liniară"
+                      "name": "Valoarea unui raport dintr-o relație liniară",
+                      "grade": 6
                     }
                   ]
                 },
@@ -375,11 +423,13 @@
                   "sub_items": [
                     {
                       "id": "A2.1.b.1",
-                      "name": "Mărimi direct proporționale"
+                      "name": "Mărimi direct proporționale",
+                      "grade": 6
                     },
                     {
                       "id": "A2.1.b.2",
-                      "name": "Mărimi invers proporționale"
+                      "name": "Mărimi invers proporționale",
+                      "grade": 6
                     }
                   ]
                 },
@@ -389,11 +439,13 @@
                   "sub_items": [
                     {
                       "id": "A2.1.c.1",
-                      "name": "Distanța reală cu ajutorul scării"
+                      "name": "Distanța reală cu ajutorul scării",
+                      "grade": 6
                     },
                     {
                       "id": "A2.1.c.2",
-                      "name": "Distanța pe hartă sau scara planului"
+                      "name": "Distanța pe hartă sau scara planului",
+                      "grade": 6
                     }
                   ]
                 }
@@ -409,7 +461,8 @@
                   "sub_items": [
                     {
                       "id": "A2.2.a.1",
-                      "name": "Calculul lui p% din A"
+                      "name": "Calculul lui p% din A",
+                      "grade": 7
                     }
                   ]
                 },
@@ -419,7 +472,8 @@
                   "sub_items": [
                     {
                       "id": "A2.2.b.1",
-                      "name": "Aflarea lui x știind p% din x"
+                      "name": "Aflarea lui x știind p% din x",
+                      "grade": 7
                     }
                   ]
                 },
@@ -429,7 +483,8 @@
                   "sub_items": [
                     {
                       "id": "A2.2.c.1",
-                      "name": "Determinarea raportului procentual"
+                      "name": "Determinarea raportului procentual",
+                      "grade": 7
                     }
                   ]
                 },
@@ -439,15 +494,18 @@
                   "sub_items": [
                     {
                       "id": "A2.2.d.1",
-                      "name": "Prețul nou după scumpire sau ieftinire"
+                      "name": "Prețul nou după scumpire sau ieftinire",
+                      "grade": 7
                     },
                     {
                       "id": "A2.2.d.2",
-                      "name": "Prețul inițial din prețul final și procent"
+                      "name": "Prețul inițial din prețul final și procent",
+                      "grade": 7
                     },
                     {
                       "id": "A2.2.d.3",
-                      "name": "Două modificări procentuale succesive"
+                      "name": "Două modificări procentuale succesive",
+                      "grade": 7
                     }
                   ]
                 }
@@ -469,11 +527,13 @@
                   "sub_items": [
                     {
                       "id": "A3.1.a.1",
-                      "name": "Adunarea, scăderea și desfacerea parantezelor"
+                      "name": "Adunarea, scăderea și desfacerea parantezelor",
+                      "grade": 8
                     },
                     {
                       "id": "A3.1.a.2",
-                      "name": "Înmulțirea polinoamelor cu monoame sau binoame"
+                      "name": "Înmulțirea polinoamelor cu monoame sau binoame",
+                      "grade": 8
                     }
                   ]
                 },
@@ -487,21 +547,25 @@
                       "details": [
                         {
                           "id": "A3.1.b.1.1",
-                          "name": "Pătratul unei sume: (a + b)²"
+                          "name": "Pătratul unei sume: (a + b)²",
+                          "grade": 8
                         },
                         {
                           "id": "A3.1.b.1.2",
-                          "name": "Pătratul unei diferențe: (a − b)²"
+                          "name": "Pătratul unei diferențe: (a − b)²",
+                          "grade": 8
                         },
                         {
                           "id": "A3.1.b.1.3",
-                          "name": "Pătratul unui binom cu radicali sau fracții"
+                          "name": "Pătratul unui binom cu radicali sau fracții",
+                          "grade": 8
                         }
                       ]
                     },
                     {
                       "id": "A3.1.b.2",
-                      "name": "Produsul dintre sumă și diferență"
+                      "name": "Produsul dintre sumă și diferență",
+                      "grade": 8
                     }
                   ]
                 },
@@ -511,11 +575,13 @@
                   "sub_items": [
                     {
                       "id": "A3.1.c.1",
-                      "name": "Înlocuire directă pentru x ∈ ℚ sau radical"
+                      "name": "Înlocuire directă pentru x ∈ ℚ sau radical",
+                      "grade": 8
                     },
                     {
                       "id": "A3.1.c.2",
-                      "name": "Calcul folosind o relație dată"
+                      "name": "Calcul folosind o relație dată",
+                      "grade": 8
                     }
                   ]
                 }
@@ -531,11 +597,13 @@
                   "sub_items": [
                     {
                       "id": "A3.2.a.1",
-                      "name": "Scoaterea factorului comun"
+                      "name": "Scoaterea factorului comun",
+                      "grade": 8
                     },
                     {
                       "id": "A3.2.a.2",
-                      "name": "Gruparea convenabilă a termenilor"
+                      "name": "Gruparea convenabilă a termenilor",
+                      "grade": 8
                     }
                   ]
                 },
@@ -545,15 +613,18 @@
                   "sub_items": [
                     {
                       "id": "A3.2.b.1",
-                      "name": "Diferența de pătrate: a² − b²"
+                      "name": "Diferența de pătrate: a² − b²",
+                      "grade": 8
                     },
                     {
                       "id": "A3.2.b.2",
-                      "name": "Pătratul perfect: a² ± 2ab + b²"
+                      "name": "Pătratul perfect: a² ± 2ab + b²",
+                      "grade": 8
                     },
                     {
                       "id": "A3.2.b.3",
-                      "name": "Descompunerea trinomului x² + sx + p"
+                      "name": "Descompunerea trinomului x² + sx + p",
+                      "grade": 8
                     }
                   ]
                 }
@@ -569,7 +640,8 @@
                   "sub_items": [
                     {
                       "id": "A3.3.a.1",
-                      "name": "Excluderea valorilor interzise din ℝ"
+                      "name": "Excluderea valorilor interzise din ℝ",
+                      "grade": 8
                     }
                   ]
                 },
@@ -579,15 +651,18 @@
                   "sub_items": [
                     {
                       "id": "A3.3.b.1",
-                      "name": "Simplificarea fracțiilor algebrice"
+                      "name": "Simplificarea fracțiilor algebrice",
+                      "grade": 8
                     },
                     {
                       "id": "A3.3.b.2",
-                      "name": "Adunarea și scăderea fracțiilor algebrice"
+                      "name": "Adunarea și scăderea fracțiilor algebrice",
+                      "grade": 8
                     },
                     {
                       "id": "A3.3.b.3",
-                      "name": "Înmulțirea și împărțirea fracțiilor algebrice"
+                      "name": "Înmulțirea și împărțirea fracțiilor algebrice",
+                      "grade": 8
                     }
                   ]
                 },
@@ -597,15 +672,18 @@
                   "sub_items": [
                     {
                       "id": "A3.3.c.1",
-                      "name": "Calculul valorii lui E(a) sau E(√2)"
+                      "name": "Calculul valorii lui E(a) sau E(√2)",
+                      "grade": 8
                     },
                     {
                       "id": "A3.3.c.2",
-                      "name": "Determinarea lui x ∈ ℤ cu E(x) ∈ ℤ"
+                      "name": "Determinarea lui x ∈ ℤ cu E(x) ∈ ℤ",
+                      "grade": 8
                     },
                     {
                       "id": "A3.3.c.3",
-                      "name": "Inegalități și semnul expresiei E(x)"
+                      "name": "Inegalități și semnul expresiei E(x)",
+                      "grade": 8
                     }
                   ]
                 }
@@ -627,15 +705,18 @@
                   "sub_items": [
                     {
                       "id": "A4.1.a.1",
-                      "name": "Ecuații cu coeficienți întregi și paranteze"
+                      "name": "Ecuații cu coeficienți întregi și paranteze",
+                      "grade": 7
                     },
                     {
                       "id": "A4.1.a.2",
-                      "name": "Ecuații cu coeficienți fracționari"
+                      "name": "Ecuații cu coeficienți fracționari",
+                      "grade": 7
                     },
                     {
                       "id": "A4.1.a.3",
-                      "name": "Ecuații cu coeficienți iraționali"
+                      "name": "Ecuații cu coeficienți iraționali",
+                      "grade": 7
                     }
                   ]
                 },
@@ -645,7 +726,8 @@
                   "sub_items": [
                     {
                       "id": "A4.1.b.1",
-                      "name": "Ecuații de forma |ax + b| = c"
+                      "name": "Ecuații de forma |ax + b| = c",
+                      "grade": 7
                     }
                   ]
                 },
@@ -655,7 +737,8 @@
                   "sub_items": [
                     {
                       "id": "A4.1.c.1",
-                      "name": "Ecuații produs de tip A(x) · B(x) = 0"
+                      "name": "Ecuații produs de tip A(x) · B(x) = 0",
+                      "grade": 7
                     }
                   ]
                 }
@@ -671,11 +754,13 @@
                   "sub_items": [
                     {
                       "id": "A4.2.a.1",
-                      "name": "Ecuații incomplete: ax² + c = 0, ax² + bx = 0"
+                      "name": "Ecuații incomplete: ax² + c = 0, ax² + bx = 0",
+                      "grade": 8
                     },
                     {
                       "id": "A4.2.a.2",
-                      "name": "Ecuații complete: descompunere sau formula Δ"
+                      "name": "Ecuații complete: descompunere sau formula Δ",
+                      "grade": 8
                     }
                   ]
                 }
@@ -691,11 +776,13 @@
                   "sub_items": [
                     {
                       "id": "A4.3.a.1",
-                      "name": "Inecuații liniare (regula semnului)"
+                      "name": "Inecuații liniare (regula semnului)",
+                      "grade": 8
                     },
                     {
                       "id": "A4.3.a.2",
-                      "name": "Soluții ca interval sau enumerare în ℕ/ℤ"
+                      "name": "Soluții ca interval sau enumerare în ℕ/ℤ",
+                      "grade": 8
                     }
                   ]
                 }
@@ -711,15 +798,18 @@
                   "sub_items": [
                     {
                       "id": "A4.4.a.1",
-                      "name": "Verificarea unei perechi soluție a sistemului"
+                      "name": "Verificarea unei perechi soluție a sistemului",
+                      "grade": 7
                     },
                     {
                       "id": "A4.4.a.2",
-                      "name": "Rezolvarea sistemului prin substituție"
+                      "name": "Rezolvarea sistemului prin substituție",
+                      "grade": 7
                     },
                     {
                       "id": "A4.4.a.3",
-                      "name": "Rezolvarea sistemului prin reducere"
+                      "name": "Rezolvarea sistemului prin reducere",
+                      "grade": 7
                     }
                   ]
                 }
@@ -741,15 +831,18 @@
                   "sub_items": [
                     {
                       "id": "A5.1.a.1",
-                      "name": "Coordonate în cele 4 cadrane"
+                      "name": "Coordonate în cele 4 cadrane",
+                      "grade": 7
                     },
                     {
                       "id": "A5.1.a.2",
-                      "name": "Distanța dintre două puncte"
+                      "name": "Distanța dintre două puncte",
+                      "grade": 7
                     },
                     {
                       "id": "A5.1.a.3",
-                      "name": "Coordonatele mijlocului unui segment"
+                      "name": "Coordonatele mijlocului unui segment",
+                      "grade": 7
                     }
                   ]
                 },
@@ -759,11 +852,13 @@
                   "sub_items": [
                     {
                       "id": "A5.1.b.1",
-                      "name": "Apartenența unui punct la graficul lui f"
+                      "name": "Apartenența unui punct la graficul lui f",
+                      "grade": 7
                     },
                     {
                       "id": "A5.1.b.2",
-                      "name": "Determinarea parametrului real m"
+                      "name": "Determinarea parametrului real m",
+                      "grade": 7
                     }
                   ]
                 }
@@ -779,11 +874,13 @@
                   "sub_items": [
                     {
                       "id": "A5.2.a.1",
-                      "name": "Intersecția cu Ox (f(x) = 0)"
+                      "name": "Intersecția cu Ox (f(x) = 0)",
+                      "grade": 8
                     },
                     {
                       "id": "A5.2.a.2",
-                      "name": "Intersecția cu Oy (f(0))"
+                      "name": "Intersecția cu Oy (f(0))",
+                      "grade": 8
                     }
                   ]
                 },
@@ -793,7 +890,8 @@
                   "sub_items": [
                     {
                       "id": "A5.2.b.1",
-                      "name": "Aflarea lui a și b din două puncte"
+                      "name": "Aflarea lui a și b din două puncte",
+                      "grade": 8
                     }
                   ]
                 },
@@ -803,7 +901,8 @@
                   "sub_items": [
                     {
                       "id": "A5.2.c.1",
-                      "name": "Coordonatele punctului de intersecție"
+                      "name": "Coordonatele punctului de intersecție",
+                      "grade": 8
                     }
                   ]
                 },
@@ -813,11 +912,13 @@
                   "sub_items": [
                     {
                       "id": "A5.2.d.1",
-                      "name": "Aria triunghiului format cu axele"
+                      "name": "Aria triunghiului format cu axele",
+                      "grade": 8
                     },
                     {
                       "id": "A5.2.d.2",
-                      "name": "Perimetrul sau distanța de la origine la dreaptă"
+                      "name": "Perimetrul sau distanța de la origine la dreaptă",
+                      "grade": 8
                     }
                   ]
                 },
@@ -827,11 +928,13 @@
                   "sub_items": [
                     {
                       "id": "A5.2.e.1",
-                      "name": "Monotonia funcției după semnul lui a"
+                      "name": "Monotonia funcției după semnul lui a",
+                      "grade": 8
                     },
                     {
                       "id": "A5.2.e.2",
-                      "name": "Condiții de tip f(x) = g(x) sau f(x) > 1"
+                      "name": "Condiții de tip f(x) = g(x) sau f(x) > 1",
+                      "grade": 8
                     }
                   ]
                 }
@@ -853,15 +956,18 @@
                   "sub_items": [
                     {
                       "id": "A6.1.a.1",
-                      "name": "Citirea valorilor și calcule din tabele"
+                      "name": "Citirea valorilor și calcule din tabele",
+                      "grade": 5
                     },
                     {
                       "id": "A6.1.a.2",
-                      "name": "Diagrame cu bare și histograme"
+                      "name": "Diagrame cu bare și histograme",
+                      "grade": 5
                     },
                     {
                       "id": "A6.1.a.3",
-                      "name": "Interpretarea diagramelor circulare"
+                      "name": "Interpretarea diagramelor circulare",
+                      "grade": 5
                     }
                   ]
                 }
@@ -877,15 +983,18 @@
                   "sub_items": [
                     {
                       "id": "A6.2.a.1",
-                      "name": "Probleme cu bile colorate"
+                      "name": "Probleme cu bile colorate",
+                      "grade": 6
                     },
                     {
                       "id": "A6.2.a.2",
-                      "name": "Probabilități cu numere"
+                      "name": "Probabilități cu numere",
+                      "grade": 6
                     },
                     {
                       "id": "A6.2.a.3",
-                      "name": "Probleme cu zaruri și tabele"
+                      "name": "Probleme cu zaruri și tabele",
+                      "grade": 6
                     }
                   ]
                 }
@@ -907,7 +1016,8 @@
                   "sub_items": [
                     {
                       "id": "A7.1.a.1",
-                      "name": "Probleme cu sumă, diferență și „de k ori”"
+                      "name": "Probleme cu sumă, diferență și „de k ori”",
+                      "grade": 5
                     }
                   ]
                 },
@@ -917,15 +1027,18 @@
                   "sub_items": [
                     {
                       "id": "A7.1.b.1",
-                      "name": "Probleme cu vârste"
+                      "name": "Probleme cu vârste",
+                      "grade": 7
                     },
                     {
                       "id": "A7.1.b.2",
-                      "name": "Probleme de mișcare"
+                      "name": "Probleme de mișcare",
+                      "grade": 7
                     },
                     {
                       "id": "A7.1.b.3",
-                      "name": "Probleme de cumpărături și prețuri unitare"
+                      "name": "Probleme de cumpărături și prețuri unitare",
+                      "grade": 7
                     }
                   ]
                 },
@@ -935,11 +1048,13 @@
                   "sub_items": [
                     {
                       "id": "A7.1.c.1",
-                      "name": "Bugete, economii și dobânzi simple"
+                      "name": "Bugete, economii și dobânzi simple",
+                      "grade": 8
                     },
                     {
                       "id": "A7.1.c.2",
-                      "name": "Probleme de concentrații și aliaje"
+                      "name": "Probleme de concentrații și aliaje",
+                      "grade": 8
                     }
                   ]
                 }
@@ -955,11 +1070,13 @@
                   "sub_items": [
                     {
                       "id": "A7.2.a.1",
-                      "name": "Verificarea afirmațiilor: adevărat sau fals"
+                      "name": "Verificarea afirmațiilor: adevărat sau fals",
+                      "grade": 6
                     },
                     {
                       "id": "A7.2.a.2",
-                      "name": "Justificarea prin contraexemplu"
+                      "name": "Justificarea prin contraexemplu",
+                      "grade": 6
                     }
                   ]
                 }
@@ -987,7 +1104,8 @@
                   "sub_items": [
                     {
                       "id": "G1.1.a.1",
-                      "name": "Puncte coliniare și necoliniare"
+                      "name": "Puncte coliniare și necoliniare",
+                      "grade": 5
                     },
                     {
                       "id": "G1.1.a.2",
@@ -995,15 +1113,18 @@
                       "details": [
                         {
                           "id": "G1.1.a.2.1",
-                          "name": "Segmente adiacente coliniare"
+                          "name": "Segmente adiacente coliniare",
+                          "grade": 5
                         },
                         {
                           "id": "G1.1.a.2.2",
-                          "name": "Mijlocul unui segment și raport de segmente"
+                          "name": "Mijlocul unui segment și raport de segmente",
+                          "grade": 5
                         },
                         {
                           "id": "G1.1.a.2.3",
-                          "name": "Simetricul unui punct față de punct sau dreaptă"
+                          "name": "Simetricul unui punct față de punct sau dreaptă",
+                          "grade": 5
                         }
                       ]
                     }
@@ -1021,7 +1142,8 @@
                   "sub_items": [
                     {
                       "id": "G1.2.a.1",
-                      "name": "Clasificarea unghiurilor"
+                      "name": "Clasificarea unghiurilor",
+                      "grade": 5
                     },
                     {
                       "id": "G1.2.a.2",
@@ -1029,11 +1151,13 @@
                       "details": [
                         {
                           "id": "G1.2.a.2.1",
-                          "name": "Complementul și suplementul unui unghi"
+                          "name": "Complementul și suplementul unui unghi",
+                          "grade": 5
                         },
                         {
                           "id": "G1.2.a.2.2",
-                          "name": "Probleme cu unghiuri complementare/suplementare"
+                          "name": "Probleme cu unghiuri complementare/suplementare",
+                          "grade": 5
                         }
                       ]
                     },
@@ -1043,21 +1167,25 @@
                       "details": [
                         {
                           "id": "G1.2.a.3.1",
-                          "name": "Unghiuri în jurul unui punct (360°)"
+                          "name": "Unghiuri în jurul unui punct (360°)",
+                          "grade": 5
                         },
                         {
                           "id": "G1.2.a.3.2",
-                          "name": "Unghiuri opuse la vârf"
+                          "name": "Unghiuri opuse la vârf",
+                          "grade": 5
                         },
                         {
                           "id": "G1.2.a.3.3",
-                          "name": "Unghiuri adiacente suplementare"
+                          "name": "Unghiuri adiacente suplementare",
+                          "grade": 5
                         }
                       ]
                     },
                     {
                       "id": "G1.2.a.4",
-                      "name": "Bisectoarea unui unghi"
+                      "name": "Bisectoarea unui unghi",
+                      "grade": 5
                     }
                   ]
                 },
@@ -1071,11 +1199,13 @@
                       "details": [
                         {
                           "id": "G1.2.b.1.1",
-                          "name": "Unghiuri formate de drepte paralele"
+                          "name": "Unghiuri formate de drepte paralele",
+                          "grade": 5
                         },
                         {
                           "id": "G1.2.b.1.2",
-                          "name": "Demonstrarea paralelismului a două drepte"
+                          "name": "Demonstrarea paralelismului a două drepte",
+                          "grade": 5
                         }
                       ]
                     }
@@ -1099,11 +1229,13 @@
                   "sub_items": [
                     {
                       "id": "G2.1.a.1",
-                      "name": "Suma unghiurilor unui triunghi"
+                      "name": "Suma unghiurilor unui triunghi",
+                      "grade": 6
                     },
                     {
                       "id": "G2.1.a.2",
-                      "name": "Teorema unghiului exterior"
+                      "name": "Teorema unghiului exterior",
+                      "grade": 6
                     }
                   ]
                 },
@@ -1117,11 +1249,13 @@
                       "details": [
                         {
                           "id": "G2.1.b.1.1",
-                          "name": "Mediana în triunghi"
+                          "name": "Mediana în triunghi",
+                          "grade": 6
                         },
                         {
                           "id": "G2.1.b.1.2",
-                          "name": "Centrul de greutate G (raportul 2/3)"
+                          "name": "Centrul de greutate G (raportul 2/3)",
+                          "grade": 6
                         }
                       ]
                     },
@@ -1131,15 +1265,18 @@
                       "details": [
                         {
                           "id": "G2.1.b.2.1",
-                          "name": "Bisectoarea într-un triunghi"
+                          "name": "Bisectoarea într-un triunghi",
+                          "grade": 6
                         },
                         {
                           "id": "G2.1.b.2.2",
-                          "name": "Centrul cercului înscris I"
+                          "name": "Centrul cercului înscris I",
+                          "grade": 6
                         },
                         {
                           "id": "G2.1.b.2.3",
-                          "name": "Teorema bisectoarei"
+                          "name": "Teorema bisectoarei",
+                          "grade": 6
                         }
                       ]
                     },
@@ -1149,11 +1286,13 @@
                       "details": [
                         {
                           "id": "G2.1.b.3.1",
-                          "name": "Punctul de pe mediatoare (echidistanță)"
+                          "name": "Punctul de pe mediatoare (echidistanță)",
+                          "grade": 6
                         },
                         {
                           "id": "G2.1.b.3.2",
-                          "name": "Centrul cercului circumscris O"
+                          "name": "Centrul cercului circumscris O",
+                          "grade": 6
                         }
                       ]
                     },
@@ -1163,11 +1302,13 @@
                       "details": [
                         {
                           "id": "G2.1.b.4.1",
-                          "name": "Calculul lungimii înălțimii"
+                          "name": "Calculul lungimii înălțimii",
+                          "grade": 6
                         },
                         {
                           "id": "G2.1.b.4.2",
-                          "name": "Ortocentrul H"
+                          "name": "Ortocentrul H",
+                          "grade": 6
                         }
                       ]
                     }
@@ -1189,15 +1330,18 @@
                       "details": [
                         {
                           "id": "G2.2.a.1.1",
-                          "name": "Unghiurile triunghiului isoscel"
+                          "name": "Unghiurile triunghiului isoscel",
+                          "grade": 6
                         },
                         {
                           "id": "G2.2.a.1.2",
-                          "name": "Liniile importante în triunghiul isoscel"
+                          "name": "Liniile importante în triunghiul isoscel",
+                          "grade": 6
                         },
                         {
                           "id": "G2.2.a.1.3",
-                          "name": "Demonstrarea că un triunghi este isoscel"
+                          "name": "Demonstrarea că un triunghi este isoscel",
+                          "grade": 6
                         }
                       ]
                     },
@@ -1207,15 +1351,18 @@
                       "details": [
                         {
                           "id": "G2.2.a.2.1",
-                          "name": "Perimetrul și latura triunghiului echilateral"
+                          "name": "Perimetrul și latura triunghiului echilateral",
+                          "grade": 6
                         },
                         {
                           "id": "G2.2.a.2.2",
-                          "name": "Înălțimea triunghiului echilateral"
+                          "name": "Înălțimea triunghiului echilateral",
+                          "grade": 6
                         },
                         {
                           "id": "G2.2.a.2.3",
-                          "name": "Aria triunghiului echilateral"
+                          "name": "Aria triunghiului echilateral",
+                          "grade": 6
                         }
                       ]
                     }
@@ -1227,11 +1374,13 @@
                   "sub_items": [
                     {
                       "id": "G2.2.b.1",
-                      "name": "Teorema unghiului de 30° și reciproca"
+                      "name": "Teorema unghiului de 30° și reciproca",
+                      "grade": 6
                     },
                     {
                       "id": "G2.2.b.2",
-                      "name": "Mediana corespunzătoare ipotenuzei"
+                      "name": "Mediana corespunzătoare ipotenuzei",
+                      "grade": 6
                     }
                   ]
                 }
@@ -1251,21 +1400,25 @@
                       "details": [
                         {
                           "id": "G2.3.a.1.1",
-                          "name": "Ipotenuza din cele două catete"
+                          "name": "Ipotenuza din cele două catete",
+                          "grade": 6
                         },
                         {
                           "id": "G2.3.a.1.2",
-                          "name": "O catetă din ipotenuză și cealaltă catetă"
+                          "name": "O catetă din ipotenuză și cealaltă catetă",
+                          "grade": 6
                         },
                         {
                           "id": "G2.3.a.1.3",
-                          "name": "Aplicații practice și figuri compuse"
+                          "name": "Aplicații practice și figuri compuse",
+                          "grade": 6
                         }
                       ]
                     },
                     {
                       "id": "G2.3.a.2",
-                      "name": "Reciproca teoremei lui Pitagora"
+                      "name": "Reciproca teoremei lui Pitagora",
+                      "grade": 6
                     }
                   ]
                 },
@@ -1275,11 +1428,13 @@
                   "sub_items": [
                     {
                       "id": "G2.3.b.1",
-                      "name": "Înălțimea corespunzătoare ipotenuzei"
+                      "name": "Înălțimea corespunzătoare ipotenuzei",
+                      "grade": 7
                     },
                     {
                       "id": "G2.3.b.2",
-                      "name": "Catetele și proiecțiile lor"
+                      "name": "Catetele și proiecțiile lor",
+                      "grade": 7
                     }
                   ]
                 },
@@ -1289,11 +1444,13 @@
                   "sub_items": [
                     {
                       "id": "G2.3.c.1",
-                      "name": "Valorile sin, cos, tg, ctg pentru 30°, 45°, 60°"
+                      "name": "Valorile sin, cos, tg, ctg pentru 30°, 45°, 60°",
+                      "grade": 7
                     },
                     {
                       "id": "G2.3.c.2",
-                      "name": "Aflarea laturilor și unghiurilor cu trigonometrie"
+                      "name": "Aflarea laturilor și unghiurilor cu trigonometrie",
+                      "grade": 7
                     }
                   ]
                 }
@@ -1309,11 +1466,13 @@
                   "sub_items": [
                     {
                       "id": "G2.4.a.1",
-                      "name": "Cazurile de congruență (LUL, ULU, LLL)"
+                      "name": "Cazurile de congruență (LUL, ULU, LLL)",
+                      "grade": 6
                     },
                     {
                       "id": "G2.4.a.2",
-                      "name": "Egalități de segmente și unghiuri prin congruență"
+                      "name": "Egalități de segmente și unghiuri prin congruență",
+                      "grade": 6
                     }
                   ]
                 },
@@ -1323,15 +1482,18 @@
                   "sub_items": [
                     {
                       "id": "G2.4.b.1",
-                      "name": "Teorema lui Thales și reciproca"
+                      "name": "Teorema lui Thales și reciproca",
+                      "grade": 7
                     },
                     {
                       "id": "G2.4.b.2",
-                      "name": "Teorema fundamentală a asemănării"
+                      "name": "Teorema fundamentală a asemănării",
+                      "grade": 7
                     },
                     {
                       "id": "G2.4.b.3",
-                      "name": "Raportul perimetrelor și al ariilor"
+                      "name": "Raportul perimetrelor și al ariilor",
+                      "grade": 7
                     }
                   ]
                 }
@@ -1353,11 +1515,13 @@
                   "sub_items": [
                     {
                       "id": "G3.1.a.1",
-                      "name": "Proprietățile paralelogramului"
+                      "name": "Proprietățile paralelogramului",
+                      "grade": 7
                     },
                     {
                       "id": "G3.1.a.2",
-                      "name": "Perimetrul și aria paralelogramului"
+                      "name": "Perimetrul și aria paralelogramului",
+                      "grade": 7
                     }
                   ]
                 },
@@ -1367,11 +1531,13 @@
                   "sub_items": [
                     {
                       "id": "G3.1.b.1",
-                      "name": "Diagonala dreptunghiului (Pitagora)"
+                      "name": "Diagonala dreptunghiului (Pitagora)",
+                      "grade": 7
                     },
                     {
                       "id": "G3.1.b.2",
-                      "name": "Perimetrul și aria dreptunghiului"
+                      "name": "Perimetrul și aria dreptunghiului",
+                      "grade": 7
                     }
                   ]
                 },
@@ -1381,11 +1547,13 @@
                   "sub_items": [
                     {
                       "id": "G3.1.c.1",
-                      "name": "Diagonalele rombului"
+                      "name": "Diagonalele rombului",
+                      "grade": 7
                     },
                     {
                       "id": "G3.1.c.2",
-                      "name": "Aria rombului și calculul laturii"
+                      "name": "Aria rombului și calculul laturii",
+                      "grade": 7
                     }
                   ]
                 },
@@ -1395,7 +1563,8 @@
                   "sub_items": [
                     {
                       "id": "G3.1.d.1",
-                      "name": "Relația latură-diagonală în pătrat"
+                      "name": "Relația latură-diagonală în pătrat",
+                      "grade": 7
                     }
                   ]
                 }
@@ -1411,11 +1580,13 @@
                   "sub_items": [
                     {
                       "id": "G3.2.a.1",
-                      "name": "Linia mijlocie a trapezului"
+                      "name": "Linia mijlocie a trapezului",
+                      "grade": 7
                     },
                     {
                       "id": "G3.2.a.2",
-                      "name": "Trapezul isoscel și trapezul dreptunghic"
+                      "name": "Trapezul isoscel și trapezul dreptunghic",
+                      "grade": 7
                     }
                   ]
                 },
@@ -1425,7 +1596,8 @@
                   "sub_items": [
                     {
                       "id": "G3.2.b.1",
-                      "name": "Aria trapezului"
+                      "name": "Aria trapezului",
+                      "grade": 7
                     }
                   ]
                 }
@@ -1441,7 +1613,8 @@
                   "sub_items": [
                     {
                       "id": "G3.3.a.1",
-                      "name": "Suma unghiurilor unui poligon"
+                      "name": "Suma unghiurilor unui poligon",
+                      "grade": 7
                     },
                     {
                       "id": "G3.3.a.2",
@@ -1449,15 +1622,18 @@
                       "details": [
                         {
                           "id": "G3.3.a.2.1",
-                          "name": "Triunghiul echilateral înscris în cerc"
+                          "name": "Triunghiul echilateral înscris în cerc",
+                          "grade": 7
                         },
                         {
                           "id": "G3.3.a.2.2",
-                          "name": "Pătratul înscris în cerc"
+                          "name": "Pătratul înscris în cerc",
+                          "grade": 7
                         },
                         {
                           "id": "G3.3.a.2.3",
-                          "name": "Hexagonul regulat înscris în cerc"
+                          "name": "Hexagonul regulat înscris în cerc",
+                          "grade": 7
                         }
                       ]
                     }
@@ -1481,11 +1657,13 @@
                   "sub_items": [
                     {
                       "id": "G4.1.a.1",
-                      "name": "Unghiul la centru și arcul corespunzător"
+                      "name": "Unghiul la centru și arcul corespunzător",
+                      "grade": 7
                     },
                     {
                       "id": "G4.1.a.2",
-                      "name": "Unghiul înscris în cerc"
+                      "name": "Unghiul înscris în cerc",
+                      "grade": 7
                     }
                   ]
                 },
@@ -1495,11 +1673,13 @@
                   "sub_items": [
                     {
                       "id": "G4.1.b.1",
-                      "name": "Distanța de la centru la coardă"
+                      "name": "Distanța de la centru la coardă",
+                      "grade": 7
                     },
                     {
                       "id": "G4.1.b.2",
-                      "name": "Tangenta la cerc"
+                      "name": "Tangenta la cerc",
+                      "grade": 7
                     }
                   ]
                 }
@@ -1515,11 +1695,13 @@
                   "sub_items": [
                     {
                       "id": "G4.2.a.1",
-                      "name": "Lungimea cercului și aria discului"
+                      "name": "Lungimea cercului și aria discului",
+                      "grade": 7
                     },
                     {
                       "id": "G4.2.a.2",
-                      "name": "Lungimea arcului și aria sectorului de cerc"
+                      "name": "Lungimea arcului și aria sectorului de cerc",
+                      "grade": 7
                     }
                   ]
                 }
@@ -1541,15 +1723,18 @@
                   "sub_items": [
                     {
                       "id": "G5.1.a.1",
-                      "name": "Unghiul dintre două drepte"
+                      "name": "Unghiul dintre două drepte",
+                      "grade": 8
                     },
                     {
                       "id": "G5.1.a.2",
-                      "name": "Paralelism în spațiu"
+                      "name": "Paralelism în spațiu",
+                      "grade": 8
                     },
                     {
                       "id": "G5.1.a.3",
-                      "name": "Perpendicularitate. Teorema celor trei perpendiculare"
+                      "name": "Perpendicularitate. Teorema celor trei perpendiculare",
+                      "grade": 8
                     }
                   ]
                 },
@@ -1559,11 +1744,13 @@
                   "sub_items": [
                     {
                       "id": "G5.1.b.1",
-                      "name": "Distanța de la un punct la o dreaptă sau la un plan"
+                      "name": "Distanța de la un punct la o dreaptă sau la un plan",
+                      "grade": 8
                     },
                     {
                       "id": "G5.1.b.2",
-                      "name": "Unghiul dreptei cu planul și unghiul diedru"
+                      "name": "Unghiul dreptei cu planul și unghiul diedru",
+                      "grade": 8
                     }
                   ]
                 }
@@ -1579,11 +1766,13 @@
                   "sub_items": [
                     {
                       "id": "G5.2.a.1",
-                      "name": "Diagonalele paralelipipedului și cubului"
+                      "name": "Diagonalele paralelipipedului și cubului",
+                      "grade": 8
                     },
                     {
                       "id": "G5.2.a.2",
-                      "name": "Aria și volumul paralelipipedului și cubului"
+                      "name": "Aria și volumul paralelipipedului și cubului",
+                      "grade": 8
                     }
                   ]
                 },
@@ -1593,11 +1782,13 @@
                   "sub_items": [
                     {
                       "id": "G5.2.b.1",
-                      "name": "Aria și volumul prismei"
+                      "name": "Aria și volumul prismei",
+                      "grade": 8
                     },
                     {
                       "id": "G5.2.b.2",
-                      "name": "Secțiuni și unghiuri în prismă"
+                      "name": "Secțiuni și unghiuri în prismă",
+                      "grade": 8
                     }
                   ]
                 },
@@ -1607,15 +1798,18 @@
                   "sub_items": [
                     {
                       "id": "G5.2.c.1",
-                      "name": "Elementele piramidei"
+                      "name": "Elementele piramidei",
+                      "grade": 8
                     },
                     {
                       "id": "G5.2.c.2",
-                      "name": "Aria și volumul piramidei"
+                      "name": "Aria și volumul piramidei",
+                      "grade": 8
                     },
                     {
                       "id": "G5.2.c.3",
-                      "name": "Trunchiul de piramidă regulată"
+                      "name": "Trunchiul de piramidă regulată",
+                      "grade": 8
                     }
                   ]
                 }
@@ -1631,11 +1825,13 @@
                   "sub_items": [
                     {
                       "id": "G5.3.a.1",
-                      "name": "Aria și volumul cilindrului"
+                      "name": "Aria și volumul cilindrului",
+                      "grade": 8
                     },
                     {
                       "id": "G5.3.a.2",
-                      "name": "Secțiunea axială și desfășurarea cilindrului"
+                      "name": "Secțiunea axială și desfășurarea cilindrului",
+                      "grade": 8
                     }
                   ]
                 },
@@ -1645,11 +1841,13 @@
                   "sub_items": [
                     {
                       "id": "G5.3.b.1",
-                      "name": "Aria și volumul conului"
+                      "name": "Aria și volumul conului",
+                      "grade": 8
                     },
                     {
                       "id": "G5.3.b.2",
-                      "name": "Secțiunea axială și desfășurarea conului"
+                      "name": "Secțiunea axială și desfășurarea conului",
+                      "grade": 8
                     }
                   ]
                 },
@@ -1659,7 +1857,8 @@
                   "sub_items": [
                     {
                       "id": "G5.3.c.1",
-                      "name": "Aria și volumul sferei"
+                      "name": "Aria și volumul sferei",
+                      "grade": 8
                     }
                   ]
                 }
@@ -1681,11 +1880,13 @@
                   "sub_items": [
                     {
                       "id": "G6.1.a.1",
-                      "name": "Numărul de piese sau cantitatea de vopsea"
+                      "name": "Numărul de piese sau cantitatea de vopsea",
+                      "grade": 8
                     },
                     {
                       "id": "G6.1.a.2",
-                      "name": "Probleme de volum și capacitate"
+                      "name": "Probleme de volum și capacitate",
+                      "grade": 8
                     }
                   ]
                 }
@@ -1701,11 +1902,13 @@
                   "sub_items": [
                     {
                       "id": "G6.2.a.1",
-                      "name": "Demonstrarea paralelismului sau perpendicularității"
+                      "name": "Demonstrarea paralelismului sau perpendicularității",
+                      "grade": 8
                     },
                     {
                       "id": "G6.2.a.2",
-                      "name": "Distanța minimă prin desfășurare"
+                      "name": "Distanța minimă prin desfășurare",
+                      "grade": 8
                     }
                   ]
                 }

@@ -37,7 +37,6 @@ from culegere.core import (
     NotFound,
     answer_key_text,
     list_exercises,
-    list_exercises_by_topics,
     list_sources,
     list_taxonomy,
     read_exercise,
@@ -116,23 +115,24 @@ def _get_source(sources: list[dict], source_id: int) -> dict:
 GRADE_ROMAN = {5: "V", 6: "VI", 7: "VII", 8: "VIII"}
 
 
-def _topic_groups(taxonomy: list[dict]) -> list[dict]:
-    grades: dict[int, dict[int, dict]] = {}
-    for topic in taxonomy:
-        grade_units = grades.setdefault(topic["grade"], {})
-        unit = grade_units.setdefault(
-            topic["unit_id"],
-            {"unit_id": topic["unit_id"], "name": topic["unit_name"], "topics": []},
-        )
-        unit["topics"].append({"id": topic["id"], "name": topic["name"]})
-    return [
-        {
-            "grade": grade,
-            "label": f"Clasa a {GRADE_ROMAN[grade]}-a",
-            "units": [units[unit_id] for unit_id in sorted(units)],
+def _topic_tree(nodes: list[dict]) -> list[dict]:
+    """Build the selectable hierarchy (area -> ... -> detail) from taxonomy nodes."""
+    by_parent: dict[str | None, list[dict]] = {}
+    for node in nodes:
+        by_parent.setdefault(node["parent_id"], []).append(node)
+
+    def build(node: dict) -> dict:
+        return {
+            "id": node["id"],
+            "name": node["name"],
+            "level": node["level"],
+            "is_leaf": node["is_leaf"],
+            "grade": node["grade"],
+            "grades": node["grades"],
+            "children": [build(child) for child in by_parent.get(node["id"], [])],
         }
-        for grade, units in sorted(grades.items())
-    ]
+
+    return [build(node) for node in by_parent.get(None, [])]
 
 
 def create_app(
@@ -160,6 +160,8 @@ def create_app(
     templates.env.filters["parse_choices"] = chat.parse_choices
     templates.env.filters["answer_key_text"] = answer_key_text
     templates.env.globals["ITEM_TYPE_LABELS"] = ITEM_TYPE_LABELS
+    templates.env.globals["GRADE_ROMAN"] = GRADE_ROMAN
+    templates.env.globals["topic_names"] = core.topic_names
     models = chat.get_chat_models() if chat_models is None else list(chat_models)
     if not models:
         raise ValueError("at least one chat model is required")
@@ -528,20 +530,34 @@ def create_app(
 
     @app.get("/sheets/personalised", dependencies=[Depends(_require_login)])
     def personalised_page(request: Request):
-        taxonomy = list_taxonomy(VIEWER, bank_dir)
-        groups = _topic_groups(taxonomy)
+        nodes = list_taxonomy(VIEWER, bank_dir)
+        groups = _topic_tree(nodes)
+        known = {node["id"] for node in nodes}
         selected_topics: list[str] = []
         for value in request.query_params.getlist("topics"):
             if value and value not in selected_topics:
                 selected_topics.append(value)
+        raw_grade = request.query_params.get("grade")
+        grade: int | None = None
+        if raw_grade:
+            try:
+                grade = int(raw_grade)
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail="Clasă invalidă.") from exc
+            if grade not in GRADE_ROMAN:
+                raise HTTPException(status_code=400, detail="Clasă invalidă.")
+        searched = bool(selected_topics) or grade is not None
         entries: list[dict] = []
-        if selected_topics:
-            known = {topic["id"] for topic in taxonomy}
+        if searched:
             for topic_id in selected_topics:
                 if topic_id not in known:
                     raise HTTPException(status_code=400, detail="Temă necunoscută.")
-            exercises = list_exercises_by_topics(
-                VIEWER, bank_dir, selected_topics, include_hidden=False
+            exercises = core.search_sheet_exercises(
+                VIEWER,
+                bank_dir,
+                topic_ids=selected_topics,
+                grade=grade,
+                include_hidden=False,
             )
             sources = {source["id"]: source for source in list_sources(VIEWER, bank_dir)}
             entries = [
@@ -558,6 +574,9 @@ def create_app(
             {
                 "groups": groups,
                 "selected_topics": selected_topics,
+                "grade": grade,
+                "grades": sorted(GRADE_ROMAN),
+                "searched": searched,
                 "entries": entries,
             },
         )

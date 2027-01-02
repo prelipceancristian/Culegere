@@ -94,7 +94,7 @@ def _make_bank(tmp_path: Path) -> Path:
             1,
             transcription="Calculează $2+3$.",
             choices='["a) 4", "b) 5"]',
-            topics=["T36"],
+            topics=["A1.4.a.2"],
             answer_kind="letter",
             answer_letter="d",
         )
@@ -102,7 +102,7 @@ def _make_bank(tmp_path: Path) -> Path:
         add(
             source_a,
             2,
-            topics=["T36"],
+            topics=["A1.4.a.2"],
             answer_kind="image",
             answer_image_file=ANSWER_IMAGE,
         )

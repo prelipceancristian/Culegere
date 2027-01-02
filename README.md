@@ -67,7 +67,8 @@ Typed exercises (text/LaTeX in a JSON list) and search:
 
 ```
 uv run python -m culegere.cli import-typed exercises.json --bank bank --enrich
-uv run python -m culegere.cli search --bank bank --topic T01
+uv run python -m culegere.cli search --bank bank --topic A1.2.b.1.1
+uv run python -m culegere.cli search --bank bank --topic A1.2.b
 uv run python -m culegere.cli search --bank bank --grade 5 --format typed
 ```
 
@@ -76,11 +77,24 @@ pay for pages that already succeeded. A failed page rejects the whole PDF; no
 partial source is added. Import and duplicate handling never merge exercises.
 Duplicate detection is deferred for now.
 
-Taxonomy topics come from `specs/taxonomy.json`; each topic has a stable ID
-(`T01`–`T74`). This version uses schema version 6; banks created at version 2
-to 5 are migrated in place, while a version 1 bank must be deleted and
-re-imported. Optional exercise types (`single_choice`, `multiple_choice`,
-`true_false`, `written`) and answers live in `item_type` and `answer_json`.
+The taxonomy is file-first: it lives in `specs/taxonomy-v2.json` (two areas,
+13 domains, 36 subdomains, 79 micro-topics, 168 sub-items, 55 details and 203
+leaf topics) and is loaded at runtime by `culegere/taxonomy.py`; the bank has no
+taxonomy tables and nothing is seeded. Node IDs are the teacher's dot codes
+(`A1.2.b.1.1`): levels, sibling order, leaves and grade roll-ups are computed by
+walking the JSON tree, never by parsing the code. Exercises are tagged only with
+leaf IDs; a generic node (area, domain, subdomain, micro-topic or a sub-item
+with details) used in search, the picker, generation or `--topic` is a roll-up
+that expands to all its descendant leaves. Every leaf carries one taught grade
+(5–8); `search --grade`, the chat/MCP `grade` argument and the web picker filter
+match exercises carrying any leaf of that grade. `specs/taxonomy.json`
+(`T01`–`T74`) is gone. This version uses schema version 7: a version 6 bank is
+migrated in place (the `units` and `topics` tables are dropped, the
+`exercise_topics` links are rebuilt empty because old topic IDs are invalid,
+and all other data is kept), banks created at version 2 to 5 migrate through the
+same chain, while a version 1 bank must be deleted and re-imported. Optional
+exercise types (`single_choice`, `multiple_choice`, `true_false`, `written`) and
+answers live in `item_type` and `answer_json`.
 
 ## Manuals (grade 8)
 
@@ -115,8 +129,8 @@ are added):
 
 ```
 uv run python -m culegere.cli import-manual samples/manuals/matematica-8-2025.pdf --section 1.1 --bank bank --enrich
-uv run python -m culegere.cli import-manual samples/manuals/matematica-8-2025.pdf --section 1.1 --bank bank --topic T56
-uv run python -m culegere.cli search --bank bank --format manual --topic T56
+uv run python -m culegere.cli import-manual samples/manuals/matematica-8-2025.pdf --section 1.1 --bank bank --topic A1.2.b.1
+uv run python -m culegere.cli search --bank bank --format manual --topic A1.2.b.1.1
 ```
 
 ## Login and browse the bank
@@ -189,9 +203,12 @@ included.
 
 ## Personalised sheets
 
-In the web app open **Fișe personalizate** (`/sheets/personalised`). Tick one
-or more topics (grouped by grade and unit), press **Arată exercițiile**, untick
-any exercises you do not want, then **Creează fișa**. The match list is a
+In the web app open **Fișe personalizate** (`/sheets/personalised`). The picker
+shows the whole taxonomy hierarchy (area → domain → subdomain → micro-topic →
+sub-item → detail) with the taught grade of every leaf; tick one or more topics
+(leaves or whole groups — a group matches all its subtopics) and optionally pick
+a class in the **Clasa** filter, press **Arată exercițiile**, untick any
+exercises you do not want, then **Creează fișa**. The match list is a
 full-width feed too: each row shows the transcription inline when present or
 the first crop scaled to the row width otherwise, with the checkbox, label,
 source filename and topic badges preserved. The result is a

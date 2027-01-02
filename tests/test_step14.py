@@ -60,7 +60,7 @@ def _make_bank(tmp_path: Path) -> Path:
                     }
                 ],
             )
-            database.replace_exercise_topics(exercise_id, ["T03"])
+            database.replace_exercise_topics(exercise_id, ["A1.1.b.1"])
             return exercise_id
 
         add(1, "Alege răspunsul corect: $1+1$.", '["a) 1", "b) 2", "c) 3"]')
@@ -463,7 +463,7 @@ def test_generate_exercises_with_concrete_answer_and_validation(tmp_path):
     result = generation.generate_exercises(
         chat.READER,
         bank,
-        topic_ids=["T03"],
+        topic_ids=["A1.1.b.1"],
         count=1,
         item_type="single_choice",
         answer={"letter": "b"},

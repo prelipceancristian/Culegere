@@ -19,8 +19,8 @@
         {% if exercise.item_type and exercise.item_type in ITEM_TYPE_LABELS %}
         <span class="badge type">{{ ITEM_TYPE_LABELS[exercise.item_type] }}</span>
         {% endif %}
-        {% for topic in exercise.topics %}
-        <span class="badge topic">{{ topic.name }}</span>
+        {% for name in topic_names(exercise) %}
+        <span class="badge topic">{{ name }}</span>
         {% endfor %}
       </div>
       {% if transcription %}

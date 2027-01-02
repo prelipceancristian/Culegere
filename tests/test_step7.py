@@ -88,19 +88,19 @@ def _make_bank(tmp_path: Path) -> Path:
             return exercise_id
 
         for position, topics in [
-            (1, ["T03"]),
-            (2, ["T36"]),
-            (3, ["T03", "T36"]),
-            (4, ["T36"]),
-            (5, ["T32"]),
-            (6, ["T36"]),
+            (1, ["A1.1.b.1"]),
+            (2, ["A1.4.a.2"]),
+            (3, ["A1.1.b.1", "A1.4.a.2"]),
+            (4, ["A1.4.a.2"]),
+            (5, ["A1.4.a.1"]),
+            (6, ["A1.4.a.2"]),
         ]:
             add(source_a, position, topics, hidden=position == 4)
         for position in range(1, 9):
             add(
                 source_b,
                 position,
-                ["T36"],
+                ["A1.4.a.2"],
                 section_label="1.1 Probleme propuse",
                 number_label=str(position),
             )
@@ -121,7 +121,7 @@ def _bank_snapshot(bank: Path) -> list[tuple]:
             exercise["source_id"],
             exercise["position"],
             exercise["hidden"],
-            tuple(topic["id"] for topic in exercise["topics"]),
+            tuple(exercise["topic_ids"]),
             tuple(image["filename"] for image in exercise["images"]),
         )
         for exercise in core.list_exercises(ADMIN, bank, include_hidden=True)
@@ -209,7 +209,7 @@ def test_mcp_tools_reuse_chat_validation(tmp_path):
     chat_state = chat.SessionState()
 
     async def _scenario():
-        search_args = {"topic_ids": ["T36"], "grade": 7, "limit": 5}
+        search_args = {"topic_ids": ["A1.4.a.2"], "grade": 7, "limit": 5}
         chat_payload, chat_ok = chat.execute_tool(chat_state, bank, "search_exercises", search_args)
         assert chat_ok
         result = await server.call_tool("search_exercises", search_args)
@@ -244,7 +244,7 @@ def test_mcp_tool_behaviours_and_errors(tmp_path):
 
     async def _scenario():
         search, error = await _call(
-            "search_exercises", {"topic_ids": ["T36"], "grade": 7, "limit": 5}
+            "search_exercises", {"topic_ids": ["A1.4.a.2"], "grade": 7, "limit": 5}
         )
         assert error is None
         assert search["total"] == 11
@@ -252,10 +252,10 @@ def test_mcp_tool_behaviours_and_errors(tmp_path):
         assert search["exercises"][0]["url"] == f"{BASE_URL}/sources/1/exercises/2"
 
         for bad in [
-            {"topic_ids": ["T99"]},
-            {"topic_ids": ["T36"], "bogus": True},
-            {"topic_ids": ["T36"], "limit": 0},
-            {"topic_ids": "T36"},
+            {"topic_ids": ["Z99"]},
+            {"topic_ids": ["A1.4.a.2"], "bogus": True},
+            {"topic_ids": ["A1.4.a.2"], "limit": 0},
+            {"topic_ids": "A1.4.a.2"},
         ]:
             _, error = await _call("search_exercises", bad)
             assert error
@@ -419,7 +419,9 @@ def test_stdio_transport_initialize_list_and_search(tmp_path):
                 "export_answer_key",
                 "add_generated_exercises",
             ]
-            result = await client.call_tool("search_exercises", {"topic_ids": ["T36"], "limit": 3})
+            result = await client.call_tool(
+                "search_exercises", {"topic_ids": ["A1.4.a.2"], "limit": 3}
+            )
             assert not result.is_error
             payload = _result_json(result)
             assert payload["total"] == 11
@@ -486,7 +488,7 @@ def test_sse_transport_full_sequence(tmp_path, live_base_url, login):
                         "add_generated_exercises",
                     ]
                     search = await session.call_tool(
-                        "search_exercises", {"topic_ids": ["T36"], "limit": 5}
+                        "search_exercises", {"topic_ids": ["A1.4.a.2"], "limit": 5}
                     )
                     assert not search.is_error
                     assert _result_json(search)["total"] == 11
@@ -582,7 +584,7 @@ def test_streamable_http_transport_full_sequence(tmp_path, live_base_url, login)
                         "add_generated_exercises",
                     ]
                     search = await session.call_tool(
-                        "search_exercises", {"topic_ids": ["T36"], "limit": 5}
+                        "search_exercises", {"topic_ids": ["A1.4.a.2"], "limit": 5}
                     )
                     assert not search.is_error
                     search_payload = _result_json(search)

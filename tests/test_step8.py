@@ -67,13 +67,13 @@ def _make_bank(tmp_path: Path) -> Path:
 
         add(
             1,
-            ["T36"],
+            ["A1.4.a.2"],
             transcription="Calculați $1+1$.",
             choices='["a) 1", "b) 2", "c) 3"]',
         )
-        add(2, ["T03"], transcription="Rezolvați $x+2=5$.")
-        add(3, ["T36"], transcription="Exercițiu ascuns.", hidden=True)
-        add(4, ["T03"])
+        add(2, ["A1.1.b.1"], transcription="Rezolvați $x+2=5$.")
+        add(3, ["A1.4.a.2"], transcription="Exercițiu ascuns.", hidden=True)
+        add(4, ["A1.1.b.1"])
     image_dir = bank / "images" / str(source_id)
     image_dir.mkdir(parents=True, exist_ok=True)
     for exercise_id in range(1, 5):
@@ -91,7 +91,7 @@ def _bank_snapshot(bank: Path) -> list[tuple]:
             exercise["hidden"],
             exercise["transcription_latex"],
             exercise["choices_json"],
-            tuple(topic["id"] for topic in exercise["topics"]),
+            tuple(exercise["topic_ids"]),
             tuple(image["filename"] for image in exercise["images"]),
         )
         for exercise in core.list_exercises(ADMIN, bank, include_hidden=True)
@@ -216,10 +216,10 @@ def test_generation_validates_examples_topics_and_response(tmp_path):
     with pytest.raises(ValueError):
         generation.generate_exercises(chat.READER, bank, example_ids=[999], client=fake)
     with pytest.raises(ValueError):
-        generation.generate_exercises(chat.READER, bank, topic_ids=["T99"], client=fake)
+        generation.generate_exercises(chat.READER, bank, topic_ids=["Z99"], client=fake)
     with pytest.raises(ValueError):
         generation.generate_exercises(
-            chat.READER, bank, example_ids=[1], topic_ids=["T36"], client=fake
+            chat.READER, bank, example_ids=[1], topic_ids=["A1.4.a.2"], client=fake
         )
     with pytest.raises(ValueError):
         generation.generate_exercises(chat.READER, bank, client=fake)
@@ -231,11 +231,11 @@ def test_generation_validates_examples_topics_and_response(tmp_path):
 
     topic_fake = FakeClient([_text_response(json.dumps({"exercises": [{"text_latex": "Tema"}]}))])
     result = generation.generate_exercises(
-        chat.READER, bank, topic_ids=["T36"], count=1, client=topic_fake
+        chat.READER, bank, topic_ids=["A1.4.a.2"], count=1, client=topic_fake
     )
     assert result == [{"text_latex": "Tema", "choices": []}]
     topic_prompt = topic_fake.calls[0]["messages"][0]["content"]
-    assert "Ecuații de forma ax + b = 0" in topic_prompt
+    assert "Introducerea factorilor sub radical" in topic_prompt
     assert "Theme topics:" in topic_prompt
 
     image_fake = FakeClient([_text_response(json.dumps({"exercises": [{"text_latex": "Nou"}]}))])
@@ -329,12 +329,12 @@ def test_generate_exercises_tool_selection_save_and_export(tmp_path):
     for args in [
         {"example_ids": [3]},
         {"example_ids": [999]},
-        {"example_ids": [1], "topic_ids": ["T36"]},
+        {"example_ids": [1], "topic_ids": ["A1.4.a.2"]},
         {},
         {"example_ids": [1], "count": 0},
         {"example_ids": [1], "count": 11},
         {"example_ids": [1], "bogus": True},
-        {"topic_ids": ["T99"]},
+        {"topic_ids": ["Z99"]},
         {"example_ids": [1], "instructions": 5},
     ]:
         error_payload, ok = chat.execute_tool(

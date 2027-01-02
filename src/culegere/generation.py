@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from culegere import ai, core
+from culegere import ai, core, taxonomy
 from culegere.core import Actor
 
 MAX_COUNT = 10
@@ -83,12 +83,9 @@ def generate_exercises(
             examples.append(_example_payload(exercise))
     topic_names: list[str] = []
     if cleaned_topics:
-        taxonomy = core.list_taxonomy(actor, bank_dir)
-        by_id = {topic["id"]: topic for topic in taxonomy}
-        for topic_id in cleaned_topics:
-            if topic_id not in by_id:
-                raise ValueError(f"Tema {topic_id} nu există.")
-            topic_names.append(by_id[topic_id]["name"])
+        # Generic IDs are allowed as a theme; an unknown ID raises before any AI call.
+        taxonomy.expand_node_ids(cleaned_topics)
+        topic_names = [taxonomy.display_name(topic_id) for topic_id in cleaned_topics]
 
     prompt = ai.generation_prompt(
         examples=examples,
