@@ -153,6 +153,19 @@ Replaces the grade-based seeded taxonomy (`T01`–`T74` in `specs/taxonomy.json`
 | Grade filters | `core.search_exercises`, `core.search_sheet_exercises`, the chat/MCP `search_exercises` `grade` argument (JSON schema integer 5–8), CLI `search --grade` and the web picker class filter all expand `leaf_ids_for_grade(grade)` and match exercises carrying any of those leaf topics. |
 | Picker and labels | `/sheets/personalised` renders the full hierarchy (area → … → detail) with every level selectable; a generic selection expands to its descendant leaves on submit; leaves show their taught grade; badges and CLI/chat labels use the leaf names with a raw-code fallback. |
 
+## Agreed (2027-01-02, taxonomy v2 re-enrichment)
+
+Closes #77 part 3 without a step spec: the production run over the real bank is
+the validation and calibration evidence.
+
+| Topic | Decision |
+| --- | --- |
+| Classification batch size | Default stays 5. The full real-bank run at batch size 5 produced 185/185 valid classifications with 0 invalid IDs / parse failures over 37 classify calls, costing $0.05674 (~$0.0003 per exercise), so no separate batch-size calibration experiment or script was added and `--batch-size` was not retuned. |
+| Re-enrichment run | The local bank (migrated to schema v7, 11 sources, 185 exercises, all with transcriptions, 0 edited_by_user) was re-classified with taxonomy v2 via `enrich --bank bank` using the default batch size 5: text-only, no transcription calls, 185 tagged (≥1 leaf), 421 leaf links across 149 distinct leaves, no stale or old `T01`–`T74` IDs, no exercise deleted, cost $0.05674 within the $0.25 cap, model `anthropic/claude-haiku-5.5`. |
+| Verification | Every stored `exercise_topics.topic_id` is a leaf in `specs/taxonomy-v2.json`; no failures to list; a deterministic 19-exercise spot-check across all sources found plausible core labels (e.g. algebraic-fraction simplification → `A3.3.*`, inscribed angle → `G4.1.a.2`, bar chart → `A6.1.a.2`) with occasional noise tags (e.g. a divisibility leaf on an algebraic-fraction exercise and a sum/difference word-problem leaf on a pupils-count logic problem) — acceptable for search and recorded as expected model noise. |
+| Backup caveat | The 2027-01-01 classification run happened before a backup was made; the pre-run state had 0 topic links (the v6→v7 migration had already emptied `exercise_topics`), so nothing was lost. No backup copy was kept (teacher's choice). |
+| Leaf grades | The leaf grades stored in `specs/taxonomy-v2.json` remain the draft from `specs/step-20.md`; the teacher may still revise the taxonomy or leaf→grade mapping (idea card for an editing UI in the Icebox). |
+
 ## Proposed, not yet confirmed
 
 - Each sheet exercise offers admins "Edit in bank" and "Re-crop".

@@ -79,16 +79,16 @@ Feature `specs/step-18.md` (UI overhaul, backlog #11) is in progress on branch
 `pbi-11-ui-overhaul` (draft PR #76): shared `/static/app.css` and design tokens,
 active navigation, styled controls, login integrated with the shared look,
 print output (steps 10 and 12) and schema unchanged. Feature `specs/step-19.md`
-(enrichment split, backlog #77 part 1) is implemented on branch
-`pbi-80-enrichment-split`: enrichment is split into a per-exercise `transcribe`
+(enrichment split, backlog #77 part 1) is implemented and merged (PR #83):
+enrichment is split into a per-exercise `transcribe`
 call (image to `{transcription_latex, choices}`, no taxonomy catalog, skipped
 when a transcription already exists) and a batched, text-only `classify` call
 (catalog once per batch, `--batch-size`, default 5), `--force` re-labels from
 existing text and `--retranscribe` forces a new transcription, `ai_calls` gains
 the `transcribe`/`classify` operations (schema v6, legacy rows preserved), and
 the manual topic union and cost budget guards are unchanged. Feature `specs/step-20.md`
-(taxonomy v2, backlog #77 part 2) is implemented on branch
-`pbi-81-taxonomy-v2`: the seeded `T01`–`T74` taxonomy (`specs/taxonomy.json`,
+(taxonomy v2, backlog #77 part 2) is implemented and merged (PR #86):
+the seeded `T01`–`T74` taxonomy (`specs/taxonomy.json`,
 `units`/`topics` tables, `db.list_taxonomy`, `db.get_topic`, `_seed_taxonomy`)
 is replaced by a file-first taxonomy loaded at runtime from
 `specs/taxonomy-v2.json` by `culegere/taxonomy.py` (203 leaf topics, one taught
@@ -101,11 +101,21 @@ to their descendant leaves; the prompt catalog becomes a compact grouped
 hierarchy of leaf lines; `grade` filters (core, chat/MCP, CLI, web picker) match
 exercises by leaf grades; the picker shows the new hierarchy with a class
 filter, and labels render leaf names with a raw-code fallback for stale IDs.
-Backlog #65 (deploy behind
+Backlog #77 part 3 (validation trial, batch-size calibration and real
+re-enrichment) is done without a step spec: the local bank was migrated to
+schema v7 and its 185 exercises were re-classified with the taxonomy-v2
+catalog from their existing transcriptions (classification only, text-only,
+37 batches at the default batch size 5, 185/185 valid, 0 errors, $0.05674,
+421 leaf links across 149 distinct leaves, no stale or old `T01`–`T74` IDs,
+0 edited or untagged exercises; a 19-exercise spot-check found plausible core
+labels with occasional noise tags). The production run is the calibration
+evidence: the default classification batch size stays 5 (no separate
+experiment script). Backlog #65 (deploy behind
 a Cloudflare Tunnel with one-command updates) is done without a step spec: the
 web app and key-gated MCP Streamable HTTP server run behind the tunnel, and
 `sync.sh` does git pull + `uv sync` + restart. Work on the board without a step
-spec yet: OAuth 2.1 for ChatGPT/Gemini MCP connectors (#73, High), taxonomy
-update and re-enrichment (#77), MCP example reading (`get_exercise`, #61),
-in-bank exercise editing (#58), and Google Forms (#10, blocked on Google Cloud
-credentials). Live backlog status is on the board (projects/3).
+spec yet: OAuth 2.1 for ChatGPT/Gemini MCP connectors (#73, High), extract
+source figures for worksheets (#84, High), upload PDFs from the web app (#79,
+High), MCP example reading (`get_exercise`, #61), in-bank exercise editing
+(#58), and Google Forms (#10, blocked on Google Cloud credentials). Live
+backlog status is on the board (projects/3).

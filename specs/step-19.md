@@ -1,6 +1,6 @@
 # Step 19: Enrichment — split transcribe / classify and batch the classification
 
-Status: Spec written
+Status: Implemented
 
 ## Goal
 
